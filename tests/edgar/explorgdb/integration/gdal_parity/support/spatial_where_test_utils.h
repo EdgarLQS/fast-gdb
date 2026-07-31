@@ -1,3 +1,6 @@
+// 文件说明：explorgdb 测试代码。
+// 测试职责：验证对应模块的行为、边界条件或兼容性约束。
+
 #ifndef FAST_GDB_SPATIAL_WHERE_TEST_UTILS_H
 #define FAST_GDB_SPATIAL_WHERE_TEST_UTILS_H
 

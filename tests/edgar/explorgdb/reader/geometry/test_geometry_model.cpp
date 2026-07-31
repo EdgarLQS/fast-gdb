@@ -1,3 +1,6 @@
+// 文件说明：explorgdb 测试代码。
+// 测试职责：验证对应模块的行为、边界条件或兼容性约束。
+
 #include "gdb_geometry.h"
 #include "polygon_topology.h"
 #include "spatial_predicate.h"
