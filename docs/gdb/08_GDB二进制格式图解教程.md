@@ -1071,9 +1071,9 @@ flowchart TD
 
     USER(["GdbQuery q;<br/>q.where(\"textname = 'test'\")"])
 
-    USER --> DATASET["GdbDataset::query(q)<br/>src/reference/usegdal/datasets.cpp:138"]
+    USER --> DATASET["GdbDataset::query(q)<br/>src/reference/usegdal/dataset/datasets.cpp:138"]
 
-    DATASET --> FILTER["m_layer->SetAttributeFilter<br/>(\"textname = 'test'\")<br/>src/reference/usegdal/datasets.cpp:153"]
+    DATASET --> FILTER["m_layer->SetAttributeFilter<br/>(\"textname = 'test'\")<br/>src/reference/usegdal/dataset/datasets.cpp:153"]
 
 /
 
@@ -1125,8 +1125,8 @@ flowchart TD
 
 | 文件 | 行号 | 函数 | 说明 |
 |------|------|------|------|
-| [`src/reference/usegdal/datasets.cpp`](../../src/reference/usegdal/datasets.cpp#L138) | 138 | `GdbDataset::query(const GdbQuery&)` | 属性过滤入口 |
-| [`src/reference/usegdal/datasets.cpp`](../../src/reference/usegdal/datasets.cpp#L153) | 153 | `SetAttributeFilter()` | 设置属性过滤 |
+| [`src/reference/usegdal/dataset/datasets.cpp`](../../src/reference/usegdal/dataset/datasets.cpp#L138) | 138 | `GdbDataset::query(const GdbQuery&)` | 属性过滤入口 |
+| [`src/reference/usegdal/dataset/datasets.cpp`](../../src/reference/usegdal/dataset/datasets.cpp#L153) | 153 | `SetAttributeFilter()` | 设置属性过滤 |
 | [`src/edgar/explorgdb/reader/index/gdb_attribute_index.cpp`](../../src/edgar/explorgdb/reader/index/gdb_attribute_index.cpp) | - | `GdbAttributeIndexParser` | .atx B+ 树解析 |
 
 ### 8.3 空间查询流程
@@ -1139,7 +1139,7 @@ flowchart TD
 
     USER(["GdbQuery q;<br/>q.spatial(&bbox, Within)"])
 
-    USER --> DATASET["GdbDataset::query(q)<br/>src/reference/usegdal/datasets.cpp:138"]
+    USER --> DATASET["GdbDataset::query(q)<br/>src/reference/usegdal/dataset/datasets.cpp:138"]
 
 /
 
@@ -1157,7 +1157,7 @@ flowchart TD
     SETSP --> L2META["第 2 层：设置空间关系元数据<br/>rs.setSpatialRelation(Within)<br/>rs.setSpatialFilter(filterGeom)"]
 
     L2META --> RS["GdbRecordset 返回"]
-    RS --> MOVE{"recordset.moveNext()<br/>src/reference/usegdal/recordset.cpp:120"}
+    RS --> MOVE{"recordset.moveNext()<br/>src/reference/usegdal/feature/recordset.cpp:120"}
 
 /
 
@@ -1208,8 +1208,8 @@ flowchart TD
 
 | 文件 | 行号 | 函数 | 说明 |
 |------|------|------|------|
-| [`src/reference/usegdal/datasets.cpp`](../../src/reference/usegdal/datasets.cpp#L138) | 138 | `GdbDataset::query(const GdbQuery&)` | 空间查询入口（usegdal） |
-| [`src/reference/usegdal/recordset.cpp`](../../src/reference/usegdal/recordset.cpp#L120) | 120 | `GdbRecordset::moveNext()` | 空间关系后过滤 |
+| [`src/reference/usegdal/dataset/datasets.cpp`](../../src/reference/usegdal/dataset/datasets.cpp#L138) | 138 | `GdbDataset::query(const GdbQuery&)` | 空间查询入口（usegdal） |
+| [`src/reference/usegdal/feature/recordset.cpp`](../../src/reference/usegdal/feature/recordset.cpp#L120) | 120 | `GdbRecordset::moveNext()` | 空间关系后过滤 |
 | [`src/edgar/explorgdb/reader/index/gdb_spatial_index.cpp`](../../src/edgar/explorgdb/reader/index/gdb_spatial_index.cpp#L272) | 272 | `query_bbox()` | spx B+ 树空间查询 |
 | [`src/edgar/explorgdb/reader/index/gdb_spatial_index.cpp`](../../src/edgar/explorgdb/reader/index/gdb_spatial_index.cpp#L201) | 201 | `collect_fids_btree()` | B+ 树递归遍历收集 FID |
 | [`src/edgar/explorgdb/reader/geometry/gdb_geometry.cpp`](../../src/edgar/explorgdb/reader/geometry/gdb_geometry.cpp#L640) | 640 | `peek_bbox()` | 轻量 bbox 过滤 |
@@ -1285,8 +1285,8 @@ flowchart TD
 | 几何解码 | `src/edgar/explorgdb/reader/geometry/gdb_geometry.cpp` | GdbGeomDecoder |
 | 历史 Writer 方案 | `docs/archive/writer/` | 已废弃，仅用于历史追溯 |
 | 查询流程 | `docs/gdb/09_Reader查询流程与WKB输出.md` | 索引查询流程图 |
-| 查询构建器参考 | `src/reference/usegdal/query_builder.h` | reference-only，不进入产品构建 |
-| 查询执行参考 | `src/reference/usegdal/datasets.cpp` | reference-only，不进入产品构建 |
-| 记录集过滤参考 | `src/reference/usegdal/recordset.cpp` | reference-only，不进入产品构建 |
+| 查询构建器参考 | `src/reference/usegdal/query/query_builder.h` | reference-only，不进入产品构建 |
+| 查询执行参考 | `src/reference/usegdal/dataset/datasets.cpp` | reference-only，不进入产品构建 |
+| 记录集过滤参考 | `src/reference/usegdal/feature/recordset.cpp` | reference-only，不进入产品构建 |
 
 | CLI 入口 | `src/edgar/explorgdb/reader/cli/explorgdb_cli.cpp` | CLI 工具 |

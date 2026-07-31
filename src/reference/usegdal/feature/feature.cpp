@@ -1,4 +1,4 @@
-// src/reference/usegdal/feature.cpp
+// src/reference/usegdal/feature/feature.cpp
 // GdbFeature 值对象实现 — 管理几何深拷贝、字段集合和 OGRFeature 双向转换。
 //
 // 设计约束：

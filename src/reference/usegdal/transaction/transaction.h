@@ -1,4 +1,4 @@
-// src/reference/usegdal/transaction.h
+// src/reference/usegdal/transaction/transaction.h
 // GdbTransaction — GdbDatasource 事务调用的 RAII 终结器。
 
 #ifndef GDB_TRANSACTION_H

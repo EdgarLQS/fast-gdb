@@ -4,6 +4,20 @@ This directory is retained as **reference material only**.
 
 It contains an earlier C++ RAII/wrapper exploration around the official GDAL/OGR API, including datasource, dataset, recordset, field, feature, query, connection-pool, transaction, and batch-write examples.
 
+## Directory map
+
+```text
+usegdal/
+├── core/        connection and error helpers
+├── dataset/     datasource and dataset wrappers
+├── feature/     feature, field, and recordset wrappers
+├── query/       query construction and spatial relation helpers
+└── transaction/ transaction and batch-write examples
+```
+
+The subdirectories describe the historical wrapper's concepts only; they do not
+define supported fast-gdb modules or installed include paths.
+
 ## Status
 
 - not part of the fast-gdb Reader product;

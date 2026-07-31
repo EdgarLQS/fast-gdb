@@ -1,4 +1,4 @@
-// src/reference/usegdal/batch_writer.h
+// src/reference/usegdal/transaction/batch_writer.h
 // GdbBatchWriter — GdbFeature 值对象到单个 OGRLayer 的有界缓冲写入器。
 
 #ifndef GDB_BATCH_WRITER_H

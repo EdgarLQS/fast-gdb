@@ -1,4 +1,4 @@
-// src/reference/usegdal/field.cpp
+// src/reference/usegdal/feature/field.cpp
 // GdbField 实现 — 在 std::variant 值模型与 GDAL/OGR 字段类型之间转换。
 //
 // 转换策略刻意保持轻量：数值读取允许窄化/拓宽，字符串不隐式解析为数值；
