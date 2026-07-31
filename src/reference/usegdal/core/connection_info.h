@@ -25,22 +25,34 @@
  */
 class GdbConnectionInfo {
 public:
-    /** 设置 GDB 文件路径。 */
+    /** 设置 GDB 文件路径。
+     * @param path GDB 目录或文件路径。
+     */
     void setServer(const std::string& path);
 
-    /** 获取 GDB 文件路径。 */
+    /** 获取 GDB 文件路径。
+     * @return 路径文本。
+     */
     std::string getServer() const;
 
-    /** 设置数据源别名（仅用于标识，不影响打开行为）。 */
+    /** 设置数据源别名。
+     * @param alias 仅用于标识的别名文本。
+     */
     void setAlias(const std::string& alias);
 
-    /** 获取数据源别名。 */
+    /** 获取数据源别名。
+     * @return 别名文本。
+     */
     std::string getAlias() const;
 
-    /** 设置只读模式。true = GDAL_OF_READONLY，false = GDAL_OF_UPDATE。 */
+    /** 设置只读模式。
+     * @param ro true 使用只读打开，false 请求更新打开。
+     */
     void setReadOnly(bool ro);
 
-    /** 是否只读模式。 */
+    /** 判断是否为只读模式。
+     * @return 只读时返回 true。
+     */
     bool isReadOnly() const;
 
     /**
@@ -50,7 +62,9 @@ public:
      */
     void setOpenOption(const std::string& key, const std::string& value);
 
-    /** 获取所有已设置的 Open 选项。 */
+    /** 获取全部 GDAL Open 选项。
+     * @return 选项映射的只读引用。
+     */
     const std::map<std::string, std::string>& getOpenOptions() const;
 
     /**
@@ -67,6 +81,7 @@ public:
      * 释放 toOpenOptions() 返回的内存。
      *
      * @param papsz toOpenOptions() 返回的指针
+     * @return 无返回值。
      */
     void freeOpenOptions(char** papsz) const;
 

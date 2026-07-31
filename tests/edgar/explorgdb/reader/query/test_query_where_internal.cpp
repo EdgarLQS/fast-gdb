@@ -25,6 +25,11 @@ FieldDescriptor field(std::string name, FieldType type, bool nullable = false) {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(QueryWhereInternalTest, CompilesAndEvaluatesExistingWhereSubset) {
     const std::vector<FieldDescriptor> descriptors = {
         field("name", FieldType::String),
@@ -57,6 +62,11 @@ TEST(QueryWhereInternalTest, CompilesAndEvaluatesExistingWhereSubset) {
     EXPECT_FALSE(evaluate_where(expression, refs, 3));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(QueryWhereInternalTest, IdentifiesOnlySingleCompatibleComparisonAsIndexable) {
     const std::vector<FieldDescriptor> descriptors = {
         field("category", FieldType::String),
@@ -84,6 +94,11 @@ TEST(QueryWhereInternalTest, IdentifiesOnlySingleCompatibleComparisonAsIndexable
     EXPECT_FALSE(mismatch.indexable_predicate().has_value());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(QueryWhereInternalTest, PreservesNullAndEscapedStringSemantics) {
     const std::vector<FieldDescriptor> descriptors = {
         field("name", FieldType::String, true)};
@@ -107,6 +122,11 @@ TEST(QueryWhereInternalTest, PreservesNullAndEscapedStringSemantics) {
     EXPECT_TRUE(evaluate_where(not_equal, &ref, 1));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(QueryWhereInternalTest, NotEqualTreatsNaNAsDifferent) {
     const std::vector<FieldDescriptor> descriptors = {
         field("value", FieldType::Float64)};
@@ -121,6 +141,11 @@ TEST(QueryWhereInternalTest, NotEqualTreatsNaNAsDifferent) {
     EXPECT_TRUE(evaluate_where(expression, &ref, 1));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(QueryWhereInternalTest, ReportsInvalidRequestsDistinctly) {
     const std::vector<FieldDescriptor> descriptors = {
         field("value", FieldType::Int32)};
@@ -142,6 +167,11 @@ TEST(QueryWhereInternalTest, ReportsInvalidRequestsDistinctly) {
     EXPECT_EQ(non_finite.error(), "unsupported where clause");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(QueryWhereInternalTest, EvaluatesMaterializedFeatureRecords) {
     const std::vector<FieldDescriptor> descriptors = {
         field("name", FieldType::String),
@@ -157,6 +187,11 @@ TEST(QueryWhereInternalTest, EvaluatesMaterializedFeatureRecords) {
     EXPECT_FALSE(evaluate_where(expression, record));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(QueryWhereInternalTest, IntersectsSortedFidsLinearlyAndUniquely) {
     EXPECT_TRUE(intersect_sorted_fids({}, {}).empty());
     EXPECT_EQ(intersect_sorted_fids({1}, {1}), (std::vector<uint32_t>{1}));

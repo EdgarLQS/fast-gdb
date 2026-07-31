@@ -41,11 +41,13 @@ static inline int calc_max_per_page(uint8_t value_size) {
 GdbSpatialIndexParser::GdbSpatialIndexParser(const std::string& file_path)
     : file_path_(file_path) {}
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbSpatialIndexParser::~GdbSpatialIndexParser() {
     if (mapped_data_) munmap(const_cast<uint8_t*>(mapped_data_), mapped_size_);
     if (fd_ >= 0) close(fd_);
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbSpatialIndexParser::parse() {
 #ifdef _WIN32
     fd_ = fast_gdb_open_utf8(file_path_.c_str(), O_RDONLY);
@@ -71,6 +73,7 @@ bool GdbSpatialIndexParser::parse() {
     return true;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbSpatialIndexParser::parse_trailer() {
     size_t trailer_off = mapped_size_ - kTrailerSize;
     uint8_t buf[kTrailerSize];

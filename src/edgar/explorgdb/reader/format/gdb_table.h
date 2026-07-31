@@ -37,22 +37,55 @@ struct FeatureReadMetrics {
 /** FileGDB 表文件、字段布局和行偏移的统一读取器。 */
 class GdbTableParser {
 public:
+    /** 创建 gdbtable 解析器。
+     * @param file_path gdbtable 文件路径。
+     */
     explicit GdbTableParser(const std::string& file_path);
     ~GdbTableParser();
 
+    /** 打开并映射表文件。
+     * @return 打开成功时返回 true。
+     */
     bool open();
+    /** 确保表头和字段描述已解析。
+     * @return 字段加载成功时返回 true。
+     */
     bool ensure_fields_loaded();
+    /** 关闭文件并释放映射资源。
+     * @return 无返回值。
+     */
     void close_file();
+    /** 从表文件指定偏移读取字节。
+     * @param offset 文件偏移。
+     * @param buffer 接收数据的缓冲区。
+     * @param size 要读取的字节数。
+     * @return 读取成功时返回 true。
+     */
     bool read_at(uint64_t offset, void* buffer, size_t size) const;
 
+    /** 解析 gdbtable 文件头。
+     * @return 解析成功时返回 true。
+     */
     bool parse_header();
+    /** 解析字段描述和几何字段信息。
+     * @return 解析成功时返回 true。
+     */
     bool parse_fields();
 
     /** 批量物化所有活动 record；Geometry 槽仍遵守空字符串占位契约。 */
     bool parse_records();
 
+    /** 获取表头。
+     * @return 表头的只读引用。
+     */
     const TableHeader& header() const { return header_; }
+    /** 获取字段描述。
+     * @return 字段描述数组的只读引用。
+     */
     const std::vector<FieldDescriptor>& fields() const { return fields_; }
+    /** 获取已物化的记录缓存。
+     * @return 记录数组的只读引用。
+     */
     const std::vector<FeatureRecord>& records() const { return records_; }
 
     /** .gdbtablx 物理槽位数，也是 FID 的排他上界。 */
@@ -72,7 +105,14 @@ public:
         return fid < feature_offsets_.size() && feature_offsets_[fid] != 0;
     }
 
+    /** 载入并解析表文件内容。
+     * @return 加载成功时返回 true。
+     */
     bool load_file();
+    /** 载入 gdbtablx 偏移索引。
+     * @param tablx_path gdbtablx 文件路径。
+     * @return 加载成功时返回 true。
+     */
     bool load_tablx(const std::string& tablx_path);
 
     /**
@@ -82,7 +122,19 @@ public:
      * 不表示 NULL 或 Empty。需要几何及其状态时调用 read_geometry_value() 或
      * read_feature_by_fid()。
      */
+    /** 按 FID 物化普通字段。
+     * @param fid 要读取的零基 FID。
+     * @param record 接收字段值的输出对象。
+     * @return 成功读取时返回 true。
+     */
     bool read_record_by_fid(uint32_t fid, FeatureRecord& record);
+    /** 按 FID 读取原始记录字节。
+     * @param fid 要读取的零基 FID。
+     * @param raw_record 接收原始记录的输出数组。
+     * @param max_bytes 允许读取的最大字节数。
+     * @param limit_exceeded 可选输出，记录是否超过限制。
+     * @return 读取成功且未超过限制时返回 true。
+     */
     bool read_raw_record_by_fid(uint32_t fid,
                                 std::vector<uint8_t>& raw_record,
                                 std::size_t max_bytes =
@@ -94,6 +146,14 @@ public:
      *
      * 行字段只物化一次，几何 blob 只解码一次，并且默认只生成 ISO WKB；
      * record 的 Geometry 槽仍为空字符串占位。
+     */
+    /** 按 FID 物化字段和独立 GeometryValue。
+     * @param fid 要读取的零基 FID。
+     * @param record 接收普通字段的输出对象。
+     * @param geometry 接收几何值的输出对象。
+     * @param metrics 可选输出的阶段耗时指标。
+     * @param projection 可选字段投影列表。
+     * @return 成功读取时返回 true。
      */
     bool read_feature_by_fid(uint32_t fid,
                              FeatureRecord& record,
@@ -107,14 +167,33 @@ public:
      * 非几何字段通过 field_layout.h::skip_field_value() 消耗，包括 10 字节
      * DateTimeWithOffset 物理表示。返回指针仅在解析器当前映射/缓冲有效期内有效。
      */
+    /** 定位指定 FID 的原始几何 blob。
+     * @param fid 要读取的零基 FID。
+     * @param blob_data 输出 blob 首地址，生命周期受解析器当前状态限制。
+     * @param blob_size 输出 blob 长度，单位为字节。
+     * @return 成功定位时返回 true。
+     */
     bool peek_geometry_blob(uint32_t fid,
                             const uint8_t*& blob_data,
                             size_t& blob_size);
 
     /** WKB-first 几何接口，不经过 record 的几何占位字段。 */
+    /** 按 FID 读取 GeometryModel。
+     * @param fid 要读取的零基 FID。
+     * @param model 接收几何模型的输出对象。
+     * @return 成功解码时返回 true。
+     */
     bool read_geometry_model(uint32_t fid, GeometryModel& model);
+    /** 按 FID 读取 GeometryValue。
+     * @param fid 要读取的零基 FID。
+     * @param value 接收统一几何值的输出对象。
+     * @return 成功解码时返回 true。
+     */
     bool read_geometry_value(uint32_t fid, GeometryValue& value);
 
+    /** 获取可空字段数量。
+     * @return 字段描述中标记为可空的字段数。
+     */
     int nullable_field_count() const;
 
     using ScanCallback =
@@ -123,6 +202,10 @@ public:
                            int field_count)>;
 
     /** 顺序扫描活动记录，以零拷贝 FieldRef 暴露当前行。 */
+    /** 顺序扫描活动记录。
+     * @param callback 每条记录的回调；返回 false 可提前停止。
+     * @return 实际扫描的记录数。
+     */
     uint64_t sequential_scan(ScanCallback callback);
 
     /**

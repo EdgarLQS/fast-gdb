@@ -62,6 +62,11 @@ void prepare_datetime_before_geometry(GdbTableParser& parser) {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(DateTimeWithOffsetBeforeGeometry_ReadRecord, ConsumesOffsetBeforeGeometry) {
     GdbTableParser parser("unused");
     prepare_datetime_before_geometry(parser);
@@ -75,6 +80,11 @@ TEST(DateTimeWithOffsetBeforeGeometry_ReadRecord, ConsumesOffsetBeforeGeometry) 
     EXPECT_EQ(value.offset_minutes, 60);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(DateTimeWithOffsetBeforeGeometry_PeekGeometry, UsesCanonicalTenByteSkip) {
     GdbTableParser parser("unused");
     prepare_datetime_before_geometry(parser);
@@ -87,6 +97,11 @@ TEST(DateTimeWithOffsetBeforeGeometry_PeekGeometry, UsesCanonicalTenByteSkip) {
     EXPECT_EQ(blob[0], 0x00);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(DateTimeWithOffsetBeforeGeometry_SequentialScan, KeepsGeometryFieldAligned) {
     GdbTableParser parser("unused");
     prepare_datetime_before_geometry(parser);
@@ -114,6 +129,11 @@ TEST(DateTimeWithOffsetBeforeGeometry_SequentialScan, KeepsGeometryFieldAligned)
     EXPECT_EQ(scanned, 1u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(DateTimeWithOffsetBeforeGeometry_GeometryOnlyScan,
      ReturnsZeroWhenAnyRowIsTruncated) {
     GdbTableParser parser("unused");

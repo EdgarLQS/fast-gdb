@@ -70,10 +70,12 @@ bool is_zero_padding(const uint8_t* cursor, const uint8_t* end) {
 GdbTableParser::GdbTableParser(const std::string& file_path)
     : file_path_(file_path) {}
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbTableParser::~GdbTableParser() {
     close_file();
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTableParser::open() {
     if (fd_ >= 0 || mapped_data_) close_file();
 
@@ -143,6 +145,7 @@ bool GdbTableParser::open() {
     return ensure_fields_loaded();
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTableParser::ensure_fields_loaded() {
     if (!fields_.empty()) return true;
     if (fd_ < 0 || header_.field_desc_offset >= file_size_) return false;
@@ -194,6 +197,7 @@ bool GdbTableParser::ensure_fields_loaded() {
     return true;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbTableParser::close_file() {
     if (mapped_data_) {
         munmap(mapped_data_, file_size_);
@@ -217,6 +221,7 @@ bool GdbTableParser::read_at(uint64_t offset, void* buffer, size_t size) const {
            static_cast<ssize_t>(size);
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTableParser::load_file() {
     std::ifstream stream(file_path_, std::ios::binary | std::ios::ate);
     if (!stream.is_open()) return false;
@@ -229,6 +234,7 @@ bool GdbTableParser::load_file() {
         static_cast<std::streamsize>(file_data_.size())));
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTableParser::load_tablx(const std::string& tablx_path) {
     // 尝试从缓存获取（除非被 FAST_GDB_TABLX_CACHE=0 绕过）
     if (!TablxCache::is_bypassed()) {
@@ -279,6 +285,7 @@ bool GdbTableParser::load_tablx(const std::string& tablx_path) {
     return true;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTableParser::parse_header() {
     if (file_data_.empty() && !load_file()) return false;
     try {
@@ -315,6 +322,7 @@ int GdbTableParser::nullable_field_count() const {
         [](const FieldDescriptor& field) { return (field.flag & 1U) != 0; }));
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTableParser::parse_fields() {
     if (header_.version == 0 && !parse_header()) return false;
     if (file_data_.empty() || header_.field_desc_offset >= file_data_.size()) return false;
@@ -478,6 +486,7 @@ GdbGeomDecoder GdbTableParser::make_geom_decoder(const FieldDescriptor& field) c
         has_z, has_m);
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
     if (fields_.empty() || feature_offsets_.empty() || !callback)
         return 0;

@@ -87,7 +87,9 @@ public:
      */
     void close();
 
-    /** 数据源是否已打开。 */
+    /** 判断数据源是否已打开。
+     * @return 已成功绑定 GDALDataset 时返回 true。
+     */
     bool isOpen() const;
 
     // ========== 数据集访问 ==========
@@ -102,13 +104,19 @@ public:
 
     // ========== 信息 ==========
 
-    /** 获取数据源别名（仅用于标识）。 */
+    /** 获取数据源别名。
+     * @return 别名文本。
+     */
     std::string getAlias() const;
 
-    /** 获取 GDB 文件路径。 */
+    /** 获取 GDB 文件路径。
+     * @return 数据源路径。
+     */
     std::string getServer() const;
 
-    /** 获取图层数量。未打开时返回 0。 */
+    /** 获取图层数量。
+     * @return 图层数量；数据源未打开时返回 0。
+     */
     int getDatasetCount() const;
 
     // ========== 事务能力检测 ==========
@@ -161,12 +169,16 @@ public:
      */
     bool rollbackTransaction();
 
-    /** 是否处于事务中。 */
+    /** 判断是否处于事务中。
+     * @return 当前存在活动事务时返回 true。
+     */
     bool isInTransaction() const { return m_inTransaction; }
 
     // ========== 底层访问 ==========
 
-    /** 获取底层 GDALDataset 指针（非拥有，仅供与 GDAL C API 互操作）。 */
+    /** 获取底层 GDALDataset 指针。
+     * @return 非拥有的 GDALDataset 指针；未打开时返回 nullptr。
+     */
     GDALDataset* getNative() const;
 
 private:

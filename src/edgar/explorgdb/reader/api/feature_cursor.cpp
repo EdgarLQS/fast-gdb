@@ -369,6 +369,7 @@ FeatureCursor::FeatureCursor(std::unique_ptr<Impl> impl)
     : impl_(std::move(impl)) {}
 
 FeatureCursor::FeatureCursor() = default;
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 FeatureCursor FeatureCursor::failed(QueryResult result, std::string error) {
     return FeatureCursor(std::make_unique<FeatureCursor::Impl>(
         std::move(result), std::move(error)));
@@ -377,10 +378,12 @@ FeatureCursor::FeatureCursor(FeatureCursor&& other) noexcept = default;
 FeatureCursor& FeatureCursor::operator=(FeatureCursor&& other) noexcept = default;
 FeatureCursor::~FeatureCursor() = default;
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool FeatureCursor::next(QueryFeature& feature) {
     return impl_ != nullptr && impl_->next(feature);
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool FeatureCursor::move_to(uint32_t fid) {
     return impl_ != nullptr && impl_->move_to(fid);
 }
@@ -399,6 +402,7 @@ const std::string& FeatureCursor::error() const noexcept {
     return impl_ != nullptr ? impl_->error() : empty;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 FeatureCursor QueryEngine::open_cursor(const QueryRequest& request) {
     QueryResult result;
     if (parser_ == nullptr) {

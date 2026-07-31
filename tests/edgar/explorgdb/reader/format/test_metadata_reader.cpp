@@ -11,6 +11,11 @@
 
 using namespace explorgdb;
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, DecodesRequestedSpatialReference) {
     std::unordered_map<std::string, size_t> columns{
         {"wkid", 0}, {"latestwkid", 1}, {"srsname", 2}, {"wkt", 3}
@@ -29,6 +34,11 @@ TEST(MetadataReaderTest, DecodesRequestedSpatialReference) {
     EXPECT_EQ(info->wkt, "GEOGCS[\"WGS 84\"]");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, FallsBackToDefinitionWhenWktIsEmpty) {
     std::unordered_map<std::string, size_t> columns{
         {"wkid", 0}, {"definition", 1}
@@ -41,6 +51,11 @@ TEST(MetadataReaderTest, FallsBackToDefinitionWhenWktIsEmpty) {
     EXPECT_EQ(info->wkt, "PROJCS[\"Web Mercator\"]");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, RejectsDifferentWkid) {
     std::unordered_map<std::string, size_t> columns{{"wkid", 0}};
     FeatureRecord row;
@@ -48,6 +63,11 @@ TEST(MetadataReaderTest, RejectsDifferentWkid) {
     EXPECT_FALSE(MetadataReader::decode_spatial_reference_row(columns, row, 3857));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, DecodesLayerMetadataByNameOrPhysicalName) {
     std::unordered_map<std::string, size_t> columns{
         {"name", 0}, {"physicalname", 1}, {"path", 2}, {"definition", 3}, {"type", 4}
@@ -78,6 +98,11 @@ TEST(MetadataReaderTest, DecodesLayerMetadataByNameOrPhysicalName) {
     EXPECT_FALSE(MetadataReader::decode_layer_metadata_row(columns, row, "buildings"));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, ExtractsCatalogPathAndDatasetTypeFromDefinitionXml) {
     std::unordered_map<std::string, size_t> columns{
         {"name", 0}, {"physicalname", 1}, {"definition", 2}
@@ -100,6 +125,11 @@ TEST(MetadataReaderTest, ExtractsCatalogPathAndDatasetTypeFromDefinitionXml) {
     EXPECT_EQ(metadata->dataset_type, "esriDTFeatureClass");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, DecodesWorkspaceDomainsXml) {
     const std::string xml =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
@@ -141,6 +171,11 @@ TEST(MetadataReaderTest, DecodesWorkspaceDomainsXml) {
     EXPECT_EQ(domains[1].max_value, "99");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, DecodesFieldDomainBindingsAndResolvesWorkspaceDomains) {
     const std::string xml =
         "<typens:DEFeatureClassInfo>"
@@ -187,6 +222,11 @@ TEST(MetadataReaderTest, DecodesFieldDomainBindingsAndResolvesWorkspaceDomains) 
     EXPECT_EQ(bindings[1].domain->max_value, "99");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, SummarizesDatasetGroupsFromCatalogPaths) {
     std::vector<LayerMetadata> layers;
 
@@ -218,6 +258,11 @@ TEST(MetadataReaderTest, SummarizesDatasetGroupsFromCatalogPaths) {
     EXPECT_EQ(names[1], "roads");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, DecodesRelationshipClassAttributesXml) {
     const std::string xml =
         "<DERelationshipClassInfo>"
@@ -238,6 +283,11 @@ TEST(MetadataReaderTest, DecodesRelationshipClassAttributesXml) {
     EXPECT_EQ(attrs.destination_foreign_key, "CHILD_GUID");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(MetadataReaderTest, DecodesSubtypeDefinitionsWithoutLosingCodes) {
     const auto subtypes = MetadataReader::decode_subtypes_xml(
         "<Subtypes><Subtype><SubtypeCode>1</SubtypeCode>"
@@ -254,6 +304,11 @@ TEST(MetadataReaderTest, DecodesSubtypeDefinitionsWithoutLosingCodes) {
 
 class MetadataReaderIntegrationTest : public GdbTutorialFixture {};
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(MetadataReaderIntegrationTest, ReadsDefinitionFromGdbItemsForGeneratedLayer) {
     const auto path = (std::filesystem::temp_directory_path() /
                        "fast_gdb_metadata_reader_items.gdb").string();

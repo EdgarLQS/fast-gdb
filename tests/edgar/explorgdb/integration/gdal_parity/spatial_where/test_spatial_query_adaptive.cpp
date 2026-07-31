@@ -144,6 +144,11 @@ private:
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        GeometryBlobViewsRemainStableAcrossCandidateLookups) {
     const std::string path = create_adaptive_point_gdb(8);
@@ -171,6 +176,11 @@ TEST_F(SpatialQueryAdaptiveTest,
     EXPECT_EQ(std::memcmp(first_blob, snapshot.data(), snapshot_size), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        GeometryOnlyScannerMatchesCanonicalBlobLocator) {
     constexpr size_t kFeatureCount = 64;
@@ -211,6 +221,11 @@ TEST_F(SpatialQueryAdaptiveTest,
     EXPECT_EQ(scanned_fids.back(), kFeatureCount - 1);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        HighDensityQueryBypassesSpatialIndexAndPreservesFids) {
     constexpr size_t kFeatureCount = 1200;
@@ -249,6 +264,11 @@ TEST_F(SpatialQueryAdaptiveTest,
     EXPECT_EQ(legacy, result.matched_fids);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        BoundaryPointsStillProduceCorrectResult) {
     constexpr size_t kFeatureCount = 1200;
@@ -270,6 +290,11 @@ TEST_F(SpatialQueryAdaptiveTest,
     EXPECT_EQ(result.spatial_metrics.invalid_geometries, 0u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        LowDensityQueryRetainsSpatialIndexCandidatePath) {
     constexpr size_t kFeatureCount = 1200;
@@ -295,6 +320,11 @@ TEST_F(SpatialQueryAdaptiveTest,
 }
 
 #ifdef _WIN32
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        WindowedMmapPreservesDenseAndSparseQueryResults) {
     ScopedEnvironment mmap_enabled("FAST_GDB_WINDOWS_MMAP", "1");
@@ -322,6 +352,11 @@ TEST_F(SpatialQueryAdaptiveTest,
     EXPECT_EQ(sparse.execution_path, "bbox:model:spx-candidates-batched");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        ForcedAsyncLaunchFailureFallsBackToSynchronousBatches) {
     ScopedEnvironment mmap_disabled("FAST_GDB_WINDOWS_MMAP", "0");
@@ -352,6 +387,11 @@ TEST_F(SpatialQueryAdaptiveTest,
     EXPECT_NE(trace_output.find("failed=false"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialQueryAdaptiveTest,
        OneWideRecordDoesNotInflateEveryFallbackBatch) {
     ScopedEnvironment mmap_disabled("FAST_GDB_WINDOWS_MMAP", "0");

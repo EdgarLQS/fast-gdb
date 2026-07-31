@@ -50,6 +50,11 @@ private:
 
 }  // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CorruptInputConformance, TruncatedCoreFilesFailClosed) {
     TemporaryFixture fixture("core");
     ASSERT_FALSE(fixture.path().empty());
@@ -73,6 +78,11 @@ TEST(CorruptInputConformance, TruncatedCoreFilesFailClosed) {
     EXPECT_FALSE(GdbIndexesParser(indexes_path.string()).parse());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CorruptInputConformance, ReaderDoesNotPublishCorruptSystemCatalog) {
     TemporaryFixture fixture("reader");
     ASSERT_FALSE(fixture.path().empty());

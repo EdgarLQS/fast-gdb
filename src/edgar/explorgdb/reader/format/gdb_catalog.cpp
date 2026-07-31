@@ -17,6 +17,8 @@ namespace fs = std::filesystem;
 
 namespace explorgdb {
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbCatalog::scan(const std::string& gdb_path) {
     gdb_path_ = gdb_path;
     entries_.clear();
@@ -63,6 +65,8 @@ bool GdbCatalog::scan(const std::string& gdb_path) {
     return true;
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbCatalog::read_magic() {
     const std::string magic_file =
         (fs::path(gdb_path_) / "gdb").string();
@@ -80,6 +84,8 @@ bool GdbCatalog::read_magic() {
     return true;
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbCatalog::read_timestamps() {
     const std::string timestamps_file =
         (fs::path(gdb_path_) / "timestamps").string();

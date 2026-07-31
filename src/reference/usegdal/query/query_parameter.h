@@ -39,7 +39,9 @@ public:
      */
     void setAttributeFilter(const std::string& where) { m_attrFilter = where; }
 
-    /** 获取属性过滤表达式。 */
+    /** 获取属性过滤表达式。
+     * @return SQL-like 属性过滤表达式的只读引用。
+     */
     const std::string& getAttributeFilter() const { return m_attrFilter; }
 
     // ========== 空间过滤 ==========
@@ -64,7 +66,9 @@ public:
      */
     void setSpatialFilterRect(double minX, double minY, double maxX, double maxY);
 
-    /** 获取空间过滤几何指针。 */
+    /** 获取空间过滤几何指针。
+     * @return 非拥有的过滤几何指针，未设置时返回 nullptr。
+     */
     const OGRGeometry* getSpatialFilter() const { return m_spatialFilter; }
 
     // ========== 是否返回几何 ==========
@@ -72,7 +76,9 @@ public:
     /** 设置是否在结果中包含几何对象。默认 true。 */
     void setHasGeometry(bool value) { m_hasGeometry = value; }
 
-    /** 是否返回几何。true 表示包含几何对象。 */
+    /** 判断查询结果是否包含几何。
+     * @return 包含几何时返回 true。
+     */
     bool hasGeometry() const { return m_hasGeometry; }
 
     // ========== 结果字段 ==========
@@ -83,7 +89,9 @@ public:
      */
     void setResultFields(std::vector<std::string> fields) { m_resultFields = std::move(fields); }
 
-    /** 获取结果字段列表。空表示全部。 */
+    /** 获取结果字段列表。
+     * @return 字段名列表的只读引用；为空表示返回全部字段。
+     */
     const std::vector<std::string>& getResultFields() const { return m_resultFields; }
 
     // ========== 有效性检查 ==========
@@ -96,7 +104,9 @@ public:
 
     // ========== 调试输出 ==========
 
-    /** 生成可读的查询条件字符串，用于调试和日志。 */
+    /** 生成可读的查询条件字符串。
+     * @return 用于调试和日志的查询条件文本。
+     */
     std::string toString() const;
 
 private:

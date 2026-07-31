@@ -208,6 +208,11 @@ protected:
     }
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        SequentialCursorStreamsFieldsGeometryAndSupportsMoveTo) {
     const std::string path = create_point_fixture();
@@ -287,6 +292,11 @@ TEST_F(FeatureCursorGdalTest,
               (std::vector<uint32_t>{0, 1, 3, 4}));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        CandidateQueryKindsMatchLegacyQueryFids) {
     const std::string path = create_point_fixture();
@@ -347,6 +357,11 @@ TEST_F(FeatureCursorGdalTest,
     }
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        SpatialWhereMatchesGdalFieldsBinaryAndIsoWkbInOrder) {
     const std::string path = create_point_fixture();
@@ -429,6 +444,11 @@ TEST_F(FeatureCursorGdalTest,
     GDALClose(dataset);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        MoveConstructionAndAssignmentTransferEngineLease) {
     const std::string path = create_point_fixture();
@@ -464,6 +484,11 @@ TEST_F(FeatureCursorGdalTest,
     EXPECT_EQ(feature.fid, 3U);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        QueryEngineMoveKeepsCursorLiveAndSourceSafelyUnavailable) {
     const std::string path = create_point_fixture();
@@ -499,6 +524,11 @@ TEST_F(FeatureCursorGdalTest,
     EXPECT_EQ(feature.fid, 0U);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        EmptyCandidateCursorMoveToRemainsNormalEof) {
     const std::string path = create_point_fixture();
@@ -521,6 +551,11 @@ TEST_F(FeatureCursorGdalTest,
     EXPECT_TRUE(cursor.error().empty());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        EmptySequentialCursorMoveToRemainsNormalEof) {
     const std::string path = spatial_where_test_utils::fixture_path(
@@ -547,6 +582,11 @@ TEST_F(FeatureCursorGdalTest,
     EXPECT_TRUE(cursor.error().empty());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        InvalidRequestIsFailureAndDoesNotModifyOutput) {
     const std::string path = create_point_fixture();
@@ -582,6 +622,11 @@ TEST_F(FeatureCursorGdalTest,
     EXPECT_EQ(unopened_cursor.error(), "table not open");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorGdalTest,
        AttributeOnlyTableReturnsFeatureWithoutGeometry) {
     const std::string path = create_attribute_fixture();

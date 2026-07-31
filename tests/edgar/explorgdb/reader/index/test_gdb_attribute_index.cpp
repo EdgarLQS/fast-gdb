@@ -102,6 +102,11 @@ static std::string build_string_atx() {
 
 // ── 解析测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, ParseValidNumeric) {
     auto path = build_numeric_atx();
     GdbAttributeIndexParser parser(path);
@@ -114,6 +119,11 @@ TEST(AttributeIndexTest, ParseValidNumeric) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, ParseValidString) {
     auto path = build_string_atx();
     GdbAttributeIndexParser parser(path);
@@ -128,6 +138,11 @@ TEST(AttributeIndexTest, ParseValidString) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, ParseNonexistent) {
     GdbAttributeIndexParser parser("/nonexistent/path/fake.atx");
     EXPECT_FALSE(parser.parse());
@@ -150,34 +165,64 @@ protected:
     std::unique_ptr<GdbAttributeIndexParser> parser_;
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(NumericQueryTest, QueryDoubleEq) {
     auto fids = parser_->query_double(20.0, AttrOp::Eq);
     ASSERT_EQ(fids.size(), 1u);
     EXPECT_EQ(fids[0], 1u);  // 0-based: fid=2 → index 1
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(NumericQueryTest, QueryDoubleNe) {
     auto fids = parser_->query_double(20.0, AttrOp::Ne);
     EXPECT_EQ(fids.size(), 2u);  // 10.0 和 30.0
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(NumericQueryTest, QueryDoubleLt) {
     auto fids = parser_->query_double(20.0, AttrOp::Lt);
     ASSERT_EQ(fids.size(), 1u);
     EXPECT_EQ(fids[0], 0u);  // 10.0 → fid=1 → 0-based: 0
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(NumericQueryTest, QueryDoubleLe) {
     auto fids = parser_->query_double(20.0, AttrOp::Le);
     EXPECT_EQ(fids.size(), 2u);  // 10.0 和 20.0
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(NumericQueryTest, QueryDoubleGt) {
     auto fids = parser_->query_double(20.0, AttrOp::Gt);
     ASSERT_EQ(fids.size(), 1u);
     EXPECT_EQ(fids[0], 2u);  // 30.0 → fid=3 → 0-based: 2
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(NumericQueryTest, QueryDoubleGe) {
     auto fids = parser_->query_double(20.0, AttrOp::Ge);
     EXPECT_EQ(fids.size(), 2u);  // 20.0 和 30.0
@@ -200,36 +245,66 @@ protected:
     std::unique_ptr<GdbAttributeIndexParser> parser_;
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(StringQueryTest, QueryStringEq) {
     auto fids = parser_->query_string("banana", AttrOp::Eq);
     ASSERT_EQ(fids.size(), 1u);
     EXPECT_EQ(fids[0], 1u);  // fid=2 → 0-based: 1
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(StringQueryTest, QueryStringRange) {
     // > "apple"  → "banana" 和 "cherry"
     auto fids = parser_->query_string("apple", AttrOp::Gt);
     EXPECT_EQ(fids.size(), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(StringQueryTest, QueryStringNe) {
     // != "banana" → "apple" 和 "cherry"
     auto fids = parser_->query_string("banana", AttrOp::Ne);
     EXPECT_EQ(fids.size(), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(StringQueryTest, QueryStringLe) {
     // <= "banana" → "apple" 和 "banana"
     auto fids = parser_->query_string("banana", AttrOp::Le);
     EXPECT_EQ(fids.size(), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(StringQueryTest, QueryStringGe) {
     // >= "banana" → "banana" 和 "cherry"
     auto fids = parser_->query_string("banana", AttrOp::Ge);
     EXPECT_EQ(fids.size(), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(StringQueryTest, QueryStringLt) {
     // < "cherry" → "apple" 和 "banana"
     auto fids = parser_->query_string("cherry", AttrOp::Lt);
@@ -331,6 +406,11 @@ static std::string build_unknown_size_atx() {
     return path;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, DecodeNumericInt16) {
     auto path = build_int16_atx();
     GdbAttributeIndexParser parser(path);
@@ -348,6 +428,11 @@ TEST(AttributeIndexTest, DecodeNumericInt16) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, DecodeNumericInt32) {
     auto path = build_int32_atx();
     GdbAttributeIndexParser parser(path);
@@ -359,6 +444,11 @@ TEST(AttributeIndexTest, DecodeNumericInt32) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, DecodeNumericUnknownSize) {
     auto path = build_unknown_size_atx();
     GdbAttributeIndexParser parser(path);
@@ -412,6 +502,11 @@ static std::string build_unicode_string_atx() {
     return path;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, DecodeStringUnicode) {
     auto path = build_unicode_string_atx();
     GdbAttributeIndexParser parser(path);
@@ -472,6 +567,11 @@ static std::string build_multilevel_atx() {
     return path;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, ParseMultiLevelTree) {
     auto path = build_multilevel_atx();
     GdbAttributeIndexParser parser(path);
@@ -491,6 +591,11 @@ TEST(AttributeIndexTest, ParseMultiLevelTree) {
 
 // ── 错误路径测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, ParseTruncatedFile) {
     std::string path = "/tmp/test_truncated.atx";
     // 写入少于 kTrailerSize (22) 字节
@@ -504,6 +609,11 @@ TEST(AttributeIndexTest, ParseTruncatedFile) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexTest, ParseBadMagic) {
     std::string path = "/tmp/test_badmagic.atx";
     std::vector<uint8_t> page(4096, 0);

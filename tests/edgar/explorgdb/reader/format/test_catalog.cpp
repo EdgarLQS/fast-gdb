@@ -14,6 +14,11 @@ static const auto SPX_GDB_PATH =
 // ── 目录扫描测试 ──
 
 // 测试成功扫描 spx.gdb 目录
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, ScanSpxGdb) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -22,6 +27,11 @@ TEST(GdbCatalogTest, ScanSpxGdb) {
 }
 
 // 测试无效路径返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, InvalidPath) {
     GdbCatalog catalog;
     EXPECT_FALSE(catalog.scan("/nonexistent/path"));
@@ -30,6 +40,11 @@ TEST(GdbCatalogTest, InvalidPath) {
 // ── Magic 文件测试 ──
 
 // 测试 magic 文件版本和魔数
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, MagicValid) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -41,6 +56,11 @@ TEST(GdbCatalogTest, MagicValid) {
 // ── 文件枚举测试 ──
 
 // 测试按扩展名查找文件
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, FindByExtension) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -59,6 +79,11 @@ TEST(GdbCatalogTest, FindByExtension) {
 }
 
 // 测试按 ID 查找特定文件
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, FindById) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -74,6 +99,11 @@ TEST(GdbCatalogTest, FindById) {
 }
 
 // 测试不存在的 ID 返回 nullptr
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, FindNonExistent) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -84,6 +114,11 @@ TEST(GdbCatalogTest, FindNonExistent) {
 }
 
 // 测试 find_spx 按 ID 查找空间索引
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, FindSpx) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -103,6 +138,11 @@ TEST(GdbCatalogTest, FindSpx) {
 }
 
 // 测试 find_indexes 按 ID 查找索引元数据文件
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, FindIndexes) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -117,6 +157,11 @@ TEST(GdbCatalogTest, FindIndexes) {
 }
 
 // 测试 find_atx 按 ID + 索引名查找属性索引
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, FindAtx) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -134,6 +179,11 @@ TEST(GdbCatalogTest, FindAtx) {
 }
 
 // 测试 find_all_atx 查找某个表的所有属性索引
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, FindAllAtx) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -153,6 +203,11 @@ TEST(GdbCatalogTest, FindAllAtx) {
 // ── 文件条目信息测试 ──
 
 // 测试文件条目的 numeric_id 和 file_size
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbCatalogTest, EntryInfo) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));

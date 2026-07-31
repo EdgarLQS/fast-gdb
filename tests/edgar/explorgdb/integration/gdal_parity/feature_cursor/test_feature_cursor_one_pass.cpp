@@ -113,6 +113,11 @@ protected:
     }
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorOnePassTest,
        RecordAndOnePassShareFieldsAndUseGeometryPlaceholder) {
     const std::string path = create_fixture();
@@ -185,6 +190,11 @@ TEST_F(FeatureCursorOnePassTest,
     }
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorOnePassTest,
        NullGeometryUsesNullStatusNotRecordSlot) {
     const std::string path = create_fixture();
@@ -218,6 +228,11 @@ TEST_F(FeatureCursorOnePassTest,
     EXPECT_EQ(geometry.diagnostic, "geometry is null");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorOnePassTest,
        CursorProfilingIsRequestScopedAndWkbOnly) {
     const std::string path = create_fixture();

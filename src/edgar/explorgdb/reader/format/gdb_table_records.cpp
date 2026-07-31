@@ -7,6 +7,7 @@
 
 namespace explorgdb {
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTableParser::parse_records() {
     if (fields_.empty()) {
         if (fd_ >= 0) {

@@ -29,15 +29,30 @@ namespace explorgdb_test {
 namespace fs = std::filesystem;
 
 // ── 小端写辅助函数 ──
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_u8(std::vector<uint8_t>& buf, uint8_t v) {
     buf.push_back(v);
 }
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_u16(std::vector<uint8_t>& buf, uint16_t v) {
     buf.push_back(v & 0xFF);
     buf.push_back((v >> 8) & 0xFF);
 }
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_u32(std::vector<uint8_t>& buf, uint32_t v) {
     buf.push_back(v & 0xFF);
@@ -45,21 +60,41 @@ inline void write_u32(std::vector<uint8_t>& buf, uint32_t v) {
     buf.push_back((v >> 16) & 0xFF);
     buf.push_back((v >> 24) & 0xFF);
 }
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_i32(std::vector<uint8_t>& buf, int32_t v) {
     write_u32(buf, static_cast<uint32_t>(v));
 }
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_i64(std::vector<uint8_t>& buf, int64_t v) {
     uint64_t u = static_cast<uint64_t>(v);
     for (int i = 0; i < 8; ++i)
         buf.push_back((u >> (i * 8)) & 0xFF);
 }
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_u64(std::vector<uint8_t>& buf, uint64_t v) {
     for (int i = 0; i < 8; ++i)
         buf.push_back((v >> (i * 8)) & 0xFF);
 }
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_f64(std::vector<uint8_t>& buf, double v) {
     const uint8_t* p = reinterpret_cast<const uint8_t*>(&v);
@@ -68,6 +103,11 @@ inline void write_f64(std::vector<uint8_t>& buf, double v) {
 }
 
 // ── UTF-16LE 编码写入 ──
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_utf16(std::vector<uint8_t>& buf, const std::string& s) {
     for (char c : s) {
@@ -76,6 +116,11 @@ inline void write_utf16(std::vector<uint8_t>& buf, const std::string& s) {
         buf.push_back((ch >> 8) & 0xFF);
     }
 }
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_utf16_len(std::vector<uint8_t>& buf, const std::string& s) {
     uint8_t len = static_cast<uint8_t>(s.size());
@@ -84,6 +129,11 @@ inline void write_utf16_len(std::vector<uint8_t>& buf, const std::string& s) {
 }
 
 // ── Varuint 编码 ──
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void write_varuint(std::vector<uint8_t>& buf, uint64_t v) {
     do {
@@ -95,6 +145,11 @@ inline void write_varuint(std::vector<uint8_t>& buf, uint64_t v) {
 }
 
 // Signed varint: bit6=sign, bits0-5=magnitude, bit7=continuation
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline void write_svarint(std::vector<uint8_t>& buf, int64_t v) {
     int64_t sign = (v < 0) ? -1 : 1;
     int64_t mag = v * sign;  // absolute value
@@ -113,6 +168,11 @@ inline void write_svarint(std::vector<uint8_t>& buf, int64_t v) {
 
 // ── 构造一个最小 .gdb 目录 ──
 // 返回临时目录路径，测试结束后调用 cleanup_synthetic_gdb 清理
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline std::string create_synthetic_gdb(const std::string& dir_name = "synthetic_test.gdb") {
     std::string dir_path = fs::temp_directory_path().string() + "/" + dir_name;
@@ -273,6 +333,11 @@ inline std::string create_synthetic_gdb(const std::string& dir_name = "synthetic
 }
 
 // ── 清理合成的 .gdb 目录 ──
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline void cleanup_synthetic_gdb(const std::string& dir_path) {
     std::error_code ec;
@@ -290,6 +355,11 @@ struct TableBuilderResult {
     size_t rec0_offset;
     size_t rec1_offset;
 };
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline TableBuilderResult build_minimal_table() {
     std::vector<uint8_t> buf;
@@ -351,6 +421,11 @@ inline TableBuilderResult build_minimal_table() {
 }
 
 // ── 内存中构造 .gdbtablx 文件内容 ──
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline std::vector<uint8_t> build_minimal_tablx(uint32_t rec0_off, uint32_t rec1_off) {
     std::vector<uint8_t> buf;
@@ -379,6 +454,11 @@ inline std::vector<uint8_t> build_minimal_tablx(uint32_t rec0_off, uint32_t rec1
 }
 
 // ── 内存中构造 .gdbindexes 文件内容 ──
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 
 inline std::vector<uint8_t> build_minimal_indexes() {
     std::vector<uint8_t> buf;
@@ -403,6 +483,11 @@ inline std::vector<uint8_t> build_minimal_indexes() {
 
 // 构造 Point(1.0, 2.0) 的几何 blob
 // 坐标系: origin=(0,0), scale=1000 → raw = (coord - origin) * scale + 1
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_point_2d() {
     std::vector<uint8_t> buf;
     // geom_type = 1 (Point)
@@ -415,6 +500,11 @@ inline std::vector<uint8_t> build_geom_point_2d() {
 }
 
 // 构造 PointZ(1.0, 2.0, 3.0) 的几何 blob
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_point_z() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 9);  // PointZ
@@ -425,6 +515,11 @@ inline std::vector<uint8_t> build_geom_point_z() {
 }
 
 // 构造 EMPTY Point (raw=0)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_empty_point() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 1);
@@ -435,6 +530,11 @@ inline std::vector<uint8_t> build_geom_empty_point() {
 
 // 构造 MultiPoint: 2 points at (1.0, 2.0), (4.0, 6.0)
 // XY delta 编码: 首个点是绝对值，后续是 delta
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_multipoint() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 8);  // MultiPoint
@@ -461,6 +561,11 @@ inline std::vector<uint8_t> build_geom_multipoint() {
 
 // 构造 Polyline: 1 part with 3 points
 // (0,0), (1,0), (1,1) → scale=1000, origin=0
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_polyline() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 3);  // Polyline
@@ -517,6 +622,11 @@ inline std::vector<uint8_t> build_geom_polyline() {
 
 // 构造 Polygon: 1 ring with 4 points (square)
 // (0,0), (1,0), (1,1), (0,1) → decoder will close the ring
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_polygon() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 5);  // Polygon
@@ -545,6 +655,11 @@ inline std::vector<uint8_t> build_geom_polygon() {
 
 // 构造 MultiPointZ: 2 points with Z
 // type=20 (MultiPoint Z), layer_has_z=true
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_multipoint_z() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 20);  // MultiPoint Z
@@ -563,6 +678,11 @@ inline std::vector<uint8_t> build_geom_multipoint_z() {
 
 // 构造 MultiPointM: 2 points with M
 // type=28 (MultiPoint M), layer_has_m=true
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_multipoint_m() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 28);  // MultiPoint M
@@ -581,6 +701,11 @@ inline std::vector<uint8_t> build_geom_multipoint_m() {
 
 // 构造 PolylineZ: 1 part, 3 points with Z
 // type=10 (Polyline Z)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_polyline_z() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 10);  // Polyline Z
@@ -602,6 +727,11 @@ inline std::vector<uint8_t> build_geom_polyline_z() {
 
 // 构造 PolygonZ: 1 ring, 4 points with Z
 // type=19 (Polygon Z)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_polygon_z() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 19);  // Polygon Z
@@ -624,6 +754,11 @@ inline std::vector<uint8_t> build_geom_polygon_z() {
 }
 
 // 构造空 MultiPoint (nPoints=0)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_empty_multipoint() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 8);  // MultiPoint
@@ -632,6 +767,11 @@ inline std::vector<uint8_t> build_geom_empty_multipoint() {
 }
 
 // 构造空 Polyline (nPoints=0)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_empty_polyline() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 3);  // Polyline
@@ -640,6 +780,11 @@ inline std::vector<uint8_t> build_geom_empty_polyline() {
 }
 
 // 构造空 Polygon (nPoints=0)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_empty_polygon() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 5);  // Polygon
@@ -648,6 +793,11 @@ inline std::vector<uint8_t> build_geom_empty_polygon() {
 }
 
 // 构造未知类型几何 (type=99)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_unknown_type() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 99);  // Unknown type
@@ -658,6 +808,11 @@ inline std::vector<uint8_t> build_geom_unknown_type() {
 // 构造 PointM (type=21): x_raw, y_raw, m_raw
 // layer_has_m=true, scale=1000, origin=0
 // Point: (1.0, 2.0) with M=5.0
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_point_m() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 21);  // Point M
@@ -672,6 +827,11 @@ inline std::vector<uint8_t> build_geom_point_m() {
 
 // 构造 PointZM (type=11): x_raw, y_raw, z_raw, m_raw
 // Point: (1.0, 2.0, 3.0, 5.0)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_point_zm() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 11);  // Point ZM
@@ -684,6 +844,11 @@ inline std::vector<uint8_t> build_geom_point_zm() {
 
 // 构造 MultiPatch (type=32): 1 part with 3 points (TriangleStrip)
 // nPoints=3, magic=0, nParts=1, part_type=0 (TriangleStrip)
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_multipatch() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 32);  // MultiPatch
@@ -708,6 +873,11 @@ inline std::vector<uint8_t> build_geom_multipatch() {
 }
 
 // 构造 MultiPatchM (type=31): like MultiPatch but also has M
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_multipatch_m() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 31);  // MultiPatch M
@@ -737,6 +907,11 @@ inline std::vector<uint8_t> build_geom_multipatch_m() {
 // 构造 GeneralPolyline (type=50): like Polyline; no curve flag means no nCurves header
 // Z/M flags from high bits of geom_type
 // Plain GeneralPolyline (no Z/M): geom_type = 50
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_general_polyline() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 50);  // GeneralPolyline (no Z/M)
@@ -753,6 +928,11 @@ inline std::vector<uint8_t> build_geom_general_polyline() {
 }
 
 // 构造 GeneralPolygon (type=51): like Polygon; no curve flag means no nCurves header
+/**
+ * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。
+ * 参数：由函数声明中的参数定义，调用方负责提供有效输入。
+ * 返回值：按具体函数返回生成结果、路径或 void；失败语义见函数实现。
+ */
 inline std::vector<uint8_t> build_geom_general_polygon() {
     std::vector<uint8_t> buf;
     write_varuint(buf, 51);  // GeneralPolygon (no Z/M)

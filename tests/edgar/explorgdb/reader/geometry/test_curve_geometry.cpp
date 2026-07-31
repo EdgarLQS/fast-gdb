@@ -28,6 +28,11 @@ CurveRequest base_request(GridPoint start, GridPoint end) {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CurveGeometryContract, LinearizesThreePointCircularArc) {
     auto request = base_request({1000, 0}, {-1000, 0});
     CurveDescriptor curve;
@@ -48,6 +53,11 @@ TEST(CurveGeometryContract, LinearizesThreePointCircularArc) {
                             }));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CurveGeometryContract, LinearizesFullCircleAndPreservesClosure) {
     auto request = base_request({1000, 0}, {1000, 0});
     CurveDescriptor curve;
@@ -72,6 +82,11 @@ TEST(CurveGeometryContract, LinearizesFullCircleAndPreservesClosure) {
     EXPECT_GE(max_y, 999);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CurveGeometryContract, LinearizesBezierAndInterpolatesZAndM) {
     auto request = base_request({0, 0, 10.0, 100.0},
                                 {1000, 0, 20.0, 200.0});
@@ -97,6 +112,11 @@ TEST(CurveGeometryContract, LinearizesBezierAndInterpolatesZAndM) {
     EXPECT_LT(middle.m, 200.0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CurveGeometryContract, LinearizesMinorMajorAndCompleteEllipse) {
     auto request = base_request({2000, 0}, {-2000, 0});
     CurveDescriptor minor;
@@ -122,6 +142,11 @@ TEST(CurveGeometryContract, LinearizesMinorMajorAndCompleteEllipse) {
                         complete_result.parts.front().back()));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CurveGeometryContract, UsesConventionalRotationAfterDescriptorNormalization) {
     // +90 degree Cartesian rotation: major-axis endpoints are (0, +/-2)
     // and the positive-parameter half passes through (-1, 0).
@@ -144,6 +169,11 @@ TEST(CurveGeometryContract, UsesConventionalRotationAfterDescriptorNormalization
     EXPECT_LE(min_x, -999);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CurveGeometryContract, ReconstructsMixedLinearAndCurveSegments) {
     CurveRequest request;
     request.transform.xy_scale = 1000.0;
@@ -173,6 +203,11 @@ TEST(CurveGeometryContract, ReconstructsMixedLinearAndCurveSegments) {
                             }));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CurveGeometryContract, RejectsInvalidOptionsAndDescriptors) {
     auto request = base_request({0, 0}, {1000, 0});
     CurveDescriptor curve;

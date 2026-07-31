@@ -18,6 +18,7 @@ namespace explorgdb {
 // TablxCache 单例
 // ============================================================================
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 TablxCache& TablxCache::instance() {
     static TablxCache cache;
     return cache;
@@ -27,6 +28,7 @@ TablxCache& TablxCache::instance() {
 // 绕过检查
 // ============================================================================
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool TablxCache::is_bypassed() {
     const char* env = std::getenv("FAST_GDB_TABLX_CACHE");
     return env != nullptr && std::string(env) == "0";
@@ -73,6 +75,7 @@ static bool make_key_windows(const std::string& file_path, TablxCacheKey& key) {
 
 #endif // _WIN32
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool TablxCache::make_key(const std::string& file_path, TablxCacheKey& key) {
 #ifdef _WIN32
     if (make_key_windows(file_path, key)) return true;
@@ -100,6 +103,7 @@ bool TablxCache::make_key(const std::string& file_path, TablxCacheKey& key) {
 // 获取缓存
 // ============================================================================
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 std::shared_ptr<const TablxCacheValue> TablxCache::get(const TablxCacheKey& key) {
     // 命中时需要更新 LRU 链表，因此不能使用 shared_lock。
     std::unique_lock<std::shared_mutex> lock(mutex_);
@@ -169,6 +173,7 @@ void TablxCache::put(const TablxCacheKey& key,
 // 清空缓存（用于测试）
 // ============================================================================
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void TablxCache::clear() {
     std::unique_lock<std::shared_mutex> lock(mutex_);
     cache_.clear();

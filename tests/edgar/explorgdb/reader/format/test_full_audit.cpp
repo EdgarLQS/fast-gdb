@@ -18,6 +18,11 @@ static const auto SPX_GDB_PATH =
 // ── 目录完整性测试 ──
 
 // 测试目录扫描找到所有预期文件类型
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, AllFileTypesPresent) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -40,6 +45,11 @@ TEST(FullAuditTest, AllFileTypesPresent) {
 }
 
 // 测试 gdb 头部 magic 正确
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, DirectoryMagicValid) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -49,6 +59,11 @@ TEST(FullAuditTest, DirectoryMagicValid) {
 }
 
 // 测试 timestamps 文件加载
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, TimestampsLoaded) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -61,6 +76,11 @@ TEST(FullAuditTest, TimestampsLoaded) {
 // ── 表和索引配对测试 ──
 
 // 测试每个 .gdbtable 都有对应的 .gdbtablx
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, TableTablxPairing) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -84,6 +104,11 @@ TEST(FullAuditTest, TableTablxPairing) {
 // ── 表头部一致性测试 ──
 
 // 测试所有 .gdbtable 头部解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, AllTableHeadersParse) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -111,6 +136,11 @@ TEST(FullAuditTest, AllTableHeadersParse) {
 // ── 字段描述符一致性测试 ──
 
 // 测试所有表字段解析不崩溃
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, AllTableFieldsParse) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -135,6 +165,11 @@ TEST(FullAuditTest, AllTableFieldsParse) {
 }
 
 // 测试几何表包含几何字段
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, FeatureTablesHaveGeometryField) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
@@ -168,6 +203,11 @@ TEST(FullAuditTest, FeatureTablesHaveGeometryField) {
 // ── Tablx 一致性测试 ──
 
 // 测试所有 .gdbtablx 解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, AllTablxParse) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -192,6 +232,11 @@ TEST(FullAuditTest, AllTablxParse) {
 // ── 索引一致性测试 ──
 
 // 测试所有 .gdbindexes 解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, AllIndexesParse) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -216,6 +261,11 @@ TEST(FullAuditTest, AllIndexesParse) {
 // ── 记录解析端到端测试 ──
 
 // 测试系统目录表的记录解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, SystemCatalogRecordsEndToEnd) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -261,6 +311,11 @@ TEST(FullAuditTest, SystemCatalogRecordsEndToEnd) {
 // ── 统计摘要测试 ──
 
 // 输出 spx.gdb 整体统计信息（验证性测试）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(FullAuditTest, SummaryStatistics) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));

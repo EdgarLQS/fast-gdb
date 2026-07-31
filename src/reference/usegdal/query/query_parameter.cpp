@@ -18,6 +18,7 @@
  * 注意：后续调用 setSpatialFilter() 会覆盖 m_spatialFilter 指针，
  * 但 m_rectGeom 仍保留，直到下次调用 setSpatialFilterRect() 被替换。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbQueryParameter::setSpatialFilterRect(double minX, double minY, double maxX, double maxY) {
     // 内部构造矩形多边形作为空间过滤几何
     m_rectGeom = std::make_unique<OGRPolygon>();

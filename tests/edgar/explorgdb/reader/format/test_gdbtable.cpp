@@ -16,6 +16,11 @@ static const auto SPX_GDB_PATH =
 // ── 头部解析测试 ──
 
 // 测试 .gdbtable 头部解析（版本可能是 3 或 4）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, HeaderVersion) {
     // GDB_SystemCatalog 表 (id=1)
     GdbCatalog catalog;
@@ -39,6 +44,11 @@ TEST(GdbTableTest, HeaderVersion) {
 }
 
 // 测试解析不存在文件返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, InvalidFile) {
     GdbTableParser parser("/nonexistent/a00000001.gdbtable");
     EXPECT_FALSE(parser.parse_header());
@@ -47,6 +57,11 @@ TEST(GdbTableTest, InvalidFile) {
 // ── 字段描述符测试 ──
 
 // 测试 GDB_SystemCatalog 表的字段解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, SystemCatalogFields) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -73,6 +88,11 @@ TEST(GdbTableTest, SystemCatalogFields) {
 }
 
 // 测试几何类型字段的 WKT 和坐标原点
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, GeometryFieldWKT) {
     // 找一个包含几何字段的表（如 Line 层，id 可能不是 1）
     GdbCatalog catalog;
@@ -104,6 +124,11 @@ TEST(GdbTableTest, GeometryFieldWKT) {
 }
 
 // 测试几何描述符中 xorig/yorig/xyscale 始终存在
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, GeometryOriginAlwaysPresent) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -133,6 +158,11 @@ TEST(GdbTableTest, GeometryOriginAlwaysPresent) {
 // ── 记录解析测试 ──
 
 // 测试 GDB_SystemCatalog 第一条记录
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, FirstSystemCatalogRecord) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -172,6 +202,11 @@ TEST(GdbTableTest, FirstSystemCatalogRecord) {
 }
 
 // 测试记录中 ObjectId 不占用数据字节（隐式推导）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, ObjectIdIsImplicit) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -209,6 +244,11 @@ TEST(GdbTableTest, ObjectIdIsImplicit) {
 }
 
 // 测试无 tablx 时 parse_records 返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, RecordsWithoutTablxFails) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -222,6 +262,11 @@ TEST(GdbTableTest, RecordsWithoutTablxFails) {
 // ── 字段类型覆盖测试 ──
 
 // 测试 String 类型字段有正确的 width
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, StringFieldProperties) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -244,6 +289,11 @@ TEST(GdbTableTest, StringFieldProperties) {
 // ── read_record_by_fid 按需读取测试 ──
 
 // 测试按需读取模式下 read_record_by_fid 读取有效记录
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, ReadRecordByFid_Basic) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -263,6 +313,11 @@ TEST(GdbTableTest, ReadRecordByFid_Basic) {
 }
 
 // 测试遍历多个 FID 读取记录
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, ReadRecordByFid_MultipleFids) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -285,6 +340,11 @@ TEST(GdbTableTest, ReadRecordByFid_MultipleFids) {
 }
 
 // 测试读取超出范围的 FID 返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, ReadRecordByFid_InvalidFid) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -301,6 +361,11 @@ TEST(GdbTableTest, ReadRecordByFid_InvalidFid) {
 }
 
 // 测试无 tablx 时 read_record_by_fid 返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, ReadRecordByFid_NoTablx) {
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
@@ -321,6 +386,11 @@ static const auto SPATIAL_GDB_PATH =
 static const uint32_t SPATIAL_TABLE_ID = 0xC;
 
 // 测试 peek_geometry_blob 读取有效几何 blob
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, PeekGeometryBlob_Valid) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));
@@ -353,6 +423,11 @@ TEST(GdbTableTest, PeekGeometryBlob_Valid) {
 }
 
 // 测试 peek_geometry_blob 遍历所有 FID
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, PeekGeometryBlob_AllFids) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));
@@ -384,6 +459,11 @@ TEST(GdbTableTest, PeekGeometryBlob_AllFids) {
 }
 
 // 测试 peek_geometry_blob 无效 FID 返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, PeekGeometryBlob_InvalidFid) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));
@@ -406,6 +486,11 @@ TEST(GdbTableTest, PeekGeometryBlob_InvalidFid) {
 }
 
 // 测试 read_record_by_fid 配合空间数据（覆盖更多字段类型）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTableTest, ReadRecordByFid_SpatialData) {
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));

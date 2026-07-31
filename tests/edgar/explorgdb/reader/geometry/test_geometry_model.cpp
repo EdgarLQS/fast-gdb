@@ -147,6 +147,11 @@ GdbGeomDecoder make_decoder() {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(PolygonTopologyContract,
      OrganizesHoleAndIslandIndependentOfOrderAndDirection) {
     PolygonTopologyBuilder builder;
@@ -169,6 +174,11 @@ TEST(PolygonTopologyContract,
     }
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(PolygonTopologyContract,
      RejectsSelfIntersectionDuplicateAndDegenerateRings) {
     PolygonTopologyBuilder builder;
@@ -189,6 +199,11 @@ TEST(PolygonTopologyContract,
     EXPECT_EQ(line.status, TopologyStatus::DegenerateRing);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(PolygonTopologyContract,
      KeepsZAndMAttachedWhenOrientationIsReversed) {
     PointSequence clockwise{{0, 0, 10.0, 100.0},
@@ -218,6 +233,11 @@ TEST(PolygonTopologyContract,
     }
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(WkbContract, WritesValidStableMultiPolygonStructure) {
     auto topology = PolygonTopologyBuilder().build({
         square(3000, 3000, 7000, 7000),
@@ -235,6 +255,11 @@ TEST(WkbContract, WritesValidStableMultiPolygonStructure) {
     EXPECT_EQ(read_u32_le(value.wkb, 5), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryModelDecoder,
      DecodesPointAndProducesWkbWithoutWktRoundTrip) {
     auto blob = build_point();
@@ -251,6 +276,11 @@ TEST(GeometryModelDecoder,
     EXPECT_EQ(value.wkb.size(), 21u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryModelDecoder,
      PolygonWkbAndSpatialFilterShareTopology) {
     auto blob = build_polygon_with_hole_and_island();
@@ -272,6 +302,11 @@ TEST(GeometryModelDecoder,
     EXPECT_EQ(read_u32_le(value.wkb, 5), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryModelDecoder,
      ReportsTruncationAndSupportsExplicitCurveModes) {
     auto polygon = build_polygon_with_hole_and_island();

@@ -42,6 +42,11 @@ static std::string create_temp_tablx(const std::string& suffix = "") {
 
 // ── 基本命中与未命中 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, MissReturnsNull) {
     TablxCacheKey key;
     key.device = 1;
@@ -53,6 +58,11 @@ TEST(TablxCacheTest, MissReturnsNull) {
     EXPECT_EQ(result, nullptr);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, HitReturnsCorrectData) {
     TablxCacheKey key;
     key.device = 2;
@@ -76,6 +86,11 @@ TEST(TablxCacheTest, HitReturnsCorrectData) {
 
 // ── 缓存键身份：不相同 → 独立缓存 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, DifferentKeysAreIndependent) {
     TablxCacheKey key1, key2;
     key1.device = 1; key1.inode = 100; key1.file_size = 50; key1.mtime = 10;
@@ -93,6 +108,11 @@ TEST(TablxCacheTest, DifferentKeysAreIndependent) {
     TablxCache::instance().clear();
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, SameKeyReturnsSameData) {
     TablxCacheKey key;
     key.device = 1; key.inode = 200; key.file_size = 100; key.mtime = 20;
@@ -112,6 +132,11 @@ TEST(TablxCacheTest, SameKeyReturnsSameData) {
 
 // ── 文件身份：stat() → make_key ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, MakeKeyFromRealFile) {
     const std::string path = create_temp_tablx();
     TablxCacheKey key;
@@ -123,6 +148,11 @@ TEST(TablxCacheTest, MakeKeyFromRealFile) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, MakeKeyFromMissingFile) {
     TablxCacheKey key;
     EXPECT_FALSE(TablxCache::make_key("/nonexistent/path.gdbtablx", key));
@@ -130,6 +160,11 @@ TEST(TablxCacheTest, MakeKeyFromMissingFile) {
 
 // ── 绕过测试：FAST_GDB_TABLX_CACHE=0 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, BypassSkipsCache) {
     // 设置绕过环境变量
     setenv("FAST_GDB_TABLX_CACHE", "0", 1);
@@ -151,6 +186,11 @@ TEST(TablxCacheTest, BypassSkipsCache) {
 
 // ── 淘汰测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, EvictsOldestWhenFull) {
     TablxCache::instance().clear();
 
@@ -204,6 +244,11 @@ TEST(TablxCacheTest, EvictsOldestWhenFull) {
 
 // ── 并发安全测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, ConcurrentAccess) {
     TablxCache::instance().clear();
 
@@ -271,6 +316,11 @@ TEST(TablxCacheTest, ConcurrentAccess) {
 
 // ── 文件变更使缓存失效 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, FileChangeInvalidatesKey) {
     const std::string path = create_temp_tablx();
 
@@ -296,6 +346,11 @@ TEST(TablxCacheTest, FileChangeInvalidatesKey) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, NanosecondTimestampDistinguishesSameSizeRewrite) {
     const std::string path = create_temp_tablx("_nsec");
     TablxCacheKey before;
@@ -316,6 +371,11 @@ TEST(TablxCacheTest, NanosecondTimestampDistinguishesSameSizeRewrite) {
 
 // ── 缓存清理 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(TablxCacheTest, ClearEmptiesCache) {
     TablxCacheKey key;
     key.device = 5; key.inode = 500; key.file_size = 200; key.mtime = 50;

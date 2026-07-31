@@ -65,6 +65,11 @@ std::string build_single_value_atx(const std::string& suffix,
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexSafetyTest, ValidSingleLeafStillParses) {
     const std::string path = build_single_value_atx("valid", 0U, 1U, 1U);
     GdbAttributeIndexParser parser(path);
@@ -75,6 +80,11 @@ TEST(AttributeIndexSafetyTest, ValidSingleLeafStillParses) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexSafetyTest, DirectNumericQueryMatchesMaterializedQuery) {
     const std::string path =
         build_single_value_atx("direct_valid", 0U, 1U, 1U);
@@ -100,6 +110,11 @@ TEST(AttributeIndexSafetyTest, DirectNumericQueryMatchesMaterializedQuery) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexSafetyTest, TrailerCountMismatchFailsClosed) {
     const std::string path =
         build_single_value_atx("count_mismatch", 0U, 1U, 2U);
@@ -114,6 +129,11 @@ TEST(AttributeIndexSafetyTest, TrailerCountMismatchFailsClosed) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexSafetyTest, CyclicLeafChainFailsClosed) {
     const std::string path = build_single_value_atx("cycle", 1U, 1U, 1U);
     GdbAttributeIndexParser parser(path);
@@ -127,6 +147,11 @@ TEST(AttributeIndexSafetyTest, CyclicLeafChainFailsClosed) {
     fs::remove(path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AttributeIndexSafetyTest, ZeroFidFailsClosed) {
     const std::string path = build_single_value_atx("zero_fid", 0U, 0U, 1U);
     GdbAttributeIndexParser parser(path);

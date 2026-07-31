@@ -172,6 +172,11 @@ protected:
     }
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereIntegrationTest,
        IndexedSingleComparisonMatchesGdalFullFidVector) {
     const std::string path = createIndexedFixture();
@@ -219,6 +224,11 @@ TEST_F(SpatialWhereIntegrationTest,
     GDALClose(dataset);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereIntegrationTest,
        CompoundWhereEvaluatesOnlyExactSpatialMatches) {
     const std::string path = createIndexedFixture();
@@ -261,6 +271,11 @@ TEST_F(SpatialWhereIntegrationTest,
     GDALClose(dataset);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereIntegrationTest,
        StringIndexCandidatesAreRecheckedAgainstFullWhere) {
     const std::string path = createIndexedFixture();
@@ -287,6 +302,11 @@ TEST_F(SpatialWhereIntegrationTest,
     EXPECT_EQ(result.matched_fids, (std::vector<uint32_t>{1}));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereIntegrationTest,
        EmptySetsShortCircuitAndInvalidRequestsAreDiagnosed) {
     const std::string path = createIndexedFixture();

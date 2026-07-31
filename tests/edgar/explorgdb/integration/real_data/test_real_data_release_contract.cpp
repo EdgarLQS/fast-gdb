@@ -177,6 +177,11 @@ void expect_no_silent_geometry_decode(const FeatureRecord& record,
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(RealDataReleaseContractTest, RegularFileGdbMatchesCoreReadContract) {
     const char* dataset_path = required_dataset_from_env("FAST_GDB_REAL_DATASET");
     if (dataset_path == nullptr) {
@@ -262,6 +267,11 @@ TEST(RealDataReleaseContractTest, RegularFileGdbMatchesCoreReadContract) {
         << "FAST_GDB_REAL_DATASET is intended to be the regular non-curve release sample";
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(RealDataReleaseContractTest, ArcGisMetadataSidecarShapesAreReadable) {
     const char* dataset_path = required_dataset_from_env("FAST_GDB_REAL_DATASET");
     if (dataset_path == nullptr) {
@@ -293,6 +303,11 @@ TEST(RealDataReleaseContractTest, ArcGisMetadataSidecarShapesAreReadable) {
     EXPECT_FALSE(reader.read_field_domain_bindings("roads").empty());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(RealDataReleaseContractTest, ArcGisFieldTypeInventoryAndSparseFidsAreExplicit) {
     const char* dataset_path = required_dataset_from_env("FAST_GDB_REAL_DATASET");
     if (dataset_path == nullptr) {
@@ -338,6 +353,11 @@ TEST(RealDataReleaseContractTest, ArcGisFieldTypeInventoryAndSparseFidsAreExplic
     EXPECT_EQ(sparse.active_feature_count(), 18u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(RealDataReleaseContractTest, ArcGisExpectedValuesResolveAndPreserveNulls) {
     const char* dataset_path = required_dataset_from_env("FAST_GDB_REAL_DATASET");
     if (dataset_path == nullptr) {
@@ -399,6 +419,11 @@ TEST(RealDataReleaseContractTest, ArcGisExpectedValuesResolveAndPreserveNulls) {
     EXPECT_EQ(checked, 404u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(RealDataReleaseContractTest, CurveFileGdbIsExplicitlyUnsupported) {
 #if defined(FAST_GDB_CURVE_BACKEND_BUILTIN) || defined(FAST_GDB_CURVE_BACKEND_GDAL)
     GTEST_SKIP() << "curve backend linearizes curves; UNSUPPORTED_CURVE_GEOMETRY only applies to REJECT backend";
@@ -471,6 +496,11 @@ TEST(RealDataReleaseContractTest, CurveFileGdbIsExplicitlyUnsupported) {
 #endif
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(RealDataReleaseContractTest, CurveFileGdbUsesBuiltinWkbFirstPath) {
     const char* dataset_path = required_dataset_from_env("FAST_GDB_CURVE_DATASET");
     if (dataset_path == nullptr) {
@@ -569,6 +599,11 @@ TEST(RealDataReleaseContractTest, CurveFileGdbUsesBuiltinWkbFirstPath) {
     EXPECT_TRUE(verified_curve);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(RealDataReleaseContractTest,
      CurvePolylineMMatchesGdalWithoutHybridFallback) {
     const char* dataset_path = required_dataset_from_env("FAST_GDB_CURVE_DATASET");

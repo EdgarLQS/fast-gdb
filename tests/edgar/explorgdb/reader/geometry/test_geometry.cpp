@@ -34,6 +34,11 @@ static GdbGeomDecoder make_decoder_z() {
 
 // ── Point 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, Point2D) {
     auto buf = explorgdb_test::build_geom_point_2d();
     auto decoder = make_decoder_2d();
@@ -50,6 +55,11 @@ TEST(GeometryTest, Point2D) {
     EXPECT_EQ(geom.wkt.substr(0, 5), "POINT");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PointZ) {
     auto buf = explorgdb_test::build_geom_point_z();
     auto decoder = make_decoder_z();
@@ -61,6 +71,11 @@ TEST(GeometryTest, PointZ) {
     EXPECT_NE(geom.wkt.find("POINT Z"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, EmptyPoint) {
     auto buf = explorgdb_test::build_geom_empty_point();
     auto decoder = make_decoder_2d();
@@ -72,6 +87,11 @@ TEST(GeometryTest, EmptyPoint) {
 
 // ── MultiPoint 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, MultiPoint2D) {
     auto buf = explorgdb_test::build_geom_multipoint();
     auto decoder = make_decoder_2d();
@@ -96,6 +116,11 @@ TEST(GeometryTest, MultiPoint2D) {
 
 // ── Polyline 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, Polyline2D) {
     auto buf = explorgdb_test::build_geom_polyline();
     auto decoder = make_decoder_2d();
@@ -112,6 +137,11 @@ TEST(GeometryTest, Polyline2D) {
 
 // ── Polygon 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, Polygon2D) {
     auto buf = explorgdb_test::build_geom_polygon();
     auto decoder = make_decoder_2d();
@@ -132,6 +162,11 @@ TEST(GeometryTest, Polygon2D) {
 
 // ── decode_from_field 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, DecodeFromField) {
     // 构造包含 varuint 长度前缀的数据
     auto geom_buf = explorgdb_test::build_geom_point_2d();
@@ -149,6 +184,11 @@ TEST(GeometryTest, DecodeFromField) {
 
 // ── NULL 几何测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, NullGeometry) {
     // 空缓冲区
     auto decoder = make_decoder_2d();
@@ -160,6 +200,11 @@ TEST(GeometryTest, NullGeometry) {
 
 // ── WKT 格式验证 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, WKTFormat) {
     auto buf = explorgdb_test::build_geom_point_2d();
     auto decoder = make_decoder_2d();
@@ -302,6 +347,11 @@ static std::vector<uint8_t> build_general_polygon_with_curve_count(uint64_t nCur
     return buf;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, MultiPointZ) {
     auto buf = explorgdb_test::build_geom_multipoint_z();
     auto decoder = make_decoder_z();
@@ -315,6 +365,11 @@ TEST(GeometryTest, MultiPointZ) {
     EXPECT_NE(geom.wkt.find("3"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, MultiPointM) {
     auto buf = explorgdb_test::build_geom_multipoint_m();
     auto decoder = make_decoder_m();
@@ -326,6 +381,11 @@ TEST(GeometryTest, MultiPointM) {
     EXPECT_NE(geom.wkt.find("MULTIPOINT"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralMultiPoint2DDecode) {
     auto buf = build_general_multipoint(false, false);
     auto decoder = make_decoder_2d();
@@ -341,6 +401,11 @@ TEST(GeometryTest, GeneralMultiPoint2DDecode) {
     EXPECT_NE(geom.wkt.find("(23 34)"), std::string::npos) << geom.wkt;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralMultiPointZDecode) {
     auto buf = build_general_multipoint(true, false);
     auto decoder = make_decoder_2d();
@@ -356,6 +421,11 @@ TEST(GeometryTest, GeneralMultiPointZDecode) {
     EXPECT_NE(geom.wkt.find("(23 34 6)"), std::string::npos) << geom.wkt;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralMultiPointMDecode) {
     auto buf = build_general_multipoint(false, true);
     auto decoder = make_decoder_2d();
@@ -371,6 +441,11 @@ TEST(GeometryTest, GeneralMultiPointMDecode) {
     EXPECT_NE(geom.wkt.find("(23 34 8)"), std::string::npos) << geom.wkt;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralMultiPointZMDecode) {
     auto buf = build_general_multipoint(true, true);
     auto decoder = make_decoder_2d();
@@ -386,6 +461,11 @@ TEST(GeometryTest, GeneralMultiPointZMDecode) {
     EXPECT_NE(geom.wkt.find("(23 34 6 8)"), std::string::npos) << geom.wkt;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PolylineZ) {
     auto buf = explorgdb_test::build_geom_polyline_z();
     auto decoder = make_decoder_z();
@@ -396,6 +476,11 @@ TEST(GeometryTest, PolylineZ) {
     EXPECT_NE(geom.wkt.find("MULTILINESTRING"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PolygonZ) {
     auto buf = explorgdb_test::build_geom_polygon_z();
     auto decoder = make_decoder_z();
@@ -414,6 +499,11 @@ TEST(GeometryTest, PolygonZ) {
 
 // ── 空几何测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, EmptyMultiPoint) {
     auto buf = explorgdb_test::build_geom_empty_multipoint();
     auto decoder = make_decoder_2d();
@@ -423,6 +513,11 @@ TEST(GeometryTest, EmptyMultiPoint) {
     EXPECT_NE(geom.wkt.find("EMPTY"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, EmptyPolyline) {
     auto buf = explorgdb_test::build_geom_empty_polyline();
     auto decoder = make_decoder_2d();
@@ -432,6 +527,11 @@ TEST(GeometryTest, EmptyPolyline) {
     EXPECT_NE(geom.wkt.find("EMPTY"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, EmptyPolygon) {
     auto buf = explorgdb_test::build_geom_empty_polygon();
     auto decoder = make_decoder_2d();
@@ -443,6 +543,11 @@ TEST(GeometryTest, EmptyPolygon) {
 
 // ── 未知类型测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, UnknownType) {
     auto buf = explorgdb_test::build_geom_unknown_type();
     auto decoder = make_decoder_2d();
@@ -454,6 +559,11 @@ TEST(GeometryTest, UnknownType) {
 
 // ── decode_from_field 空数据测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, DecodeFromFieldEmpty) {
     auto decoder = make_decoder_2d();
     auto geom = decoder.decode_from_field(nullptr, 0);
@@ -463,6 +573,11 @@ TEST(GeometryTest, DecodeFromFieldEmpty) {
 
 // ── PointM / PointZM 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PointM) {
     auto buf = explorgdb_test::build_geom_point_m();
     auto decoder = make_decoder_m();
@@ -476,6 +591,11 @@ TEST(GeometryTest, PointM) {
     EXPECT_NE(geom.wkt.find("5"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PointZM) {
     auto buf = explorgdb_test::build_geom_point_zm();
     auto decoder = make_decoder_zm();
@@ -488,6 +608,11 @@ TEST(GeometryTest, PointZM) {
     EXPECT_NE(geom.wkt.find("POINT ZM"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPoint2DDecode) {
     auto buf = build_general_point(false, false);
     auto decoder = make_decoder_2d();
@@ -502,6 +627,11 @@ TEST(GeometryTest, GeneralPoint2DDecode) {
     EXPECT_NE(geom.wkt.find("12.345 67.89"), std::string::npos) << geom.wkt;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPointZDecode) {
     auto buf = build_general_point(true, false);
     auto decoder = make_decoder_2d();
@@ -516,6 +646,11 @@ TEST(GeometryTest, GeneralPointZDecode) {
     EXPECT_NE(geom.wkt.find("12.345 67.89 7"), std::string::npos) << geom.wkt;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPointMDecode) {
     auto buf = build_general_point(false, true);
     auto decoder = make_decoder_2d();
@@ -530,6 +665,11 @@ TEST(GeometryTest, GeneralPointMDecode) {
     EXPECT_NE(geom.wkt.find("12.345 67.89 9"), std::string::npos) << geom.wkt;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPointZMDecode) {
     auto buf = build_general_point(true, true);
     auto decoder = make_decoder_2d();
@@ -546,6 +686,11 @@ TEST(GeometryTest, GeneralPointZMDecode) {
 
 // ── MultiPatch 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, MultiPatch) {
     auto buf = explorgdb_test::build_geom_multipatch();
     auto decoder = make_decoder_2d();
@@ -560,6 +705,11 @@ TEST(GeometryTest, MultiPatch) {
     EXPECT_NE(geom.wkt.find("0.001 0.001 1.001"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, MultiPatchM) {
     auto buf = explorgdb_test::build_geom_multipatch_m();
     auto decoder = make_decoder_2d();
@@ -574,6 +724,11 @@ TEST(GeometryTest, MultiPatchM) {
     EXPECT_NE(geom.wkt.find("0.001 0.001 1.001 5.001"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, MultiPatchEmpty) {
     std::vector<uint8_t> buf;
     explorgdb_test::write_varuint(buf, 32);  // MultiPatch
@@ -586,6 +741,11 @@ TEST(GeometryTest, MultiPatchEmpty) {
 
 // ── General Types (50-54) 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolyline) {
     auto buf = explorgdb_test::build_geom_general_polyline();
     auto decoder = make_decoder_2d();
@@ -598,6 +758,11 @@ TEST(GeometryTest, GeneralPolyline) {
     EXPECT_NE(geom.wkt.find("1.001 1.001"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolygon) {
     auto buf = explorgdb_test::build_geom_general_polygon();
     auto decoder = make_decoder_2d();
@@ -610,6 +775,11 @@ TEST(GeometryTest, GeneralPolygon) {
     EXPECT_NE(geom.wkt.find("1.001 1.001"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolylineWithZ) {
     // GeneralPolyline with Z flag: geom_type = 50 | 0x80000000
     std::vector<uint8_t> buf;
@@ -636,6 +806,11 @@ TEST(GeometryTest, GeneralPolylineWithZ) {
     EXPECT_NE(geom.wkt.find("1.001 1.001 3.001"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolylineWithCurvesIsExplicitlyUnsupported) {
     std::vector<uint8_t> buf;
     explorgdb_test::write_varuint(buf, 50 | 0x20000000ULL);
@@ -649,6 +824,11 @@ TEST(GeometryTest, GeneralPolylineWithCurvesIsExplicitlyUnsupported) {
     EXPECT_NE(geom.wkt.find("nCurves=1"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolygonWithCurvesIsExplicitlyUnsupported) {
     std::vector<uint8_t> buf;
     explorgdb_test::write_varuint(buf, 51 | 0x20000000ULL);
@@ -662,12 +842,22 @@ TEST(GeometryTest, GeneralPolygonWithCurvesIsExplicitlyUnsupported) {
     EXPECT_NE(geom.wkt.find("nCurves=2"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralWithoutCurveFlagIsNotUnsupportedCurve) {
     auto buf = explorgdb_test::build_geom_general_polyline();
     auto decoder = make_decoder_2d();
     EXPECT_FALSE(decoder.has_unsupported_curve_geometry(buf.data(), buf.size()));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralCurveSpatialFilterFailsClosed) {
     auto buf = build_general_polyline_with_curve_count(1);
 
@@ -678,6 +868,11 @@ TEST(GeometryTest, GeneralCurveSpatialFilterFailsClosed) {
     EXPECT_FALSE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), -1.0, -1.0, 1.0, 1.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolylineCurveFlagWithZeroCurvesBehavesLikeNormalPolyline) {
     auto buf = build_general_polyline_with_curve_count(0);
     auto decoder = make_decoder_2d();
@@ -699,6 +894,11 @@ TEST(GeometryTest, GeneralPolylineCurveFlagWithZeroCurvesBehavesLikeNormalPolyli
     EXPECT_TRUE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), -1.0, -1.0, 5.0, 5.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolygonCurveFlagWithZeroCurvesBehavesLikeNormalPolygon) {
     auto buf = build_general_polygon_with_curve_count(0);
     auto decoder = make_decoder_2d();
@@ -720,6 +920,11 @@ TEST(GeometryTest, GeneralPolygonCurveFlagWithZeroCurvesBehavesLikeNormalPolygon
     EXPECT_TRUE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), -1.0, -1.0, 5.0, 5.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeneralPolygonCurveSpatialFilterFailsClosed) {
     auto buf = build_general_polygon_with_curve_count(2);
     auto decoder = make_decoder_2d();
@@ -732,6 +937,11 @@ TEST(GeometryTest, GeneralPolygonCurveSpatialFilterFailsClosed) {
 
 // ── peek_bbox 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_Point) {
     auto buf = explorgdb_test::build_geom_point_2d();
     auto decoder = make_decoder_2d();
@@ -744,6 +954,11 @@ TEST(GeometryTest, PeekBbox_Point) {
     EXPECT_NEAR(bbox->ymin, 2.0, 0.01);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_MultiPoint) {
     auto buf = explorgdb_test::build_geom_multipoint();
     auto decoder = make_decoder_2d();
@@ -753,6 +968,11 @@ TEST(GeometryTest, PeekBbox_MultiPoint) {
     EXPECT_LT(bbox->ymin, bbox->ymax);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_MultiPointReadsNPointsThenBbox) {
     auto buf = build_multipoint_with_bbox(8, 11000, 22000, 33000, 44000, false, false);
     auto decoder = make_decoder_2d();
@@ -765,6 +985,11 @@ TEST(GeometryTest, PeekBbox_MultiPointReadsNPointsThenBbox) {
     EXPECT_DOUBLE_EQ(bbox->ymax, 66.0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_GeneralMultiPointReadsNPointsThenBboxWithoutNParts) {
     auto buf = build_multipoint_with_bbox(53, 11000, 22000, 33000, 44000, false, false);
     auto decoder = make_decoder_2d();
@@ -777,6 +1002,11 @@ TEST(GeometryTest, PeekBbox_GeneralMultiPointReadsNPointsThenBboxWithoutNParts) 
     EXPECT_DOUBLE_EQ(bbox->ymax, 66.0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_Polyline) {
     auto buf = explorgdb_test::build_geom_polyline();
     auto decoder = make_decoder_2d();
@@ -786,6 +1016,11 @@ TEST(GeometryTest, PeekBbox_Polyline) {
     EXPECT_LT(bbox->ymin, bbox->ymax);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_Polygon) {
     auto buf = explorgdb_test::build_geom_polygon();
     auto decoder = make_decoder_2d();
@@ -797,6 +1032,11 @@ TEST(GeometryTest, PeekBbox_Polygon) {
 
 // ── intersects_with_peek 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_PointInside) {
     auto buf = explorgdb_test::build_geom_point_2d();  // Point(1.0, 2.0)
     auto decoder = make_decoder_2d();
@@ -804,6 +1044,11 @@ TEST(GeometryTest, IntersectsWithPeek_PointInside) {
     EXPECT_TRUE(decoder.intersects_with_peek(buf.data(), buf.size(), 0.5, 1.5, 1.5, 2.5));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PointBoundaryUsesRawMinusOneCoordinateFormula) {
     auto buf = build_boundary_point();
     auto decoder = make_decoder_2d();
@@ -818,6 +1063,11 @@ TEST(GeometryTest, PointBoundaryUsesRawMinusOneCoordinateFormula) {
     EXPECT_TRUE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), 1.0, 2.0, 1.0, 2.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_PointOutside) {
     auto buf = explorgdb_test::build_geom_point_2d();  // Point(1.0, 2.0)
     auto decoder = make_decoder_2d();
@@ -825,6 +1075,11 @@ TEST(GeometryTest, IntersectsWithPeek_PointOutside) {
     EXPECT_FALSE(decoder.intersects_with_peek(buf.data(), buf.size(), 5.0, 5.0, 6.0, 6.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_MultiPointInside) {
     auto buf = explorgdb_test::build_geom_multipoint();
     auto decoder = make_decoder_2d();
@@ -832,6 +1087,11 @@ TEST(GeometryTest, IntersectsWithPeek_MultiPointInside) {
     EXPECT_TRUE(decoder.intersects_with_peek(buf.data(), buf.size(), 0.5, 1.5, 5.0, 7.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_PolylineInside) {
     auto buf = explorgdb_test::build_geom_polyline();
     auto decoder = make_decoder_2d();
@@ -839,6 +1099,11 @@ TEST(GeometryTest, IntersectsWithPeek_PolylineInside) {
     EXPECT_TRUE(decoder.intersects_with_peek(buf.data(), buf.size(), -0.5, -0.5, 2.0, 2.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_PolygonInside) {
     auto buf = explorgdb_test::build_geom_polygon();
     auto decoder = make_decoder_2d();
@@ -848,6 +1113,11 @@ TEST(GeometryTest, IntersectsWithPeek_PolygonInside) {
 
 // ── geometry_intersects_bbox 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_Point) {
     auto buf = explorgdb_test::build_geom_point_2d();  // Point(1.0, 2.0)
     auto decoder = make_decoder_2d();
@@ -857,6 +1127,11 @@ TEST(GeometryTest, GeometryIntersectsBbox_Point) {
     EXPECT_FALSE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), 5.0, 5.0, 6.0, 6.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_Polyline) {
     auto buf = explorgdb_test::build_geom_polyline();
     auto decoder = make_decoder_2d();
@@ -866,6 +1141,11 @@ TEST(GeometryTest, GeometryIntersectsBbox_Polyline) {
     EXPECT_FALSE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), 100.0, 100.0, 200.0, 200.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_Polygon) {
     auto buf = explorgdb_test::build_geom_polygon();
     auto decoder = make_decoder_2d();
@@ -875,6 +1155,11 @@ TEST(GeometryTest, GeometryIntersectsBbox_Polygon) {
     EXPECT_FALSE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), 100.0, 100.0, 200.0, 200.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_MultiPoint) {
     auto buf = explorgdb_test::build_geom_multipoint();
     auto decoder = make_decoder_2d();
@@ -884,6 +1169,11 @@ TEST(GeometryTest, GeometryIntersectsBbox_MultiPoint) {
 
 // ── MultiPatch peek_bbox / intersects 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_MultiPatch) {
     auto buf = explorgdb_test::build_geom_multipatch();
     auto decoder = make_decoder_2d();
@@ -893,6 +1183,11 @@ TEST(GeometryTest, PeekBbox_MultiPatch) {
     EXPECT_LT(bbox->ymin, bbox->ymax);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_MultiPatch) {
     auto buf = explorgdb_test::build_geom_multipatch();
     auto decoder = make_decoder_2d();
@@ -901,6 +1196,11 @@ TEST(GeometryTest, GeometryIntersectsBbox_MultiPatch) {
     EXPECT_FALSE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), 100.0, 100.0, 200.0, 200.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_MultiPatch) {
     auto buf = explorgdb_test::build_geom_multipatch();
     auto decoder = make_decoder_2d();
@@ -910,6 +1210,11 @@ TEST(GeometryTest, IntersectsWithPeek_MultiPatch) {
 
 // ── General types peek_bbox / intersects 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_GeneralPolyline) {
     auto buf = explorgdb_test::build_geom_general_polyline();
     auto decoder = make_decoder_2d();
@@ -921,6 +1226,11 @@ TEST(GeometryTest, PeekBbox_GeneralPolyline) {
     EXPECT_NEAR(bbox->ymax, 1.001, 0.000001);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, PeekBbox_GeneralPolygon) {
     auto buf = explorgdb_test::build_geom_general_polygon();
     auto decoder = make_decoder_2d();
@@ -932,6 +1242,11 @@ TEST(GeometryTest, PeekBbox_GeneralPolygon) {
     EXPECT_NEAR(bbox->ymax, 1.001, 0.000001);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_GeneralPolyline) {
     auto buf = explorgdb_test::build_geom_general_polyline();
     auto decoder = make_decoder_2d();
@@ -939,6 +1254,11 @@ TEST(GeometryTest, GeometryIntersectsBbox_GeneralPolyline) {
     EXPECT_FALSE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), 100.0, 100.0, 200.0, 200.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_GeneralPolygon) {
     auto buf = explorgdb_test::build_geom_general_polygon();
     auto decoder = make_decoder_2d();
@@ -946,6 +1266,11 @@ TEST(GeometryTest, GeometryIntersectsBbox_GeneralPolygon) {
     EXPECT_FALSE(decoder.geometry_intersects_bbox(buf.data(), buf.size(), 100.0, 100.0, 200.0, 200.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_GeneralPolyline) {
     auto buf = explorgdb_test::build_geom_general_polyline();
     auto decoder = make_decoder_2d();
@@ -953,6 +1278,11 @@ TEST(GeometryTest, IntersectsWithPeek_GeneralPolyline) {
     EXPECT_FALSE(decoder.intersects_with_peek(buf.data(), buf.size(), 100.0, 100.0, 200.0, 200.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_GeneralPolygon) {
     auto buf = explorgdb_test::build_geom_general_polygon();
     auto decoder = make_decoder_2d();
@@ -963,6 +1293,11 @@ TEST(GeometryTest, IntersectsWithPeek_GeneralPolygon) {
 // ── pip (point-in-polygon) 测试 via intersects_with_peek ──
 // 当查询 bbox 完全在多边形内部时，需要 pip 回退
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, IntersectsWithPeek_PolygonPipFallback) {
     // 构造一个较大的多边形 (0,0)→(10,0)→(10,10)→(0,10)
     std::vector<uint8_t> buf;
@@ -984,6 +1319,11 @@ TEST(GeometryTest, IntersectsWithPeek_PolygonPipFallback) {
     EXPECT_TRUE(decoder.intersects_with_peek(buf.data(), buf.size(), 4.0, 4.0, 5.0, 5.0));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTest, GeometryIntersectsBbox_PolygonPipFallback) {
     std::vector<uint8_t> buf;
     explorgdb_test::write_varuint(buf, 5);  // Polygon

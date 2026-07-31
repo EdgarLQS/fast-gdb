@@ -56,6 +56,7 @@ bool GdbIndexesParser::is_direct_field_expression(
            expression.find(')') == std::string::npos;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbIndexesParser::parse() {
     std::ifstream input(file_path_, std::ios::binary | std::ios::ate);
     if (!input.is_open()) return false;

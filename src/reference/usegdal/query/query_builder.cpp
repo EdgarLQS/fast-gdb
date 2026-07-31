@@ -7,6 +7,7 @@
 #include <sstream>
 
 /** 设置属性过滤。直接赋值，支持链式返回。 */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbQuery& GdbQuery::where(const std::string& attributeFilter) {
     m_where = attributeFilter;
     return *this;
@@ -16,6 +17,7 @@ GdbQuery& GdbQuery::where(const std::string& attributeFilter) {
  * 设置空间过滤和关系类型。
  * 仅持有指针不拷贝，调用方须保证几何在 query() 执行期间有效。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbQuery& GdbQuery::spatial(const OGRGeometry* geom, GdbSpatialRelation relation) {
     m_spatialFilter = geom;
     m_spatialRelation = relation;
@@ -23,12 +25,14 @@ GdbQuery& GdbQuery::spatial(const OGRGeometry* geom, GdbSpatialRelation relation
 }
 
 /** 设置结果数量限制。-1 表示无限制。 */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbQuery& GdbQuery::limit(int64_t count) {
     m_limit = count;
     return *this;
 }
 
 /** 设置结果偏移量。 */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbQuery& GdbQuery::offset(int64_t start) {
     m_offset = start;
     return *this;

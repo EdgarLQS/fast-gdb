@@ -513,6 +513,11 @@ protected:
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialDensityBenchmark, DensityMatrix1M) {
     const fs::path path = explorgdb_test_paths::test_data_path(
         "test_data/large/large_test.gdb");
@@ -521,6 +526,11 @@ TEST_F(SpatialDensityBenchmark, DensityMatrix1M) {
     run_density_matrix(path, "1M generated polygons");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialDensityBenchmark, DensityMatrix10M) {
     if (!env_enabled("FAST_GDB_RUN_10M_BENCHMARKS")) {
         GTEST_SKIP()
@@ -533,6 +543,11 @@ TEST_F(SpatialDensityBenchmark, DensityMatrix10M) {
     run_density_matrix(path, "10M generated polygons");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialDensityBenchmark, DensityMatrixConfigured) {
     const char* configured_path = std::getenv("FAST_GDB_BENCHMARK_PATH");
     if (configured_path == nullptr || configured_path[0] == '\0') {

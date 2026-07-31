@@ -189,6 +189,7 @@ bool QueryEngine::CursorControl::feature_cursor_active() const noexcept {
 // 2. 打开与能力检查
 // ────────────────────────────────────────────────
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool QueryEngine::open() {
     // 活动游标持有 parser 映射和计划代次，期间禁止重开引擎。
     if (cursor_control_ == nullptr || feature_cursor_active()) return false;
@@ -234,6 +235,7 @@ bool QueryEngine::open() {
 // 3. 统一查询分派
 // ────────────────────────────────────────────────
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult QueryEngine::query(const QueryRequest& request) {
     // FeatureCursor 依赖底层映射和共享扫描状态，活动期间阻止旁路查询。
     if (feature_cursor_active()) {
@@ -298,11 +300,13 @@ QueryResult QueryEngine::query(const QueryRequest& request) {
     return apply_request_options(std::move(result), request, parser_.get());
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool QueryEngine::read_by_fid(uint32_t fid, FeatureRecord& record) {
     if (feature_cursor_active()) return false;
     return parser_ && parser_->read_record_by_fid(fid, record);
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 uint64_t QueryEngine::scan(GdbTableParser::ScanCallback callback) {
     if (feature_cursor_active()) return 0;
     return parser_ ? parser_->sequential_scan(std::move(callback)) : 0;
@@ -393,6 +397,7 @@ std::vector<uint32_t> QueryEngine::query_bbox(
     return query_bbox_unified(xmin, ymin, xmax, ymax).matched_fids;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult QueryEngine::query_spatial(const QueryRequest& request) {
     QueryResult result = query_bbox_unified(
         request.xmin, request.ymin, request.xmax, request.ymax);
@@ -440,6 +445,7 @@ std::vector<uint32_t> QueryEngine::query_attribute_string(
         : std::vector<uint32_t>{};
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult QueryEngine::query_attribute(const QueryRequest& request) {
     QueryResult result;
     result.execution_path = kPathAttributeAtx;
@@ -464,6 +470,7 @@ QueryResult QueryEngine::query_attribute(const QueryRequest& request) {
     return result;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult QueryEngine::query_where(const QueryRequest& request) {
     QueryResult result;
     result.execution_path = kPathWhereSequential;

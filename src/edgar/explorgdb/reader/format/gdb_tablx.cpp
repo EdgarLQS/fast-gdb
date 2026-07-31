@@ -38,6 +38,7 @@ GdbTablxParser::GdbTablxParser(const std::string& file_path)
     : file_path_(file_path) {}
 
 // ── 主解析入口 ──
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTablxParser::parse() {
     std::unique_lock<std::shared_mutex> lock(mutex_);
     file_data_.clear();

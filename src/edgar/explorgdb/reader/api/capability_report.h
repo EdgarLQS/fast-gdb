@@ -33,7 +33,9 @@ struct CapabilityReport {
     CapabilityItem spatial_index;    ///< .spx 空间索引可用性。
     CapabilityItem attribute_index;  ///< .atx 属性索引可用性。
 
-    /** 当没有阻断性 Unsupported 项时，图层可由 Reader 读取。 */
+    /** 判断图层是否没有阻断性不支持能力。
+     * @return 图层可由 Reader 读取时返回 true。
+     */
     bool can_read_layer() const;
 
     /**
@@ -43,6 +45,7 @@ struct CapabilityReport {
      * @param resolver catalog 关系与路径解析器。
      * @param table_id 目标图层的 catalog id。
      * @param table 已打开或已加载字段定义的表解析器。
+     * @return 完整能力报告。
      */
     static CapabilityReport inspect(const GdbCatalog& catalog,
                                     const CatalogResolver& resolver,
@@ -51,6 +54,11 @@ struct CapabilityReport {
 
     /**
      * 轻量检查入口；调用方已知空间参考表是否存在时使用。
+     * @param catalog 已解析的 GDB catalog。
+     * @param has_spatial_refs 是否存在空间参考表。
+     * @param table_id 目标图层的 catalog id。
+     * @param table 已打开或已加载字段定义的表解析器。
+     * @return 轻量能力报告。
      */
     static CapabilityReport inspect(const GdbCatalog& catalog,
                                     bool has_spatial_refs,
@@ -58,7 +66,10 @@ struct CapabilityReport {
                                     const GdbTableParser& table);
 };
 
-/** 返回 CapabilityState 的稳定诊断名称。 */
+/** 返回 CapabilityState 的稳定诊断名称。
+ * @param state 能力状态。
+ * @return 以 null 结尾的静态名称。
+ */
 const char* capability_state_name(CapabilityState state);
 
 } // namespace explorgdb

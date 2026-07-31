@@ -55,6 +55,11 @@ protected:
 
 constexpr std::array<char, 26> WindowsMmapIoTest::kPayload;
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(WindowsMmapIoTest, MapsUnalignedLogicalOffset) {
     const int fd = open_readonly();
     ASSERT_GE(fd, 0);
@@ -65,6 +70,11 @@ TEST_F(WindowsMmapIoTest, MapsUnalignedLogicalOffset) {
     EXPECT_EQ(close(fd), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(WindowsMmapIoTest, ForcedFailureKeepsSynchronousFallbackAvailable) {
     _putenv_s("FAST_GDB_FORCE_MMAP_FAILURE", "1");
     const int fd = open_readonly();
@@ -77,6 +87,11 @@ TEST_F(WindowsMmapIoTest, ForcedFailureKeepsSynchronousFallbackAvailable) {
     EXPECT_EQ(close(fd), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(WindowsMmapIoTest, SyncAndOverlappedReadsPreserveSharedCursor) {
     const int fd = open_readonly();
     ASSERT_GE(fd, 0);
@@ -98,6 +113,11 @@ TEST_F(WindowsMmapIoTest, SyncAndOverlappedReadsPreserveSharedCursor) {
     EXPECT_EQ(close(fd), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(WindowsMmapIoTest, OverlappedReadsDoNotLeakHandles) {
     const int fd = open_readonly();
     ASSERT_GE(fd, 0);
@@ -115,6 +135,11 @@ TEST_F(WindowsMmapIoTest, OverlappedReadsDoNotLeakHandles) {
     EXPECT_EQ(close(fd), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(WindowsMmapIoTest, WindowedMappingRemapsBoundedViews) {
     _putenv_s("FAST_GDB_FORCE_WINDOWED_MMAP", "1");
     const int fd = open_readonly();

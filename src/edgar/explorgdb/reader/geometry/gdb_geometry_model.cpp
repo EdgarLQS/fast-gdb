@@ -619,6 +619,8 @@ GeometryValue GdbGeomDecoder::decode_value_from_field(
         decode_model_from_field(data, data_size));
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbGeomDecoder::set_curve_backend(CurveBackendMode mode) {
     curve_backend_mode_ = mode;
 }

@@ -19,6 +19,11 @@ using namespace explorgdb;
 
 class FeatureCursorZeroLengthTest : public GdbTutorialFixture {};
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorZeroLengthTest,
        ObjectIdOnlyRowProducesACompleteFeatureRecord) {
     const std::string path =

@@ -24,38 +24,67 @@ namespace explorgdb {
 
 class GdbCatalog {
 public:
-    // 扫描 .gdb 目录，填充所有文件条目
-    // 返回 true 表示目录存在且至少包含一个匹配文件
+    /** 扫描 .gdb 目录并填充文件条目。
+     * @param gdb_path FileGDB 目录路径。
+     * @return 目录存在且至少找到一个匹配文件时返回 true。
+     */
     bool scan(const std::string& gdb_path);
 
-    // 读取 "gdb" 文件中的 8 字节头部
-    // 预期: version=5, magic=0xDEADBEEF（小端读取为 0xEFBEADDE）
+    /** 读取 gdb 文件的 8 字节目录头并校验 magic。
+     * @return 读取并校验成功时返回 true。
+     */
     bool read_magic();
 
-    // 读取 "timestamps" 文件的 384 字节原始数据
-    // 具体结构尚未完全解析
+    /** 读取 timestamps 文件的原始时间戳数据。
+     * @return 文件读取成功时返回 true。
+     */
     bool read_timestamps();
 
-    // ── 访问器 ──
-
+    /** 获取当前扫描的 FileGDB 目录路径。
+     * @return 目录路径的只读引用。
+     */
     const std::string& path() const { return gdb_path_; }
+    /** 获取当前扫描得到的全部目录条目。
+     * @return 目录条目数组的只读引用。
+     */
     const std::vector<CatalogEntry>& entries() const { return entries_; }
+    /** 获取 gdb 文件目录头。
+     * @return 目录头的只读引用。
+     */
     const GdbDirectoryHeader& magic() const { return magic_; }
+    /** 获取 timestamps 文件解析结果。
+     * @return 时间戳数据的只读引用。
+     */
     const GdbTimestamps& timestamps() const { return timestamps_; }
 
-    // 按扩展名筛选文件条目（返回指针列表，不拥有数据）
+    /** 按扩展名筛选目录条目。
+     * @param ext 目标扩展名，例如 ".gdbtable"。
+     * @return 指向内部条目的指针列表；返回值不拥有条目生命周期。
+     */
     std::vector<const CatalogEntry*> find_by_extension(const std::string& ext) const;
 
-    // 按 ID 查找 .gdbtable 文件（如 find_table(1) → a00000001.gdbtable）
+    /** 按数字 ID 查找 gdbtable 文件。
+     * @param id 表的数字 ID。
+     * @return 找到时返回内部条目指针，否则返回 nullptr。
+     */
     const CatalogEntry* find_table(uint32_t id) const;
 
-    // 按 ID 查找 .gdbtablx 文件（如 find_tablx(1) → a00000001.gdbtablx）
+    /** 按数字 ID 查找 gdbtablx 文件。
+     * @param id 表的数字 ID。
+     * @return 找到时返回内部条目指针，否则返回 nullptr。
+     */
     const CatalogEntry* find_tablx(uint32_t id) const;
 
-    // 按 ID 查找 .spx 空间索引文件
+    /** 按数字 ID 查找空间索引文件。
+     * @param id 表的数字 ID。
+     * @return 找到时返回内部条目指针，否则返回 nullptr。
+     */
     const CatalogEntry* find_spx(uint32_t id) const;
 
-    // 按 ID 查找该表的 .gdbindexes 元数据文件
+    /** 按数字 ID 查找属性索引元数据文件。
+     * @param id 表的数字 ID。
+     * @return 找到时返回内部条目指针，否则返回 nullptr。
+     */
     const CatalogEntry* find_indexes(uint32_t id) const;
 
     // 解析并缓存某张表的 .gdbindexes 条目。缓存绑定到本次 scan()
@@ -64,11 +93,17 @@ public:
     bool read_index_metadata(uint32_t id,
                              std::vector<IndexEntry>& entries) const;
 
-    // 按 ID + 索引名查找 .atx 属性索引文件
-    // index_name 来自 .gdbindexes 中的名称（如 "MyIndex"）
+    /** 按表 ID 和索引名称查找属性索引文件。
+     * @param id 表的数字 ID。
+     * @param index_name gdbindexes 中记录的索引名称。
+     * @return 找到时返回内部条目指针，否则返回 nullptr。
+     */
     const CatalogEntry* find_atx(uint32_t id, const std::string& index_name) const;
 
-    // 查找某个表的所有 .atx 文件（按 ID 匹配前缀）
+    /** 查找某张表对应的全部属性索引文件。
+     * @param id 表的数字 ID。
+     * @return 指向内部条目的指针列表；返回值不拥有条目生命周期。
+     */
     std::vector<const CatalogEntry*> find_all_atx(uint32_t id) const;
 
 private:

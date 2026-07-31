@@ -19,6 +19,11 @@ using namespace explorgdb;
 
 class QueryEngineIntegrationTest : public GdbTutorialFixture {};
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(QueryEngineIntegrationTest, OpenReadScanAndQueryBboxOnGeneratedGdb) {
     const auto path = (std::filesystem::temp_directory_path() /
                        "fast_gdb_query_engine_integration.gdb").string();
@@ -115,6 +120,11 @@ TEST_F(QueryEngineIntegrationTest, OpenReadScanAndQueryBboxOnGeneratedGdb) {
     ASSERT_EQ(scan_result.matched_fids.size(), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(QueryEngineIntegrationTest,
        ConcurrentIndependentReadersReturnDeterministicResults) {
     const auto path = (std::filesystem::temp_directory_path() /
@@ -173,6 +183,11 @@ TEST_F(QueryEngineIntegrationTest,
     EXPECT_EQ(failures.load(), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(QueryEngineIntegrationTest, MissingAttributeIndexIsExplicitAndReturnsEmpty) {
     const auto path = (std::filesystem::temp_directory_path() /
                        "fast_gdb_query_engine_no_atx.gdb").string();
@@ -216,6 +231,11 @@ TEST_F(QueryEngineIntegrationTest, MissingAttributeIndexIsExplicitAndReturnsEmpt
     EXPECT_EQ(attr_result.fallback_reason, "attribute index missing");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(QueryEngineIntegrationTest, WhereClauseSupportsBasicAndFilters) {
     const auto path = (std::filesystem::temp_directory_path() /
                        "fast_gdb_query_engine_where.gdb").string();
@@ -272,6 +292,11 @@ TEST_F(QueryEngineIntegrationTest, WhereClauseSupportsBasicAndFilters) {
     EXPECT_EQ(bad_result.fallback_reason, "unknown field in where clause");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(QueryEngineIntegrationTest, WhereClauseSupportsOrInAndParentheses) {
     const auto path = (std::filesystem::temp_directory_path() /
                        "fast_gdb_query_engine_where_or_in.gdb").string();

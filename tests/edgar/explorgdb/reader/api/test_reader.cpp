@@ -200,6 +200,11 @@ std::vector<DigestTarget> discover_digest_targets(
 
 }  // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(ReaderContractTest, ReportsStructuredArgumentErrors) {
     ReaderError error;
     const auto reader = Reader::open("", {}, &error);
@@ -209,6 +214,11 @@ TEST(ReaderContractTest, ReportsStructuredArgumentErrors) {
     EXPECT_STREQ(reader_status_name(error.status), "invalid_argument");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(ReaderContractTest, QueryDefaultsExposeBoundedOptions) {
     QueryRequest request;
 
@@ -220,6 +230,11 @@ TEST(ReaderContractTest, QueryDefaultsExposeBoundedOptions) {
     EXPECT_STREQ(query_status_name(QueryStatus::Cancelled), "cancelled");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(ReaderContractTest, OpensLayerAndAppliesCursorOptions) {
 #ifndef FAST_GDB_SOURCE_DIR
     GTEST_SKIP() << "source directory is not configured";
@@ -295,6 +310,11 @@ TEST(ReaderContractTest, OpensLayerAndAppliesCursorOptions) {
 #endif
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(ReaderContractTest, RejectsLayerWhenFidBudgetIsZero) {
 #ifndef FAST_GDB_SOURCE_DIR
     GTEST_SKIP() << "source directory is not configured";
@@ -314,6 +334,11 @@ TEST(ReaderContractTest, RejectsLayerWhenFidBudgetIsZero) {
 #endif
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(ReaderConcurrencyTest, IndependentReadersReturnIdenticalFeatureDigests) {
 #ifndef FAST_GDB_SOURCE_DIR
     GTEST_SKIP() << "source directory is not configured";

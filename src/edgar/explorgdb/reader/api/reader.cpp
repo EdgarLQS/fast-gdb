@@ -214,6 +214,8 @@ std::size_t Layer::active_feature_count() const noexcept {
         ? engine_->table()->active_feature_count() : 0;
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult Layer::query(const QueryRequest& request) {
     if (!source_is_current()) {
         QueryResult result;
@@ -225,6 +227,8 @@ QueryResult Layer::query(const QueryRequest& request) {
     return engine_ != nullptr ? engine_->query(request) : QueryResult{};
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 FeatureCursor Layer::open_cursor(const QueryRequest& request) {
     if (!source_is_current()) {
         QueryResult result;
@@ -237,6 +241,8 @@ FeatureCursor Layer::open_cursor(const QueryRequest& request) {
     return FeatureCursor{};
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool Layer::read_by_fid(uint32_t fid, FeatureRecord& record) {
     return source_is_current() && engine_ != nullptr &&
         engine_->read_by_fid(fid, record);

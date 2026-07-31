@@ -35,6 +35,8 @@ public:
     /**
      * 根据已组织的外环/内环拓扑定位整数网格点。
      *
+     * @param polygon 已组织的多边形环和拓扑关系。
+     * @param point 待定位的整数网格点。
      * @return Outside、Inside 或 Boundary；边界不折叠为内部。
      */
     static PointGeometryLocation locate_point(
@@ -46,6 +48,9 @@ public:
      *
      * 实现按几何类型选择点包含、线段相交或 Polygon 拓扑判断，作为 .spx
      * 候选后的最终语义复核。
+     * @param geometry 待判断的规范几何模型。
+     * @param bbox 连续网格坐标中的查询包围盒。
+     * @return 几何与包围盒相交时返回 true。
      */
     static bool intersects_bbox(const GeometryModel& geometry,
                                 const QueryGridBbox& bbox);

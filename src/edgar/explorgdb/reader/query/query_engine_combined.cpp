@@ -346,6 +346,8 @@ void record_attribute_index_metrics(
 
 } // namespace
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     QueryResult result;
     const auto total_start = CombinedClock::now();

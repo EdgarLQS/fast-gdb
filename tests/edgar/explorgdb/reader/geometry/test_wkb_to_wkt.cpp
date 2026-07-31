@@ -114,6 +114,11 @@ std::vector<uint8_t> polygon() {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, ConvertsPointAndBigEndianPoint) {
     const auto little = value(point(1.25, -2.5)).to_wkt();
     ASSERT_TRUE(little.has_value());
@@ -124,6 +129,11 @@ TEST(GeometryValueToWkt, ConvertsPointAndBigEndianPoint) {
     EXPECT_EQ(*big, "POINT (3.5 4.25)");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, ConvertsDimensionsAndEmptyPoint) {
     const auto zm = value(point_zm(1, 2, 3, 4)).to_wkt();
     ASSERT_TRUE(zm.has_value());
@@ -137,6 +147,11 @@ TEST(GeometryValueToWkt, ConvertsDimensionsAndEmptyPoint) {
     EXPECT_EQ(*empty, "POINT Z EMPTY");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, ConvertsLinePolygonAndCollections) {
     const std::vector<uint8_t> line_wkb = line({0, 0, 1, 2, 3, 4});
     const auto line_wkt = value(line_wkb).to_wkt();
@@ -176,6 +191,11 @@ TEST(GeometryValueToWkt, ConvertsLinePolygonAndCollections) {
               "(2 2, 2 4, 4 4, 4 2, 2 2)))");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, ConvertsEmptyNonPointTypes) {
     EXPECT_EQ(*value(WkbBuilder().header(2U).u32(0U).take()).to_wkt(),
               "LINESTRING EMPTY");
@@ -189,6 +209,11 @@ TEST(GeometryValueToWkt, ConvertsEmptyNonPointTypes) {
               "MULTIPOLYGON EMPTY");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, ConvertsEmptyMembersInCollections) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const auto empty_point =
@@ -219,6 +244,11 @@ TEST(GeometryValueToWkt, ConvertsEmptyMembersInCollections) {
               "(2 2, 2 4, 4 4, 4 2, 2 2)))");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, RejectsMissingTruncatedAndUnsupportedWkb) {
     EXPECT_FALSE(GeometryValue{}.to_wkt().has_value());
     EXPECT_FALSE(value({1U, 1U, 0U}).to_wkt().has_value());
@@ -233,6 +263,11 @@ TEST(GeometryValueToWkt, RejectsMissingTruncatedAndUnsupportedWkb) {
     EXPECT_FALSE(value(std::move(trailing)).to_wkt().has_value());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, RejectsInvalidNestedTypeAndDimensions) {
     const auto wrong_type = value(
         WkbBuilder().header(4U).u32(1U)
@@ -247,6 +282,11 @@ TEST(GeometryValueToWkt, RejectsInvalidNestedTypeAndDimensions) {
     EXPECT_FALSE(wrong_dimension.has_value());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryValueToWkt, RejectsInvalidCountsAndUnclosedRings) {
     EXPECT_FALSE(value(WkbBuilder().header(2U)
                            .u32(std::numeric_limits<uint32_t>::max())

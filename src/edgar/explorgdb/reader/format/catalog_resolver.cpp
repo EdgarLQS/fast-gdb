@@ -10,12 +10,14 @@
 
 namespace explorgdb {
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 std::string CatalogResolver::normalize(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return value;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool CatalogResolver::load_rows(const std::vector<SystemCatalogRow>& rows) {
     rows_by_name_.clear();
     for (const auto& row : rows) {
@@ -31,6 +33,7 @@ bool CatalogResolver::load_rows(const std::vector<SystemCatalogRow>& rows) {
  * 打开 .gdbtable + .gdbtablx，扫描所有要素记录提取 Name 和 ObjectClassID 字段，
  * 构建小写标准化的名 → 行查找表。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool CatalogResolver::load() {
     const CatalogEntry* table = catalog_.find_table(1);
     const CatalogEntry* tablx = catalog_.find_tablx(1);

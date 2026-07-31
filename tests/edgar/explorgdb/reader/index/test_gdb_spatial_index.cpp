@@ -27,6 +27,11 @@ static const std::string kLargeSpx =
 
 // ── parse() 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, ParseValidSmall) {
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
@@ -37,6 +42,11 @@ TEST(SpatialIndexTest, ParseValidSmall) {
     EXPECT_GT(parser.trailer().total_value_count, 0u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, ParseValidLarge) {
     GdbSpatialIndexParser parser(kLargeSpx);
     ASSERT_TRUE(parser.parse());
@@ -46,11 +56,21 @@ TEST(SpatialIndexTest, ParseValidLarge) {
     EXPECT_GT(parser.trailer().total_value_count, 1000000u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, ParseNonexistent) {
     GdbSpatialIndexParser parser("/nonexistent/path/fake.spx");
     EXPECT_FALSE(parser.parse());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, ParseTruncated) {
     // 创建一个 < 22 字节的临时文件
     std::string tmp_path = "/tmp/test_truncated.spx";
@@ -63,6 +83,11 @@ TEST(SpatialIndexTest, ParseTruncated) {
     fs::remove(tmp_path);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, RejectsPageWithTooManyEntries) {
     const std::string path = "/tmp/test_invalid_entry_count.spx";
     std::vector<uint8_t> data(
@@ -90,6 +115,11 @@ TEST(SpatialIndexTest, RejectsPageWithTooManyEntries) {
 
 // ── query_bbox() 测试 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, QuerySmallBbox) {
     // 使用大数据集（1M），参数确定有效
     GdbSpatialIndexParser parser(kLargeSpx);
@@ -108,6 +138,11 @@ TEST(SpatialIndexTest, QuerySmallBbox) {
     EXPECT_GT(fids.size(), 0u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, QueryEmptyBbox) {
     // 查询数据范围外的 bbox → 应返回空
     GdbSpatialIndexParser parser(kSmallSpx);
@@ -124,6 +159,11 @@ TEST(SpatialIndexTest, QueryEmptyBbox) {
     EXPECT_EQ(fids.size(), 0u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, QueryLargeBbox) {
     // 查询覆盖全部数据范围 → 应返回最多结果
     GdbSpatialIndexParser parser(kSmallSpx);
@@ -140,6 +180,11 @@ TEST(SpatialIndexTest, QueryLargeBbox) {
     EXPECT_GT(fids.size(), 100u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, QueryEmptyGridResolutions) {
     // grid_resolutions 为空 → 应返回空
     GdbSpatialIndexParser parser(kSmallSpx);
@@ -152,6 +197,11 @@ TEST(SpatialIndexTest, QueryEmptyGridResolutions) {
     EXPECT_EQ(fids.size(), 0u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, RejectsInvalidQueryInputs) {
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
@@ -165,6 +215,11 @@ TEST(SpatialIndexTest, RejectsInvalidQueryInputs) {
 
 // ── 结果排序验证 ──
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SpatialIndexTest, ResultsAreSorted) {
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());

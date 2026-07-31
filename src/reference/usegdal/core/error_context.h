@@ -27,13 +27,19 @@ class GdbErrorContext {
 public:
     virtual ~GdbErrorContext() = default;
 
-    /** 设置最新错误信息，覆盖前一次的错误。 */
+    /** 设置最新错误信息。
+     * @param msg 新错误文本，会覆盖前一次错误。
+     */
     void setError(const std::string& msg) { m_lastError = msg; }
 
-    /** 获取最新错误信息。无错误时返回空字符串。 */
+    /** 获取最新错误信息。
+     * @return 错误文本；无错误时返回空字符串。
+     */
     std::string getLastError() const { return m_lastError; }
 
-    /** 清除错误信息。 */
+    /** 清除当前错误信息。
+     * @return 无返回值。
+     */
     void clearError() { m_lastError.clear(); }
 
 protected:

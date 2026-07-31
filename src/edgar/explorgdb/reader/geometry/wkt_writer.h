@@ -18,7 +18,10 @@ namespace explorgdb {
  */
 class WktWriter {
 public:
-    /** 返回与模型类型、Z/M 维度和 Empty 状态一致的 WKT。 */
+    /** 将规范几何模型序列化为 WKT。
+     * @param model 待序列化的规范几何模型。
+     * @return 与模型类型、Z/M 维度和 Empty 状态一致的 WKT 文本。
+     */
     static std::string write(const GeometryModel& model);
 };
 

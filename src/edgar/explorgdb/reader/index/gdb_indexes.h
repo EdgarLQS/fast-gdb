@@ -34,18 +34,38 @@ namespace explorgdb {
 
 class GdbIndexesParser {
 public:
+    /** 创建索引元数据解析器。
+     * @param file_path gdbindexes 文件路径。
+     */
     explicit GdbIndexesParser(const std::string& file_path);
 
+    /** 解析索引元数据文件。
+     * @return 解析成功时返回 true。
+     */
     bool parse();
 
+    /** 获取已解析的索引条目。
+     * @return 索引条目数组的只读引用。
+     */
     const std::vector<IndexEntry>& entries() const { return entries_; }
+    /** 获取索引条目数量。
+     * @return 索引数量。
+     */
     size_t index_count() const { return entries_.size(); }
 
     // Mirrors OpenFileGDB's conservative field extraction. LOWER(field) is
     // associated with field for metadata lookup, but is not a direct-field
     // expression and must not be used as a case-sensitive fast path.
+    /** 从索引表达式中提取关联字段名。
+     * @param expression 索引表达式，例如字段名或 LOWER(field)。
+     * @return 推断出的字段名；无法提取时返回空字符串。
+     */
     static std::string field_name_from_expression(
         const std::string& expression);
+    /** 判断表达式是否是可直接使用的字段表达式。
+     * @param expression 索引表达式。
+     * @return 是裸字段表达式时返回 true。
+     */
     static bool is_direct_field_expression(
         const std::string& expression);
 

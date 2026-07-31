@@ -32,6 +32,11 @@ bool execute_sql(GDALDataset* dataset, const std::string& sql) {
 
 class SpatialWhereFunctionalIndexTest : public GdbTutorialFixture {};
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereFunctionalIndexTest,
        LowerIndexFallsBackForCaseSensitiveDirectComparison) {
     const std::string path =

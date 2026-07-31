@@ -164,6 +164,11 @@ protected:
     }
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereAdaptiveTest,
        SelectiveSpatialCandidatesUseFusedSingleRowScan) {
     const std::string path = create_fixture(
@@ -189,6 +194,11 @@ TEST_F(SpatialWhereAdaptiveTest,
               collect_gdal(path, 0.0, -1.0, 9.0, 1.0, "value >= 5"));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereAdaptiveTest,
        HighCoverageUsesDirectAttributeIndexAndReportsMetrics) {
     const std::string path = create_fixture(

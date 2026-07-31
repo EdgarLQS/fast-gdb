@@ -109,6 +109,8 @@ std::string GdbFeature::toJson() const {
 
 // ========== OGRFeature 双向转换 ==========
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbFeature GdbFeature::fromNative(const OGRFeature* feature) {
     if (feature == nullptr) return GdbFeature();
 

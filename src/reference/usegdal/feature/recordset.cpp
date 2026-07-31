@@ -16,6 +16,7 @@ GdbRecordset::GdbRecordset() = default;
 GdbRecordset::GdbRecordset(OGRLayer* layer, GdbErrorContext* errCtx)
     : m_layer(layer), m_errorCtx(errCtx) {}
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbRecordset::~GdbRecordset() { close(); }
 
 // 移动构造：接管源对象的资源，源对象置为空状态
@@ -67,6 +68,7 @@ GdbRecordset& GdbRecordset::operator=(GdbRecordset&& other) noexcept {
  *    新的 Recordset 或重复遍历会从上次停止的位置继续，而不是从头开始。
  * 3. moveNext() 获取第一条要素
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::moveFirst() {
     if (!m_layer) {
         m_eof = true;
@@ -117,6 +119,7 @@ bool GdbRecordset::moveFirst() {
  *
  * @return true 成功移动到下一条要素，false 已到达末尾（EOF）
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::moveNext() {
     if (!m_layer) {
         m_eof = true;
@@ -317,6 +320,7 @@ GdbFeature GdbRecordset::getFeature() const {
  *
  * 注意：此方法不关闭 OGRLayer（layer 由 GdbDatasource 管理）。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbRecordset::close() {
     if (m_currentFeature) {
         OGRFeature::DestroyFeature(m_currentFeature);
@@ -341,6 +345,7 @@ void GdbRecordset::close() {
  *
  * 此方法仅做验证，实际编辑通过 setField()/setGeometry() 完成。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::edit() {
     if (!m_currentFeature || !m_layer) {
         if (m_errorCtx) m_errorCtx->setError("No current feature to edit");
@@ -356,6 +361,7 @@ bool GdbRecordset::edit() {
  * 必须调用 update() 才能持久化修改。
  * 调用前提：当前有要素（edit() 或 addNew() 后）。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::setField(const std::string& name, int32_t value) {
     if (!m_currentFeature) return false;
     int idx = getFieldIndex(name);
@@ -364,6 +370,7 @@ bool GdbRecordset::setField(const std::string& name, int32_t value) {
     return true;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::setField(const std::string& name, double value) {
     if (!m_currentFeature) return false;
     int idx = getFieldIndex(name);
@@ -372,6 +379,7 @@ bool GdbRecordset::setField(const std::string& name, double value) {
     return true;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::setField(const std::string& name, const std::string& value) {
     if (!m_currentFeature) return false;
     int idx = getFieldIndex(name);
@@ -380,6 +388,7 @@ bool GdbRecordset::setField(const std::string& name, const std::string& value) {
     return true;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::setField(const std::string& name, int64_t value) {
     if (!m_currentFeature) return false;
     int idx = getFieldIndex(name);
@@ -395,6 +404,7 @@ bool GdbRecordset::setField(const std::string& name, int64_t value) {
  * 必须调用 update() 才能持久化修改。
  * 调用前提：当前有要素，且几何指针非空（不能设置为 null 几何）。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::setGeometry(const OGRGeometry* geom) {
     if (!m_currentFeature) return false;
     if (!geom) return false;
@@ -416,6 +426,7 @@ bool GdbRecordset::setGeometry(const OGRGeometry* geom) {
  * 不销毁 m_currentFeature（OpenFileGDB 需要保持 feature 引用），
  * 但标记为已更新，避免后续操作重复使用。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::update() {
     if (!m_currentFeature || !m_layer) {
         if (m_errorCtx) m_errorCtx->setError("No current feature to update");
@@ -444,6 +455,7 @@ bool GdbRecordset::update() {
  * 后续的 getFid()/getFieldAsXxx() 返回默认值，
  * 必须调用 moveNext() 获取下一条要素才能继续操作。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbRecordset::deleteCurrent() {
     if (!m_currentFeature || !m_layer) {
         if (m_errorCtx) m_errorCtx->setError("No current feature to delete");

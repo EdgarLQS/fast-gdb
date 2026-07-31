@@ -23,6 +23,11 @@ uint32_t read_u32(const std::vector<uint8_t>& bytes, size_t offset) {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryWriterExactTest, PointZmOutputRemainsByteAndTextCompatible) {
     GeometryModel point;
     point.kind = GeometryKind::Point;
@@ -45,6 +50,11 @@ TEST(GeometryWriterExactTest, PointZmOutputRemainsByteAndTextCompatible) {
     EXPECT_EQ(*on_demand_wkt, expected_wkt);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryWriterExactTest, InvalidWkbFailsClosedForOnDemandWkt) {
     GeometryValue truncated;
     truncated.wkb = {1U, 1U, 0U, 0U, 0U, 0U};

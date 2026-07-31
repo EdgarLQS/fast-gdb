@@ -171,6 +171,8 @@ GdbGeomDecoder::GdbGeomDecoder(
     inv_mscale_ = mscale_ == 0.0 ? 0.0 : 1.0 / mscale_;
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 uint64_t GdbGeomDecoder::read_varuint(DecodeState& state) {
     SafeCursor cursor(state.ptr,
                       state.ptr != nullptr && state.end >= state.ptr
@@ -181,6 +183,8 @@ uint64_t GdbGeomDecoder::read_varuint(DecodeState& state) {
     return value;
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 int64_t GdbGeomDecoder::read_varint(DecodeState& state) {
     SafeCursor cursor(state.ptr,
                       state.ptr != nullptr && state.end >= state.ptr
@@ -213,6 +217,8 @@ double GdbGeomDecoder::decode_bbox_raw_coord(
         : static_cast<double>(raw_value) / scale + origin;
 }
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 std::string GdbGeomDecoder::format_coord(double x, double y) {
     return format_number(x) + " " + format_number(y);
 }

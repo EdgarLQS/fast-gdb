@@ -36,6 +36,7 @@ GdbBatchWriter::GdbBatchWriter(GdbDataset& dataset, size_t batchSize)
  *
  * 注意：auto-flush 只写入当前缓冲区，新要素不受影响。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbBatchWriter::addFeature(const GdbFeature& feature) {
     m_buffer.push_back(feature);
 
@@ -59,6 +60,7 @@ bool GdbBatchWriter::addFeature(const GdbFeature& feature) {
  * 内存管理：toNative() 创建的 OGRFeature 必须手动 DestroyFeature。
  * 几何通过 GetGeometry() 获取（const 指针），SetGeometry 不拷贝。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 size_t GdbBatchWriter::flush() {
     size_t written = 0;
     for (const auto& feat : m_buffer) {
@@ -92,6 +94,7 @@ size_t GdbBatchWriter::flush() {
  * 等价于 flush() + 返回累计写入总数。
  * 不调用事务提交（OpenFileGDB 不支持，其他驱动由调用方管理）。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 size_t GdbBatchWriter::commit() {
     flush();
     return m_totalWritten;
@@ -103,6 +106,7 @@ size_t GdbBatchWriter::commit() {
  * 丢弃缓冲区中全部要素，重置总写入计数为 0。
  * 已写入图层的要素不受影响（不撤销已持久化的数据）。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbBatchWriter::rollback() {
     m_buffer.clear();
     m_totalWritten = 0;

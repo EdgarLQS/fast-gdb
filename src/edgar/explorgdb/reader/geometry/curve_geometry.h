@@ -108,6 +108,9 @@ struct CurveLinearizationResult {
     GeometryStatus status = GeometryStatus::Valid;
     std::string diagnostic;
 
+    /** 判断曲线线性化结果是否可用。
+     * @return 状态为 Valid 或 Empty 时返回 true。
+     */
     bool valid() const {
         return status == GeometryStatus::Valid ||
                status == GeometryStatus::Empty;
@@ -120,12 +123,20 @@ struct CurveLinearizationResult {
  * 函数遵守 max_segments_per_curve 资源上限，遇到非法索引、参数或数值溢出
  * 时 fail closed，不返回部分成功几何。
  */
+/** 将曲线描述符展开为线性部件。
+ * @param request 曲线顶点、部件、描述符、坐标变换和资源限制。
+ * @return 线性化结果；失败时包含状态和诊断信息，不返回部分几何。
+ */
 CurveLinearizationResult linearize_curves(const CurveRequest& request);
 
 /** 曲线几何后端接口；输出必须归一化为共享 GeometryModel。 */
 class CurveGeometryBackend {
 public:
     virtual ~CurveGeometryBackend() = default;
+    /** 根据请求读取或构造规范几何模型。
+     * @param request 曲线几何构造请求。
+     * @return 规范几何模型及处理状态。
+     */
     virtual GeometryModel read_geometry(
         const CurveRequest& request) const = 0;
 };
@@ -133,6 +144,10 @@ public:
 /** 明确拒绝曲线，返回可诊断 UnsupportedCurve 状态。 */
 class RejectCurveBackend final : public CurveGeometryBackend {
 public:
+    /** 拒绝所有曲线几何并返回 UnsupportedCurve 状态。
+     * @param request 曲线几何构造请求。
+     * @return 标记为不支持的几何模型。
+     */
     GeometryModel read_geometry(
         const CurveRequest& request) const override;
 };
@@ -141,6 +156,10 @@ public:
 class BuiltinLinearizingCurveBackend final
     : public CurveGeometryBackend {
 public:
+    /** 使用内建线性化器生成规范线性几何。
+     * @param request 曲线几何构造请求。
+     * @return 线性化后的几何模型或失败状态。
+     */
     GeometryModel read_geometry(
         const CurveRequest& request) const override;
 };

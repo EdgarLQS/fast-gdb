@@ -17,6 +17,11 @@ static const auto SPX_GDB_PATH =
 // ── 头部解析测试 ──
 
 // 测试 .gdbtablx 头部（版本可能是 3 或 4）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, HeaderVersion) {
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
@@ -33,11 +38,21 @@ TEST(GdbTablxTest, HeaderVersion) {
 }
 
 // 测试无效文件返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, InvalidFile) {
     GdbTablxParser parser("/nonexistent/a00000001.gdbtablx");
     EXPECT_FALSE(parser.parse());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, RejectsTruncatedOrInvalidOffsetTables) {
     const std::string truncated_path = "/tmp/test_truncated_table.gdbtablx";
     const std::string invalid_width_path = "/tmp/test_invalid_width.gdbtablx";
@@ -74,6 +89,11 @@ TEST(GdbTablxTest, RejectsTruncatedOrInvalidOffsetTables) {
 // ── 偏移表测试 ──
 
 // 测试偏移表条目数
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, OffsetCount) {
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
@@ -93,6 +113,11 @@ TEST(GdbTablxTest, OffsetCount) {
 }
 
 // 测试 FID→偏移查找
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, GetOffset) {
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
@@ -109,6 +134,11 @@ TEST(GdbTablxTest, GetOffset) {
 }
 
 // 测试存在非零偏移（真实要素）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, HasNonNullOffsets) {
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
@@ -127,6 +157,11 @@ TEST(GdbTablxTest, HasNonNullOffsets) {
 // ── 稀疏位图测试 ──
 
 // 测试位图一致性：位图标记为 0 的块，偏移应为 0
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, BitmapConsistency) {
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
@@ -151,6 +186,11 @@ TEST(GdbTablxTest, BitmapConsistency) {
 }
 
 // 测试 is_block_active 方法
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, IsBlockActive) {
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
@@ -172,6 +212,11 @@ TEST(GdbTablxTest, IsBlockActive) {
 // ── 变体偏移宽度测试 ──
 
 // 测试不同表的偏移宽度可能不同
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, VariableOffsetWidth) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -203,6 +248,11 @@ TEST(GdbTablxTest, VariableOffsetWidth) {
 // ── 有效 FID 列表测试 ──
 
 // 测试 valid_fids 包含非零偏移的 FID
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, ValidFids) {
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
@@ -256,6 +306,11 @@ static std::string build_v4_tablx() {
     return path;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, ParseV4) {
     auto path = build_v4_tablx();
     GdbTablxParser parser(path);
@@ -316,6 +371,11 @@ static std::string build_v3_6byte_tablx() {
     return path;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, ParseV3_6ByteOffset) {
     auto path = build_v3_6byte_tablx();
     GdbTablxParser parser(path);
@@ -353,6 +413,11 @@ static std::string build_unknown_version_tablx() {
     return path;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, ParseUnknownVersion) {
     auto path = build_unknown_version_tablx();
     GdbTablxParser parser(path);
@@ -398,6 +463,11 @@ static std::string build_v3_with_bitmap() {
     return path;
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbTablxTest, IsBlockActiveOutOfRange) {
     auto path = build_v3_with_bitmap();
     GdbTablxParser parser(path);

@@ -71,6 +71,11 @@ protected:
     }
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorReopenTest,
        ExhaustedCursorCannotReacquireAfterEngineReopen) {
     const std::string path = create_fixture(
@@ -106,6 +111,11 @@ TEST_F(FeatureCursorReopenTest,
     EXPECT_TRUE(current_cursor.done());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(FeatureCursorReopenTest,
        ExhaustedCursorCannotRepositionWhileAnotherCursorIsActive) {
     const std::string path = create_fixture(

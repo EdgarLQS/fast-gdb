@@ -34,18 +34,39 @@ public:
     static constexpr int kCacheSlotsPerLevel = 4;  // 每层缓存 slot 数
     static constexpr int kTotalCacheSlots = kMaxDepth * kCacheSlotsPerLevel;  // 总 slot 数 = 16
 
+    /** 创建空间索引解析器。
+     * @param file_path spx 文件路径。
+     */
     explicit GdbSpatialIndexParser(const std::string& file_path);
     ~GdbSpatialIndexParser();
 
-    // 解析：只读 trailer，不加载全部条目
+    /** 解析空间索引 trailer，不加载全部页面条目。
+     * @return 解析成功时返回 true。
+     */
     bool parse();
 
+    /** 获取空间索引树元数据。
+     * @return trailer 的只读引用。
+     */
     const BPlusTreeTrailer& trailer() const { return trailer_; }
 
     // 空间查询：B+ 树按需导航，返回 bbox 候选 feature 的 FID。
     // max_fid: 最大 FID 值（用于 bitset 去重优化，0 表示 sort+unique）。
     // merge_x_ranges: 仅当查询 Y 范围覆盖完整图层 Y 范围时开启；它把
     // 每个 X cell 的独立树导航合并为每层一次连续 raw-key 查询。
+    /** 查询包围盒对应的候选 FID。
+     * @param xmin 查询框最小 X。
+     * @param ymin 查询框最小 Y。
+     * @param xmax 查询框最大 X。
+     * @param ymax 查询框最大 Y。
+     * @param xorig 图层 X 原点。
+     * @param yorig 图层 Y 原点。
+     * @param xyscale 图层 XY 缩放因子。
+     * @param grid_resolutions 空间索引网格分辨率列表。
+     * @param max_fid 最大 FID；为 0 时使用排序去重。
+     * @param merge_x_ranges 是否合并完整 Y 范围的 X 查询。
+     * @return 空间索引命中的候选 FID 列表。
+     */
     std::vector<uint32_t> query_bbox(
         double xmin, double ymin, double xmax, double ymax,
         double xorig, double yorig, double xyscale,

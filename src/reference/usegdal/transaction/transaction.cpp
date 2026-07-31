@@ -21,6 +21,7 @@
  * 2. 调用 m_ds.beginTransaction() 开启 FileGDB API 事务
  *    此后所有写入操作都在事务保护下进行。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbTransaction::GdbTransaction(GdbDatasource& ds) : m_ds(ds) {
     m_ds.beginTransaction();
 }
@@ -39,6 +40,7 @@ GdbTransaction::GdbTransaction(GdbDatasource& ds) : m_ds(ds) {
  * 注意：此方法不应抛出异常（析构函数 noexcept），
  * 即使 rollbackTransaction 失败也仅静默忽略。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbTransaction::~GdbTransaction() {
     if (!m_committed && !m_rolledBack && m_ds.isInTransaction()) {
         m_ds.rollbackTransaction();
@@ -58,6 +60,7 @@ GdbTransaction::~GdbTransaction() {
  *
  * @return 提交是否成功。失败时事务仍未开启，析构时会回滚。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbTransaction::commit() {
     bool ok = m_ds.commitTransaction();
     if (ok) m_committed = true;
@@ -74,6 +77,7 @@ bool GdbTransaction::commit() {
  * 适用场景：业务逻辑判断需要撤销操作时提前回滚，
  * 而不是等到析构时被动回滚。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbTransaction::rollback() {
     m_ds.rollbackTransaction();
     m_rolledBack = true;

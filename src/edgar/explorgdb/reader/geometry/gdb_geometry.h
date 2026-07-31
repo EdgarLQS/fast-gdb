@@ -55,40 +55,128 @@ struct GdbGeometry {
 
 class GdbGeomDecoder {
 public:
+    /**
+     * 创建几何解码器并保存图层坐标反变换参数。
+     * @param xorig XY 坐标 X 原点。
+     * @param yorig XY 坐标 Y 原点。
+     * @param xyscale XY 坐标缩放因子。
+     * @param zorig Z 坐标原点。
+     * @param zscale Z 坐标缩放因子。
+     * @param morig M 坐标原点。
+     * @param mscale M 坐标缩放因子。
+     * @param layer_has_z 图层是否声明包含 Z 坐标。
+     * @param layer_has_m 图层是否声明包含 M 坐标。
+     */
     GdbGeomDecoder(
         double xorig, double yorig, double xyscale,
         double zorig, double zscale,
         double morig, double mscale,
         bool layer_has_z, bool layer_has_m);
 
-    // Legacy compatibility API. New integrations should prefer decode_value().
+    /** 使用兼容 WKT 的旧接口解码几何 blob。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @return 解码后的传统几何结果；输入无效时返回空或失败结果。
+     */
     GdbGeometry decode(const uint8_t* data, size_t size);
+    /** 解码带字段长度/偏移包装的几何字段。
+     * @param data 几何字段数据。
+     * @param data_size 字段数据长度，单位为字节。
+     * @return 解码后的传统几何结果。
+     */
     GdbGeometry decode_from_field(const uint8_t* data, size_t data_size);
 
-    // WKB-first API. XY stays on the decoded integer grid until serialization.
+    /** 解码为 GeometryModel，供 WKB 和空间过滤共用。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @return 解码后的几何模型。
+     */
     GeometryModel decode_model(const uint8_t* data, size_t size);
+    /** 解码带字段包装的几何数据为 GeometryModel。
+     * @param data 几何字段数据。
+     * @param data_size 字段数据长度，单位为字节。
+     * @return 解码后的几何模型。
+     */
     GeometryModel decode_model_from_field(const uint8_t* data, size_t data_size);
+    /** 解码为统一 GeometryValue。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @return 解码后的统一几何值。
+     */
     GeometryValue decode_value(const uint8_t* data, size_t size);
+    /** 解码字段包装中的数据为统一 GeometryValue。
+     * @param data 几何字段数据。
+     * @param data_size 字段数据长度，单位为字节。
+     * @return 解码后的统一几何值。
+     */
     GeometryValue decode_value_from_field(const uint8_t* data, size_t data_size);
 
+    /** 设置曲线几何的处理后端。
+     * @param mode 曲线拒绝、内置线性化或 GDAL 后端模式。
+     */
     void set_curve_backend(CurveBackendMode mode);
+    /** 获取当前曲线几何处理后端。
+     * @return 当前曲线后端模式。
+     */
     CurveBackendMode curve_backend() const;
+    /** 设置曲线线性化选项。
+     * @param options 曲线离散化精度及相关策略。
+     */
     void set_curve_linearization_options(
         const CurveLinearizationOptions& options);
+    /** 获取当前曲线线性化选项。
+     * @return 当前线性化选项的只读引用。
+     */
     const CurveLinearizationOptions& curve_linearization_options() const;
 
-    // Spatial filtering over the same GeometryModel used by WKB output.
+    /** 使用与 WKB 输出相同的 GeometryModel 执行精确包围盒过滤。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @param xmin 过滤框最小 X。
+     * @param ymin 过滤框最小 Y。
+     * @param xmax 过滤框最大 X。
+     * @param ymax 过滤框最大 Y。
+     * @return 几何与过滤框相交时返回 true。
+     */
     bool model_intersects_bbox(const uint8_t* data, size_t size,
                                double xmin, double ymin,
                                double xmax, double ymax);
 
+    /** 尝试从几何头部快速读取包围盒。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @return 成功读取时返回包围盒，否则返回空值。
+     */
     std::optional<GdbBbox> peek_bbox(const uint8_t* data, size_t size);
+    /** 使用快速读取的包围盒执行粗过滤。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @param xmin 过滤框最小 X。
+     * @param ymin 过滤框最小 Y。
+     * @param xmax 过滤框最大 X。
+     * @param ymax 过滤框最大 Y。
+     * @return 包围盒与过滤框相交时返回 true。
+     */
     bool intersects_with_peek(const uint8_t* data, size_t size,
                               double xmin, double ymin,
                               double xmax, double ymax);
+    /** 对完整几何执行包围盒相交判断。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @param xmin 过滤框最小 X。
+     * @param ymin 过滤框最小 Y。
+     * @param xmax 过滤框最大 X。
+     * @param ymax 过滤框最大 Y。
+     * @return 几何与过滤框相交时返回 true。
+     */
     bool geometry_intersects_bbox(const uint8_t* data, size_t size,
                                   double xmin, double ymin,
                                   double xmax, double ymax);
+    /** 检查几何是否包含当前后端不支持的曲线描述。
+     * @param data 几何二进制数据。
+     * @param size 数据长度，单位为字节。
+     * @return 存在不支持的曲线类型时返回 true。
+     */
     bool has_unsupported_curve_geometry(const uint8_t* data, size_t size);
 
 private:

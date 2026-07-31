@@ -15,6 +15,11 @@ static const auto SPX_GDB_PATH =
 // ── 基础解析测试 ──
 
 // 测试系统目录索引文件解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, SystemCatalogIndexes) {
     std::string idx_path = SPX_GDB_PATH.string();
     idx_path += "/a00000001.gdbindexes";
@@ -27,6 +32,11 @@ TEST(GdbIndexesTest, SystemCatalogIndexes) {
 }
 
 // 测试无效文件返回 false
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, InvalidFile) {
     GdbIndexesParser parser("/nonexistent/a00000001.gdbindexes");
     EXPECT_FALSE(parser.parse());
@@ -35,6 +45,11 @@ TEST(GdbIndexesTest, InvalidFile) {
 // ── 索引条目测试 ──
 
 // 测试索引条目数量
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, IndexCount) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -57,6 +72,11 @@ TEST(GdbIndexesTest, IndexCount) {
 }
 
 // 测试索引名称非空
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, IndexNamesNotEmpty) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -78,6 +98,11 @@ TEST(GdbIndexesTest, IndexNamesNotEmpty) {
 // ── 魔数元组测试 ──
 
 // 测试已知魔数元组 (2,0), (4,0), (16,65535)
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, KnownMagicTuples) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -105,6 +130,11 @@ TEST(GdbIndexesTest, KnownMagicTuples) {
 }
 
 // 测试 magic5 存在（所有条目末尾）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, Magic5Present) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -128,6 +158,11 @@ TEST(GdbIndexesTest, Magic5Present) {
 // ── 列名测试 ──
 
 // 测试某些索引有非空列名
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, SomeColumnNamesPresent) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -155,6 +190,11 @@ TEST(GdbIndexesTest, SomeColumnNamesPresent) {
 // ── 端到端测试 ──
 
 // 测试全部 .gdbindexes 文件解析不崩溃
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GdbIndexesTest, AllIndexesParseWithoutCrash) {
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());

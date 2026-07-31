@@ -142,7 +142,9 @@ public:
      */
     const std::string& asString() const;
 
-    /** 获取类型的可读名称（"Null" / "Integer" / "Integer64" / "Real" / "String"）。 */
+    /** 获取类型的可读名称。
+     * @return "Null"、"Integer"、"Integer64"、"Real" 或 "String"。
+     */
     std::string typeName() const;
 
     /**
@@ -175,6 +177,7 @@ public:
      *
      * @param feat OGRFeature 指针，为空时返回空值
      * @param name 字段名称
+     * @return 转换后的字段值；字段不存在时返回 Null。
      */
     static GdbField fromOgrField(const OGRFeature* feat, const std::string& name);
 

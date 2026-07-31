@@ -37,6 +37,7 @@ OGRwkbGeometryType GdbDataset::getGeometryType() const {
     return m_layer ? m_layer->GetGeomType() : wkbUnknown;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 int GdbDataset::getFeatureCount() {
     return m_layer ? m_layer->GetFeatureCount() : -1;
 }
@@ -214,6 +215,7 @@ int GdbDataset::count(const GdbQuery& q) const {
  *
  * 注意：此方法不修改 Recordset 游标位置，创建后需重新 query() 才能看到新要素。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbDataset::addNew(const OGRGeometry* geom, const std::map<std::string, std::string>& fields) {
     if (!m_layer) return false;
 
@@ -248,6 +250,7 @@ bool GdbDataset::addNew(const OGRGeometry* geom, const std::map<std::string, std
  * 注意：此操作不可逆，建议在事务中执行。
  * 删除后图层为空，但图层定义（字段、几何类型）保持不变。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbDataset::deleteAll() {
     if (!m_layer) return false;
 

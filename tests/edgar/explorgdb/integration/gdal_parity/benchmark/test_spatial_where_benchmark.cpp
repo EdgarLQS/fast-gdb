@@ -212,6 +212,11 @@ protected:
     }
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereBenchmarkTest, Point100KSchemaV2Evidence) {
     if (!enabled())
         GTEST_SKIP() << "set FAST_GDB_RUN_SPATIAL_WHERE_BENCHMARKS=1";

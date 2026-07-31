@@ -46,17 +46,23 @@ public:
      */
     size_t flush();
 
-    /**
-     * flush 剩余缓冲并返回累计写入数；该名称不代表事务提交。
+    /** 刷新剩余缓冲并返回累计写入数。
+     * @return 从该 BatchWriter 成功写入的累计要素数；不代表事务提交。
      */
     size_t commit();
 
-    /**
-     * 丢弃尚未 flush 的缓冲并重置本对象计数；不会撤销已写入图层的数据。
+    /** 丢弃尚未刷出的缓冲并重置本对象计数。
+     * @return 无返回值；不会撤销已写入图层的数据。
      */
     void rollback();
 
+    /** 获取待写入缓冲区大小。
+     * @return 尚未 flush 的要素数。
+     */
     size_t getBufferSize() const { return m_buffer.size(); }
+    /** 获取累计成功写入数。
+     * @return 已成功调用 CreateFeature 的要素数。
+     */
     size_t getTotalWritten() const { return m_totalWritten; }
 
 private:

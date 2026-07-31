@@ -333,6 +333,8 @@ void trace_scan(const char* scanner,
 
 } // namespace
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
     if (!callback || fields_.empty() || feature_offsets_.empty() ||
         geometry_field_index_ < 0 ||

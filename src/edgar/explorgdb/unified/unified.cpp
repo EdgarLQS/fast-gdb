@@ -1395,6 +1395,8 @@ FeatureCursor::FeatureCursor(FeatureCursor&&) noexcept = default;
 FeatureCursor& FeatureCursor::operator=(FeatureCursor&&) noexcept = default;
 FeatureCursor::~FeatureCursor() = default;
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 Result<std::optional<Feature>> FeatureCursor::next() {
     if (!state_ || state_->closed) return std::optional<Feature>{};
     if (state_->deadline &&
@@ -1763,6 +1765,8 @@ Result<FastNativeFeature> FastLayerExtensions::read_native_by_fid(
 Dataset::Dataset(std::shared_ptr<detail::DatasetState> state)
     : state_(std::move(state)) {}
 
+// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 Result<Dataset> Dataset::open(std::string uri, OpenOptions options) {
     Source source;
     if (auto error = parse_source(uri, source)) return error;

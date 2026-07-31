@@ -12,6 +12,10 @@ namespace explorgdb {
 
 // The single source of truth for physical field widths in a row blob.
 // A return value of 0 means variable-width or implicit storage.
+/** 获取字段类型在行记录中的固定物理宽度。
+ * @param type 字段物理类型。
+ * @return 固定字节宽度；变长或隐式存储返回 0。
+ */
 inline constexpr size_t fixed_physical_width(FieldType type) noexcept {
     switch (type) {
         case FieldType::Int16: return 2;
@@ -29,6 +33,11 @@ inline constexpr size_t fixed_physical_width(FieldType type) noexcept {
     }
 }
 
+/** 跳过一个字段的物理值并推进读取器。
+ * @param reader 当前行记录读取器。
+ * @param type 字段物理类型。
+ * @return 成功跳过时返回 true；数据不足或类型不支持时返回 false。
+ */
 inline bool skip_field_value(BinaryReader& reader, FieldType type) {
     const size_t width = fixed_physical_width(type);
     if (width != 0) {

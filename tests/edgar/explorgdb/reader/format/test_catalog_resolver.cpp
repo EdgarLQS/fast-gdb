@@ -11,6 +11,11 @@
 using namespace explorgdb;
 namespace fs = std::filesystem;
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CatalogResolverTest, IndexesSystemTablesByNameWithoutFixedIds) {
     GdbCatalog catalog;
     CatalogResolver resolver(catalog);
@@ -26,12 +31,22 @@ TEST(CatalogResolverTest, IndexesSystemTablesByNameWithoutFixedIds) {
     EXPECT_FALSE(resolver.contains("a00000004"));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CatalogResolverTest, IgnoresInvalidRows) {
     GdbCatalog catalog;
     CatalogResolver resolver(catalog);
     EXPECT_FALSE(resolver.load_rows({{0, ""}, {0, "GDB_Items"}}));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CatalogResolverTest, ResolvedTableCarriesSpatialRefsSnapshot) {
     const fs::path directory = fs::temp_directory_path() /
         "fast_gdb_catalog_resolver_snapshot";

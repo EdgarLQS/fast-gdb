@@ -79,12 +79,20 @@ struct CoordinateTransform {
     double m_origin = 0.0;
     double m_scale = 1.0;
 
+    /** 将整数网格 X 坐标转换为实际坐标。
+     * @param value 整数网格坐标。
+     * @return 解码后的 X 坐标。
+     */
     double decode_x(int64_t value) const {
         return xy_scale == 0.0
             ? x_origin
             : static_cast<double>(value) / xy_scale + x_origin;
     }
 
+    /** 将整数网格 Y 坐标转换为实际坐标。
+     * @param value 整数网格坐标。
+     * @return 解码后的 Y 坐标。
+     */
     double decode_y(int64_t value) const {
         return xy_scale == 0.0
             ? y_origin
@@ -100,6 +108,11 @@ struct GridPoint {
     double m = 0.0;
 };
 
+/** 判断两个网格点的 XY 坐标是否相同。
+ * @param lhs 第一个网格点。
+ * @param rhs 第二个网格点。
+ * @return XY 相同时返回 true。
+ */
 inline bool same_xy(const GridPoint& lhs, const GridPoint& rhs) {
     return lhs.x == rhs.x && lhs.y == rhs.y;
 }
@@ -112,6 +125,10 @@ struct GridBbox {
     int64_t ymax = 0;
     bool initialized = false;
 
+    /** 将一个网格点并入包围盒。
+     * @param point 待并入的网格点。
+     * @return 无返回值；未初始化包围盒会以该点初始化。
+     */
     void expand(const GridPoint& point) {
         if (!initialized) {
             xmin = xmax = point.x;
@@ -125,12 +142,20 @@ struct GridBbox {
         if (point.y > ymax) ymax = point.y;
     }
 
+    /** 判断当前包围盒是否完全包含另一个包围盒。
+     * @param other 待判断的包围盒。
+     * @return 完全包含且两者有效时返回 true。
+     */
     bool contains(const GridBbox& other) const {
         return initialized && other.initialized &&
                xmin <= other.xmin && ymin <= other.ymin &&
                xmax >= other.xmax && ymax >= other.ymax;
     }
 
+    /** 判断两个包围盒是否不相交。
+     * @param other 待判断的包围盒。
+     * @return 不相交或任一包围盒未初始化时返回 true。
+     */
     bool disjoint(const GridBbox& other) const {
         return !initialized || !other.initialized ||
                xmax < other.xmin || other.xmax < xmin ||
@@ -187,6 +212,9 @@ struct GeometryModel {
     std::vector<PointSequence> lines;    // LineString/MultiLineString
     MultiPolygonModel multipolygon;
 
+    /** 判断几何模型是否为空。
+     * @return 状态为空或没有有效几何成员时返回 true。
+     */
     bool is_empty() const {
         if (status == GeometryStatus::Empty) return true;
         switch (kind) {
@@ -205,6 +233,9 @@ struct GeometryModel {
         }
     }
 
+    /** 判断几何模型状态是否可供调用方消费。
+     * @return Valid、Empty 或 Null 状态时返回 true。
+     */
     bool valid() const {
         return status == GeometryStatus::Valid ||
                status == GeometryStatus::Empty ||
@@ -232,6 +263,9 @@ struct GeometryValue {
     GeometryStatus status = GeometryStatus::Valid;
     std::string diagnostic;
 
+    /** 判断几何值状态是否可供调用方消费。
+     * @return Valid、Empty 或 Null 状态时返回 true。
+     */
     bool valid() const {
         return status == GeometryStatus::Valid ||
                status == GeometryStatus::Empty ||

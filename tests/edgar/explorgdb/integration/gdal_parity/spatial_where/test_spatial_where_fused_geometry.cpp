@@ -192,18 +192,33 @@ protected:
     }
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereFusedGeometryTest, MultiPointMatchesGdal) {
     run_case(GeometryCase::MultiPoint,
              "fast_gdb_fused_multipoint.gdb",
              "fused_multipoints");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereFusedGeometryTest, PolylineMatchesGdal) {
     run_case(GeometryCase::Polyline,
              "fast_gdb_fused_polyline.gdb",
              "fused_lines");
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(SpatialWhereFusedGeometryTest, PolygonMatchesGdal) {
     run_case(GeometryCase::Polygon,
              "fast_gdb_fused_polygon.gdb",

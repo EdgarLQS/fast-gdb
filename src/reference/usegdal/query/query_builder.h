@@ -79,10 +79,25 @@ public:
 
     // ========== 内部 getter（供 GdbDataset::query() 使用） ==========
 
+    /** 获取属性过滤表达式。
+     * @return 属性过滤表达式的只读引用。
+     */
     const std::string& getWhere() const { return m_where; }
+    /** 获取空间过滤几何。
+     * @return 非拥有的几何指针，未设置时返回 nullptr。
+     */
     const OGRGeometry* getSpatialFilter() const { return m_spatialFilter; }
+    /** 获取空间关系类型。
+     * @return 当前空间关系。
+     */
     GdbSpatialRelation getSpatialRelation() const { return m_spatialRelation; }
+    /** 获取结果数量限制。
+     * @return 最大记录数，-1 表示不限制。
+     */
     int64_t getLimit() const { return m_limit; }
+    /** 获取结果偏移量。
+     * @return 需要跳过的记录数。
+     */
     int64_t getOffset() const { return m_offset; }
 
     // ========== 调试输出 ==========

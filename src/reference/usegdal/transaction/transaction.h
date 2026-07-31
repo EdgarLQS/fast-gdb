@@ -21,10 +21,12 @@ public:
      * 在指定 Datasource 上开始事务。
      *
      * Datasource 为非拥有引用，其生命周期必须覆盖事务对象。
+     * @param ds 事务目标数据源，必须保持有效直到事务对象销毁。
      */
     explicit GdbTransaction(GdbDatasource& ds);
 
-    /** 未显式终结时尽力回滚；析构不抛异常。 */
+    /** 销毁事务对象；未终结时尽力回滚且不抛异常。
+     */
     ~GdbTransaction();
 
     GdbTransaction(const GdbTransaction&) = delete;
@@ -40,7 +42,13 @@ public:
     /** 显式回滚并进入 rolledBack 终态。 */
     void rollback();
 
+    /** 判断事务是否已提交。
+     * @return 已提交时返回 true。
+     */
     bool wasCommitted() const { return m_committed; }
+    /** 判断事务是否已回滚。
+     * @return 已回滚时返回 true。
+     */
     bool wasRolledBack() const { return m_rolledBack; }
 
 private:

@@ -38,10 +38,14 @@ class GdbDataset {
 public:
     GdbDataset();
 
-    /** 获取图层名称。基于 OGRLayer::GetName()。 */
+    /** 获取图层名称。
+     * @return 图层名称；图层无效时返回空字符串。
+     */
     std::string getName() const;
 
-    /** 获取几何类型。基于 OGRLayer::GetGeomType()。 */
+    /** 获取图层几何类型。
+     * @return OGR 几何类型；图层无效时返回未知类型。
+     */
     OGRwkbGeometryType getGeometryType() const;
 
     /**
@@ -50,13 +54,21 @@ public:
      */
     int getFeatureCount();
 
-    /** 获取字段总数。基于 LayerDefn，不依赖当前要素。 */
+    /** 获取字段总数。
+     * @return 图层定义中的字段数量。
+     */
     int getFieldCount() const;
 
-    /** 按索引获取字段名。越界返回空字符串。 */
+    /** 按索引获取字段名。
+     * @param index 字段索引。
+     * @return 字段名；索引越界时返回空字符串。
+     */
     std::string getFieldName(int index) const;
 
-    /** 按索引获取字段类型。越界返回 OFTInteger。 */
+    /** 按索引获取字段类型。
+     * @param index 字段索引。
+     * @return OGR 字段类型；索引越界时返回默认类型。
+     */
     OGRFieldType getFieldType(int index) const;
 
     // ========== 记录集 ==========
@@ -72,6 +84,7 @@ public:
      * 在 getRecordset() 基础上设置属性滤镜。
      *
      * @param attributeFilter SQL-like 过滤表达式（如 "population > 1000000"）
+     * @return 按过滤条件创建的记录集。
      */
     GdbRecordset getRecordsetFiltered(const std::string& attributeFilter) const;
 
@@ -81,6 +94,8 @@ public:
      * 使用 GdbQueryParameter 执行查询。
      * 支持属性过滤、空间过滤（bbox/rect）、结果字段选择。
      * 每次调用前清空旧滤镜，防止条件叠加。
+     * @param param 查询参数。
+     * @return 查询结果记录集。
      */
     GdbRecordset query(const GdbQueryParameter& param) const;
 
@@ -88,18 +103,26 @@ public:
      * 使用 GdbQuery（链式构建器）执行查询。
      * 支持 where/spatial/limit/offset 链式组合。
      * 空间关系支持 Intersects/Contains/Within/Disjoint（两层过滤架构）。
+     * @param q 链式查询条件。
+     * @return 查询结果记录集。
      */
     GdbRecordset query(const GdbQuery& q) const;
 
     // ========== 能力检测 ==========
 
-    /** 是否支持属性过滤（GDAL 所有 OGRLayer 都支持）。 */
+    /** 判断是否支持属性过滤。
+     * @return 支持时返回 true。
+     */
     bool supportsAttributeFilter() const;
 
-    /** 是否支持快速空间过滤（有空间索引时返回 true）。 */
+    /** 判断是否支持快速空间过滤。
+     * @return 存在可用空间索引时返回 true。
+     */
     bool supportsFastSpatialFilter() const;
 
-    /** 是否支持快速要素计数（驱动内置计数时返回 true）。 */
+    /** 判断是否支持快速要素计数。
+     * @return 驱动提供快速计数时返回 true。
+     */
     bool supportsFastFeatureCount() const;
 
     // ========== 要素计数 ==========
@@ -150,7 +173,10 @@ public:
 
     // ========== 字段信息 ==========
 
-    /** 获取字段类型的人类可读名称（如 "Integer"、"String"）。 */
+    /** 获取字段类型的人类可读名称。
+     * @param type OGR 字段类型。
+     * @return 类型名称文本。
+     */
     std::string getFieldTypeName(OGRFieldType type) const;
 
     // ========== 底层访问 ==========
@@ -158,10 +184,14 @@ public:
     /** 获取底层 OGRLayer 指针（非拥有，仅供与 GDAL C API 互操作）。 */
     OGRLayer* getNative() const;
 
-    /** 图层是否有效（OGRLayer 指针非空）。 */
+    /** 判断图层视图是否有效。
+     * @return 底层 OGRLayer 指针非空时返回 true。
+     */
     bool isValid() const;
 
-    /** 获取最新错误信息。转发到 GdbDatasource 的错误上下文。 */
+    /** 获取最新错误信息。
+     * @return 错误文本；没有错误时返回空字符串。
+     */
     std::string getLastError() const { return m_errorCtx ? m_errorCtx->getLastError() : ""; }
 
 private:
@@ -192,13 +222,21 @@ class GdbDatasets {
 public:
     GdbDatasets();
 
-    /** 获取图层数量。基于 GDALDataset::GetLayerCount()。 */
+    /** 获取图层数量。
+     * @return 当前数据源的图层数量。
+     */
     int getCount() const;
 
-    /** 按索引获取图层视图。越界返回无效 GdbDataset。 */
+    /** 按索引获取图层视图。
+     * @param index 图层索引。
+     * @return 图层视图；越界时返回无效视图。
+     */
     GdbDataset get(int index) const;
 
-    /** 按名称获取图层视图。不存在返回无效 GdbDataset。 */
+    /** 按名称获取图层视图。
+     * @param name 图层名称。
+     * @return 图层视图；不存在时返回无效视图。
+     */
     GdbDataset get(const std::string& name) const;
 
     // ========== 图层管理 ==========

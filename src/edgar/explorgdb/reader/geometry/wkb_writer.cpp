@@ -305,6 +305,7 @@ uint32_t WkbWriter::iso_type_code(GeometryKind kind,
 }
 
 /** 从 GeometryModel 生成 WKB-first GeometryValue。 */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GeometryValue WkbWriter::write(const GeometryModel& model) {
     GeometryValue value;
     value.srid = model.srid;

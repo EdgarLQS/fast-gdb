@@ -52,6 +52,7 @@ public:
     /**
      * 移动游标到第一条要素并返回该要素。
      * 等价于 ResetReading() + GetNextFeature()。
+     * @return 成功定位第一条要素时返回 true。
      */
     bool moveFirst();
 
@@ -66,38 +67,84 @@ public:
      */
     bool moveNext();
 
-    /** 游标是否已到达末尾。 */
+    /** 判断游标是否已到达末尾。
+     * @return 没有更多要素时返回 true。
+     */
     bool isEOF() const;
 
-    /** 记录集是否有效（底层 OGRLayer 指针非空）。 */
+    /** 判断记录集是否有效。
+     * @return 底层 OGRLayer 指针有效时返回 true。
+     */
     bool isValid() const;
 
     // ========== 当前要素读取 ==========
 
-    /** 当前要素的 FID。无当前要素时返回 -1。 */
+    /** 获取当前要素的 FID。
+     * @return 当前 FID；没有当前要素时返回 -1。
+     */
     int64_t getFid() const;
 
     // ========== 字段访问 ==========
 
-    /** 字段总数（基于 LayerDefn，不依赖当前要素）。 */
+    /** 获取字段总数。
+     * @return 图层定义中的字段数量。
+     */
     int getFieldCount() const;
 
-    /** 按索引获取字段名。越界返回空字符串。 */
+    /** 按索引获取字段名。
+     * @param index 字段索引。
+     * @return 字段名；索引越界时返回空字符串。
+     */
     std::string getFieldName(int index) const;
 
-    /** 按名称获取字段索引。不存在返回 -1。 */
+    /** 按名称获取字段索引。
+     * @param name 字段名称。
+     * @return 字段索引；字段不存在时返回 -1。
+     */
     int getFieldIndex(const std::string& name) const;
 
     // ========== 类型化读取 ==========
     // 按名称或索引读取当前要素的字段值，类型不匹配时返回 GDAL 默认转换结果
 
+    /** 按名称读取当前字段的 32 位整数值。
+     * @param name 字段名称。
+     * @return GDAL 转换后的整数值。
+     */
     int32_t getFieldAsInteger(const std::string& name) const;
+    /** 按索引读取当前字段的 32 位整数值。
+     * @param index 字段索引。
+     * @return GDAL 转换后的整数值。
+     */
     int32_t getFieldAsInteger(int index) const;
+    /** 按名称读取当前字段的 64 位整数值。
+     * @param name 字段名称。
+     * @return GDAL 转换后的整数值。
+     */
     int64_t getFieldAsInteger64(const std::string& name) const;
+    /** 按索引读取当前字段的 64 位整数值。
+     * @param index 字段索引。
+     * @return GDAL 转换后的整数值。
+     */
     int64_t getFieldAsInteger64(int index) const;
+    /** 按名称读取当前字段的浮点值。
+     * @param name 字段名称。
+     * @return GDAL 转换后的双精度值。
+     */
     double getFieldAsDouble(const std::string& name) const;
+    /** 按索引读取当前字段的浮点值。
+     * @param index 字段索引。
+     * @return GDAL 转换后的双精度值。
+     */
     double getFieldAsDouble(int index) const;
+    /** 按名称读取当前字段的字符串值。
+     * @param name 字段名称。
+     * @return GDAL 转换后的字符串。
+     */
     std::string getFieldAsString(const std::string& name) const;
+    /** 按索引读取当前字段的字符串值。
+     * @param index 字段索引。
+     * @return GDAL 转换后的字符串。
+     */
     std::string getFieldAsString(int index) const;
 
     // ========== 几何访问 ==========
@@ -130,16 +177,39 @@ public:
      * GDAL 中 GetNextFeature() 返回的要素可直接 SetField/SetGeometry
      * 后 SetFeature() 更新，不需要显式 "edit" 标记。
      * 此方法仅验证当前有可编辑的要素。
+     * @return 当前要素可编辑时返回 true。
      */
     bool edit();
 
-    /** 修改当前要素的字段值。必须先调用 edit() 或 addNew() 获得当前要素。 */
+    /** 按名称修改当前要素的 32 位整数字段。
+     * @param name 字段名称。
+     * @param value 新字段值。
+     * @return 修改成功时返回 true。
+     */
     bool setField(const std::string& name, int32_t value);
+    /** 按名称修改当前要素的浮点字段。
+     * @param name 字段名称。
+     * @param value 新字段值。
+     * @return 修改成功时返回 true。
+     */
     bool setField(const std::string& name, double value);
+    /** 按名称修改当前要素的字符串字段。
+     * @param name 字段名称。
+     * @param value 新字段值。
+     * @return 修改成功时返回 true。
+     */
     bool setField(const std::string& name, const std::string& value);
+    /** 按名称修改当前要素的 64 位整数字段。
+     * @param name 字段名称。
+     * @param value 新字段值。
+     * @return 修改成功时返回 true。
+     */
     bool setField(const std::string& name, int64_t value);
 
-    /** 修改当前要素的几何对象。 */
+    /** 修改当前要素的几何对象。
+     * @param geom 新几何对象；记录集不接管指针所有权。
+     * @return 设置成功时返回 true。
+    */
     bool setGeometry(const OGRGeometry* geom);
 
     /**
@@ -148,15 +218,20 @@ public:
      */
     bool update();
 
-    /** 删除当前要素。删除后当前要素指针失效。 */
+    /** 删除当前要素。
+     * @return 删除成功时返回 true；删除后当前要素指针失效。
+     */
     bool deleteCurrent();
 
-    /** 错误信息，转发到 GdbDatasource 的错误上下文。 */
+    /** 获取最近一次操作的错误信息。
+     * @return 错误文本；没有错误或未绑定上下文时返回空字符串。
+     */
     std::string getLastError() const { return m_errorCtx ? m_errorCtx->getLastError() : ""; }
 
     /**
      * 关闭记录集，释放当前要素。
      * 析构函数自动调用。调用后 Recordset 仍有效，可复用（但不会自动重新打开）。
+     * @return 无返回值。
      */
     void close();
 
@@ -195,10 +270,14 @@ private:
     /** 空间过滤几何对象指针（const，仅用于 Contains/Within/Disjoint 后过滤）。 */
     const OGRGeometry* m_spatialFilter = nullptr;
 
-    /** 设置空间过滤几何（friend 专用）。 */
+    /** 设置空间过滤几何（friend 专用）。
+     * @param geom 非拥有的空间过滤几何指针。
+     */
     void setSpatialFilter(const OGRGeometry* geom) { m_spatialFilter = geom; }
 
-    /** 设置空间关系类型（friend 专用）。 */
+    /** 设置空间关系类型（friend 专用）。
+     * @param rel 要应用的空间关系。
+     */
     void setSpatialRelation(GdbSpatialRelation rel) { m_spatialRelation = rel; }
 };
 

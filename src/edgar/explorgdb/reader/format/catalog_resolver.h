@@ -33,14 +33,31 @@ class CatalogResolver {
 public:
     explicit CatalogResolver(const GdbCatalog& catalog) : catalog_(catalog) {}
 
-    // Reads GDB_SystemCatalog (table id 1) and builds a case-insensitive name index.
+    /** 读取系统目录并构建不区分大小写的图层名称索引。
+     * @return 加载成功时返回 true。
+     */
     bool load();
 
     // Testable seam and useful for callers that already decoded the system catalog.
+    /** 使用已解码的目录行构建名称索引。
+     * @param rows 系统目录行列表。
+     * @return 加载成功时返回 true。
+     */
     bool load_rows(const std::vector<SystemCatalogRow>& rows);
 
+    /** 按图层名称解析物理表。
+     * @param table_name 逻辑图层名称。
+     * @return 解析结果；不存在时返回空值。
+     */
     std::optional<ResolvedTable> resolve(const std::string& table_name) const;
+    /** 判断图层名称是否存在。
+     * @param table_name 逻辑图层名称。
+     * @return 存在时返回 true。
+     */
     bool contains(const std::string& table_name) const;
+    /** 列出已加载的图层名称。
+     * @return 图层名称列表。
+     */
     std::vector<std::string> table_names() const;
 
 private:

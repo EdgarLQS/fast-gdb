@@ -29,6 +29,11 @@ using namespace explorgdb;
 // ── 目录扫描测试（使用临时目录） ──
 
 // 测试合成的 .gdb 目录能被正确扫描
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, CatalogScan) {
     std::string dir = explorgdb_test::create_synthetic_gdb("test_catalog_scan.gdb");
 
@@ -49,6 +54,11 @@ TEST(SyntheticTest, CatalogScan) {
 }
 
 // 测试按扩展名查找合成目录中的文件
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, CatalogFindByExtension) {
     std::string dir = explorgdb_test::create_synthetic_gdb("test_find_by_ext.gdb");
 
@@ -74,6 +84,11 @@ TEST(SyntheticTest, CatalogFindByExtension) {
 // ── 内存 .gdbtable 测试 ──
 
 // 测试内存构造的 .gdbtable 头部解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, MemoryTableHeader) {
     auto tbl = explorgdb_test::build_minimal_table();
 
@@ -114,6 +129,11 @@ TEST(SyntheticTest, MemoryTableHeader) {
 }
 
 // 测试内存 .gdbtable 字段描述符解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, MemoryTableFields) {
     auto tbl = explorgdb_test::build_minimal_table();
 
@@ -174,6 +194,11 @@ TEST(SyntheticTest, MemoryTableFields) {
 // ── 内存 .gdbtablx 测试 ──
 
 // 测试内存构造的 .gdbtablx 偏移表
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, MemoryTablxOffsets) {
     std::vector<uint8_t> tablx = explorgdb_test::build_minimal_tablx(48, 60);
 
@@ -204,6 +229,11 @@ TEST(SyntheticTest, MemoryTablxOffsets) {
 }
 
 // 测试 .gdbtablx 解析器完整解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, TablxParserFull) {
     std::vector<uint8_t> tablx = explorgdb_test::build_minimal_tablx(48, 60);
 
@@ -234,6 +264,11 @@ TEST(SyntheticTest, TablxParserFull) {
 // ── 内存 .gdbindexes 测试 ──
 
 // 测试内存构造的 .gdbindexes 解析
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, MemoryIndexes) {
     std::vector<uint8_t> idx = explorgdb_test::build_minimal_indexes();
 
@@ -261,6 +296,11 @@ TEST(SyntheticTest, MemoryIndexes) {
 // ── 端到端记录解析测试 ──
 
 // 测试合成数据的完整记录解析（table + tablx 组合）
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, EndToEndRecords) {
     // 1. 构造 .gdbtable 数据
     auto tbl = explorgdb_test::build_minimal_table();
@@ -331,6 +371,11 @@ TEST(SyntheticTest, EndToEndRecords) {
 // ── 多表目录测试 ──
 
 // 测试包含多个表的合成目录
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(SyntheticTest, MultiTableCatalog) {
     std::string dir = fs::temp_directory_path().string() + "/test_multi.gdb";
     fs::create_directories(dir);

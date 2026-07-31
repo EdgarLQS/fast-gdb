@@ -40,10 +40,14 @@ class GdbFeature {
 public:
     // ========== 构造/析构 ==========
 
-    /** 默认构造函数。FID 初始化为 OGRNullFID。 */
+    /** 默认构造要素。
+     * @return FID 初始化为 OGRNullFID 的空要素。
+     */
     GdbFeature() = default;
 
-    /** 指定 FID 构造。 */
+    /** 使用指定 FID 构造要素。
+     * @param fid 要素 ID。
+     */
     explicit GdbFeature(int64_t fid) : m_fid(fid) {}
 
     /**
@@ -65,10 +69,14 @@ public:
 
     // ========== FID 访问 ==========
 
-    /** 获取要素 FID。未设置时返回 OGRNullFID（-1）。 */
+    /** 获取要素 FID。
+     * @return 要素 ID；未设置时返回 OGRNullFID（通常为 -1）。
+     */
     int64_t getFid() const { return m_fid; }
 
-    /** 设置要素 FID。 */
+    /** 设置要素 FID。
+     * @param fid 新的要素 ID。
+     */
     void setFid(int64_t fid) { m_fid = fid; }
 
     // ========== 几何访问 ==========
@@ -76,18 +84,22 @@ public:
     /**
      * 设置几何对象。通过 unique_ptr 语义转移所有权，
      * 自动释放旧的几何对象（如有），接管传入的 geom。
+     * @param geom 新几何对象的独占指针。
      */
     void setGeometry(std::unique_ptr<OGRGeometry> geom) { m_geometry = std::move(geom); }
 
     /**
      * 获取几何对象指针。返回裸指针，由 GdbFeature 管理生命周期。
      * 如需独立副本，调用 getGeometry()->clone()。
+     * @return 非拥有的几何指针；没有几何时返回 nullptr。
      */
     const OGRGeometry* getGeometry() const { return m_geometry.get(); }
 
     // ========== 字段访问 ==========
 
-    /** 字段数量。返回 m_fieldNames 的元素个数。 */
+    /** 获取字段数量。
+     * @return 当前字段集合中的字段数。
+     */
     int getFieldCount() const { return static_cast<int>(m_fieldNames.size()); }
 
     /**
@@ -114,6 +126,7 @@ public:
      * 未找到则在末尾追加新字段名和值（自动扩展字段集合）。
      * @param name  字段名
      * @param value 字段值（GdbField 值对象）
+     * @return 无返回值；未找到的字段会被追加。
      */
     void setField(const std::string& name, const GdbField& value);
 
@@ -125,6 +138,7 @@ public:
      * - geometry 通过 OGRGeometry::exportToWkt() 导出为 WKT 字符串
      * - 字段值按类型序列化：Integer/Integer64/Real 直接输出数字，
      *   String 加双引号，Null 输出 null
+     * @return JSON 格式的要素文本。
      */
     std::string toJson() const;
 
@@ -135,6 +149,7 @@ public:
      * - 几何：clone() 深拷贝为独立拥有的 unique_ptr
      * - 字段：遍历 OGRFeature 的字段定义，通过 GdbField::fromOgrField 转换
      * @param feat 原生 OGRFeature 指针。空指针时返回默认构造的 GdbFeature。
+     * @return 深拷贝得到的 GdbFeature 值对象。
      */
     static GdbFeature fromNative(const OGRFeature* feat);
 

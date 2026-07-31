@@ -18,9 +18,11 @@ GdbDatasource::GdbDatasource() = default;
  * 从已有 GDALDataset* 构造（不接管所有权，仅用于测试）。
  * @param native 外部管理的指针，GdbDatasource 不负责释放
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbDatasource::GdbDatasource(GDALDataset* native) : m_ds(native) {}
 
 /** 析构。自动调用 close() 释放 GDAL 资源。 */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 GdbDatasource::~GdbDatasource() {
     close();
 }
@@ -40,6 +42,7 @@ GdbDatasource::~GdbDatasource() {
  * 5. info.freeOpenOptions() 释放选项数组（防止内存泄漏）
  * 6. 打开失败时设置错误信息，成功时清除
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbDatasource::open(const GdbConnectionInfo& info) {
     close();
 
@@ -72,6 +75,7 @@ bool GdbDatasource::open(const GdbConnectionInfo& info) {
  * openExisting() — 使用默认只读配置打开 GDB 文件。
  * 内部构造 GdbConnectionInfo 设置路径和只读，委托给 open()。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbDatasource::openExisting(const std::string& path) {
     GdbConnectionInfo info;
     info.setServer(path);
@@ -89,6 +93,7 @@ bool GdbDatasource::openExisting(const std::string& path) {
  * 4. clearError() 清除错误信息
  * 多次调用安全（m_ds 为 nullptr 时直接返回）。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbDatasource::close() {
     if (m_ds) {
         GDALClose(m_ds);
@@ -155,6 +160,7 @@ bool GdbDatasource::supportsEmulatedTransactions() const {
  * 通过检查后调用 GDALDataset::StartTransaction()。
  * 成功时设置 m_inTransaction = true，清除错误信息。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbDatasource::beginTransaction() {
     if (!m_ds) {
         setError("Datasource not open");
@@ -187,6 +193,7 @@ bool GdbDatasource::beginTransaction() {
  * 3. 无论成功失败，都重置 m_inTransaction（事务已结束）
  * 提交失败时设置错误信息。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbDatasource::commitTransaction() {
     if (!m_ds || !m_inTransaction) {
         setError("Not in a transaction");
@@ -211,6 +218,7 @@ bool GdbDatasource::commitTransaction() {
  * 3. 无论成功失败，都重置 m_inTransaction（事务已结束）
  * 回滚失败时设置错误信息。
  */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbDatasource::rollbackTransaction() {
     if (!m_ds || !m_inTransaction) {
         setError("Not in a transaction");

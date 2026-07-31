@@ -44,6 +44,7 @@ GdbAttributeIndexParser::GdbAttributeIndexParser(
     const std::string& file_path)
     : file_path_(file_path) {}
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbAttributeIndexParser::parse() {
     file_data_.clear();
     all_entries_.clear();
@@ -109,6 +110,7 @@ bool GdbAttributeIndexParser::parse() {
     return true;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbAttributeIndexParser::parse_trailer() {
     const size_t trailer_offset = file_data_.size() - kTrailerSize;
     BinaryReader reader(file_data_.data() + trailer_offset, kTrailerSize);

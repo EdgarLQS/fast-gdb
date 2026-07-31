@@ -87,6 +87,11 @@ int32_t ref_i32(const FieldRef& ref) {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(NullableBitmapCompatTest, ReadRecordTreatsMissingAddedNullableFieldsAsNull) {
     GdbTableParser parser("unused");
     prepare_expanded_nullable_schema_record(parser, false);
@@ -97,6 +102,11 @@ TEST(NullableBitmapCompatTest, ReadRecordTreatsMissingAddedNullableFieldsAsNull)
     ASSERT_EQ(record.nullable_flags.size(), 1u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(NullableBitmapCompatTest, ParseRecordsUsesSameCompatLayout) {
     GdbTableParser parser("unused");
     prepare_expanded_nullable_schema_record(parser, false);
@@ -106,6 +116,11 @@ TEST(NullableBitmapCompatTest, ParseRecordsUsesSameCompatLayout) {
     expect_expanded_nullable_values(parser.records()[0]);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(NullableBitmapCompatTest, SequentialScanKeepsOldFieldsAligned) {
     GdbTableParser parser("unused");
     prepare_expanded_nullable_schema_record(parser, false);
@@ -134,6 +149,11 @@ TEST(NullableBitmapCompatTest, SequentialScanKeepsOldFieldsAligned) {
     EXPECT_EQ(scanned, 1u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(NullableBitmapCompatTest, CurrentTwoByteBitmapStillReadsAllFields) {
     GdbTableParser parser("unused");
     prepare_expanded_nullable_schema_record(parser, true);
@@ -148,6 +168,11 @@ TEST(NullableBitmapCompatTest, CurrentTwoByteBitmapStillReadsAllFields) {
     ASSERT_EQ(record.nullable_flags.size(), 2u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(NullableBitmapCompatTest, PeekGeometryUsesCompatBitmapWidth) {
     GdbTableParser parser("unused");
     parser.fields_.push_back(object_id_field());

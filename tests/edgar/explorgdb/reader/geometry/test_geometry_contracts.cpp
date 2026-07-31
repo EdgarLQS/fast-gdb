@@ -116,6 +116,11 @@ GdbGeomDecoder decoder() {
 
 } // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryOutputContract, WritesIsoZmTypeCodesAndCoordinates) {
     GeometryModel point;
     point.kind = GeometryKind::Point;
@@ -137,6 +142,11 @@ TEST(GeometryOutputContract, WritesIsoZmTypeCodesAndCoordinates) {
               std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryOutputContract, WktUsesOrganizedPolygonTopology) {
     PointSequence outer{{0, 0}, {10000, 0},
                         {10000, 10000}, {0, 10000}};
@@ -157,6 +167,11 @@ TEST(GeometryOutputContract, WktUsesOrganizedPolygonTopology) {
               1u);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTopologySafety, OrientationHandlesFullInt64Range) {
     const GridPoint minimum{
         std::numeric_limits<int64_t>::min(),
@@ -172,6 +187,11 @@ TEST(GeometryTopologySafety, OrientationHandlesFullInt64Range) {
     EXPECT_LT(orientation(minimum, north_east, east), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTopologySafety, OrientationHandlesNegativeExtremeProducts) {
     const GridPoint a{std::numeric_limits<int64_t>::min(), 7};
     const GridPoint b{std::numeric_limits<int64_t>::max(), 7};
@@ -181,6 +201,11 @@ TEST(GeometryTopologySafety, OrientationHandlesNegativeExtremeProducts) {
     EXPECT_GT(orientation(a, c, b), 0);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryTopologySafety, SegmentRelationsRemainStableAtInt64Bounds) {
     const int64_t minimum = std::numeric_limits<int64_t>::min();
     const int64_t maximum = std::numeric_limits<int64_t>::max();
@@ -196,6 +221,11 @@ TEST(GeometryTopologySafety, SegmentRelationsRemainStableAtInt64Bounds) {
               SegmentRelation::Overlap);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometrySpatialSafety, ContinuousGridBboxCrossesSegment) {
     GeometryModel line;
     line.kind = GeometryKind::LineString;
@@ -211,6 +241,11 @@ TEST(GeometrySpatialSafety, ContinuousGridBboxCrossesSegment) {
     EXPECT_FALSE(SpatialPredicate::intersects_bbox(line, disjoint));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryCurveDecoder,
      ParsesArcgisMissingMMarkerBeforeNativeCurveDescriptors) {
     const auto blob = m_curve_blob(true);
@@ -235,6 +270,11 @@ TEST(GeometryCurveDecoder,
     EXPECT_FALSE(value.wkb.empty());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryCurveDecoder, PreservesCanonicalMArrayBeforeDescriptors) {
     const auto blob = m_curve_blob(false);
     auto geometry_decoder = decoder();
@@ -249,6 +289,11 @@ TEST(GeometryCurveDecoder, PreservesCanonicalMArrayBeforeDescriptors) {
         EXPECT_TRUE(std::isfinite(point.m));
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryCurveDecoder, MissingMMarkerStillFailsClosedOnTruncation) {
     auto blob = m_curve_blob(true);
     ASSERT_FALSE(blob.empty());
@@ -261,6 +306,11 @@ TEST(GeometryCurveDecoder, MissingMMarkerStillFailsClosedOnTruncation) {
     EXPECT_NE(model.diagnostic.find("curve descriptors"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryDecoderSafety,
      EveryNonEmptyTruncatedPrefixFailsWithoutThrowing) {
     // General polyline with a declared curve but no complete descriptor.
@@ -279,6 +329,11 @@ TEST(GeometryDecoderSafety,
     }
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(GeometryDecoderSafety, DeterministicGarbageNeverThrows) {
     auto geometry_decoder = decoder();
     std::mt19937_64 random(0xF17E6DBULL);

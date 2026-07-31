@@ -73,13 +73,19 @@ public:
 
     // ========== 状态 ==========
 
-    /** 当前活跃连接数（空闲池 + 已分配）。 */
+    /** 获取当前活跃连接数。
+     * @return 空闲池和已分配连接的总数。
+     */
     size_t getActiveCount() const { return m_active; }
 
-    /** 空闲池中可复用的连接数。 */
+    /** 获取空闲连接数。
+     * @return 当前可复用连接数量。
+     */
     size_t getIdleCount() const { return m_idle.size(); }
 
-    /** 最大连接数。 */
+    /** 获取连接池容量上限。
+     * @return 最大连接数。
+     */
     size_t getMaxSize() const { return m_maxSize; }
 
 private:

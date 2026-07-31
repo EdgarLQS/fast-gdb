@@ -62,33 +62,50 @@ struct TablxCacheValue {
 // 进程内 LRU 缓存的单例
 class TablxCache {
 public:
-    // 获取单例实例
+    /** 获取进程内共享的缓存单例。
+     * @return 缓存实例的引用。
+     */
     static TablxCache& instance();
 
-    // 获取缓存键（从 .gdbtablx 文件路径生成）
-    // 文件不存在或 stat 失败时返回 false，key 未定义
+    /** 根据文件身份生成缓存键。
+     * @param file_path gdbtablx 文件路径。
+     * @param key 接收设备、inode、大小和修改时间的输出对象。
+     * @return stat 成功时返回 true。
+     */
     static bool make_key(const std::string& file_path, TablxCacheKey& key);
 
-    // 检查缓存是否被 FAST_GDB_TABLX_CACHE=0 绕过
+    /** 判断是否通过环境变量绕过缓存。
+     * @return 缓存被禁用时返回 true。
+     */
     static bool is_bypassed();
 
-    // 尝试从缓存获取
-    // 返回 nullptr 表示缓存未命中
+    /** 尝试读取缓存值。
+     * @param key 文件身份缓存键。
+     * @return 缓存值的只读共享指针；未命中时返回 nullptr。
+     */
     std::shared_ptr<const TablxCacheValue> get(const TablxCacheKey& key);
 
-    // 将解析结果存入缓存
-    // 在缓存满时淘汰最久未使用的条目
+    /** 将解析结果写入 LRU 缓存。
+     * @param key 文件身份缓存键。
+     * @param offsets FID 到文件偏移的数组。
+     * @param feature_count 有效要素数。
+     * @return 无返回值；容量超限时淘汰最旧条目。
+     */
     void put(const TablxCacheKey& key,
              std::vector<uint64_t> offsets,
              size_t feature_count);
 
-    // 清空缓存（用于测试）
+    /** 清空全部缓存条目，主要用于测试。
+     * @return 无返回值。
+     */
     void clear();
 
-    // 当前缓存条目数
+    /** 获取当前缓存条目数。
+     * @return 缓存条目数量。
+     */
     size_t size() const;
 
-    // 最大缓存条目数
+    /** 缓存允许的最大条目数。 */
     static constexpr size_t kMaxEntries = 16;
     // 最大缓存字节数，避免多个大型 .gdbtablx 长期占用过多内存
     static constexpr size_t kMaxBytes = 256 * 1024 * 1024;

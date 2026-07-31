@@ -114,6 +114,7 @@ void polygon_body(std::ostream& out,
 } // namespace
 
 /** 根据几何类型分派 WKT 输出。 */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 std::string WktWriter::write(const GeometryModel& model) {
     StringWriterBuffer buffer(64U);
     std::ostream out(&buffer);

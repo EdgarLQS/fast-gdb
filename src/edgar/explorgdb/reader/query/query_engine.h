@@ -162,24 +162,56 @@ class QueryEngine;
  */
 class FeatureCursor {
 public:
+    /** 创建空游标。
+     * @return 未绑定查询结果的游标。
+     */
     FeatureCursor();
+    /** 创建失败状态的游标。
+     * @param result 查询失败状态。
+     * @param error 面向调用方的错误信息。
+     * @return 已保存失败状态的游标。
+     */
     static FeatureCursor failed(QueryResult result, std::string error);
+    /** 移动构造游标并转移底层租约。
+     * @param other 被移动的游标；移动后不再拥有底层资源。
+     */
     FeatureCursor(FeatureCursor&& other) noexcept;
+    /** 移动赋值并释放当前游标资源。
+     * @param other 被移动的游标。
+     * @return 当前游标对象的引用。
+     */
     FeatureCursor& operator=(FeatureCursor&& other) noexcept;
     FeatureCursor(const FeatureCursor&) = delete;
     FeatureCursor& operator=(const FeatureCursor&) = delete;
     ~FeatureCursor();
 
+    /** 读取下一条查询结果。
+     * @param feature 接收要素 ID、属性和几何的输出对象。
+     * @return 成功读取一条记录时返回 true，游标结束或失败时返回 false。
+     */
     bool next(QueryFeature& feature);
 
     /**
      * 按零基 FID 重定位；下一次成功 next() 返回 FID >= 请求值的首条结果。
      * 支持前进、后退和任意跳转，move_to(0) 等价于回绕。
      */
+    /** 将游标定位到不小于指定 FID 的下一条结果。
+     * @param fid 目标零基 FID。
+     * @return 定位成功时返回 true，否则返回 false。
+     */
     bool move_to(uint32_t fid);
 
+    /** 判断游标是否已经结束或失效。
+     * @return 游标不可再读取时返回 true。
+     */
     bool done() const noexcept;
+    /** 获取查询结果状态。
+     * @return 查询状态的只读引用。
+     */
     const QueryResult& query_result() const noexcept;
+    /** 获取游标错误信息。
+     * @return 错误文本的只读引用；无错误时为空。
+     */
     const std::string& error() const noexcept;
 
 private:
@@ -193,31 +225,88 @@ private:
 /** FileGDB 表上的查询规划与执行入口。 */
 class QueryEngine {
 public:
+    /** 创建指定 FileGDB 表的查询引擎。
+     * @param catalog 已完成扫描的目录对象。
+     * @param table 解析得到的目标表描述。
+     */
     QueryEngine(const GdbCatalog& catalog, const ResolvedTable& table);
     QueryEngine(const QueryEngine&) = delete;
     QueryEngine& operator=(const QueryEngine&) = delete;
     QueryEngine(QueryEngine&&) noexcept = default;
     QueryEngine& operator=(QueryEngine&&) noexcept = delete;
 
+    /** 打开目标表及其可用索引。
+     * @return 打开成功时返回 true。
+     */
     bool open();
+    /** 按请求类型执行查询并返回物化结果。
+     * @param request 查询类型、过滤条件和结果限制。
+     * @return 包含状态、记录和诊断指标的查询结果。
+     */
     QueryResult query(const QueryRequest& request);
+    /** 创建单活动游标以流式读取查询结果。
+     * @param request 查询类型、过滤条件和结果限制。
+     * @return 查询游标；请求无效或引擎未打开时返回失败游标。
+     */
     FeatureCursor open_cursor(const QueryRequest& request);
+    /** 按 FID 读取单条记录。
+     * @param fid 要读取的零基 FID。
+     * @param record 接收属性字段的输出对象。
+     * @return 找到并成功解析时返回 true。
+     */
     bool read_by_fid(uint32_t fid, FeatureRecord& record);
+    /** 顺序扫描表中的记录。
+     * @param callback 每读取一条记录时调用的回调函数。
+     * @return 实际扫描的记录数量。
+     */
     uint64_t scan(GdbTableParser::ScanCallback callback);
 
+    /** 使用空间索引或几何回退路径查询包围盒。
+     * @param xmin 查询框最小 X。
+     * @param ymin 查询框最小 Y。
+     * @param xmax 查询框最大 X。
+     * @param ymax 查询框最大 Y。
+     * @param skipped_unsupported_curve 可选输出，记录是否跳过不支持曲线。
+     * @return 命中的 FID 列表。
+     */
     std::vector<uint32_t> query_bbox(
         double xmin, double ymin, double xmax, double ymax,
         bool* skipped_unsupported_curve = nullptr);
 
+    /** 以统一 QueryResult 形式执行包围盒查询。
+     * @param xmin 查询框最小 X。
+     * @param ymin 查询框最小 Y。
+     * @param xmax 查询框最大 X。
+     * @param ymax 查询框最大 Y。
+     * @return 包含状态、FID 和空间查询指标的结果。
+     */
     QueryResult query_bbox_unified(double xmin, double ymin,
                                    double xmax, double ymax);
 
+    /** 使用数值属性索引查询 FID。
+     * @param index_name 属性索引名称。
+     * @param value 比较值。
+     * @param op 比较操作符。
+     * @return 满足条件的 FID 列表。
+     */
     std::vector<uint32_t> query_attribute_double(
         const std::string& index_name, double value, AttrOp op);
+    /** 使用字符串属性索引查询 FID。
+     * @param index_name 属性索引名称。
+     * @param value 比较值。
+     * @param op 比较操作符。
+     * @return 满足条件的 FID 列表。
+     */
     std::vector<uint32_t> query_attribute_string(
         const std::string& index_name,
         const std::string& value, AttrOp op);
 
+    /** 获取指定 FID 的原始几何 blob，不复制数据。
+     * @param fid 要读取的零基 FID。
+     * @param blob 输出原始 blob 首地址，由引擎管理生命周期。
+     * @param size 输出 blob 长度，单位为字节。
+     * @return 成功定位几何数据时返回 true。
+     */
     bool peek_bbox_source(uint32_t fid,
                           const uint8_t*& blob, size_t& size);
 
@@ -226,6 +315,9 @@ public:
         return !spx_exists || !spx_parse_ok;
     }
 
+    /** 获取当前引擎能力报告。
+     * @return 能力报告的只读引用。
+     */
     const CapabilityReport& capabilities() const { return capabilities_; }
     GdbTableParser* table() { return parser_.get(); }
     const GdbTableParser* table() const { return parser_.get(); }

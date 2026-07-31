@@ -264,10 +264,12 @@ ssize_t fast_gdb_pread_overlapped(int fd, void* buffer, size_t size,
     return static_cast<ssize_t>(total);
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 FastGdbSlidingMap::~FastGdbSlidingMap() {
     reset();
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool FastGdbSlidingMap::open(int fd) {
     reset();
     if (fd < 0 || mapping_disabled()) return false;
@@ -340,6 +342,7 @@ const uint8_t* FastGdbSlidingMap::map(uint64_t offset,
     return logical_data_;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void FastGdbSlidingMap::reset() {
     if (view_base_ != nullptr) {
         UnmapViewOfFile(view_base_);

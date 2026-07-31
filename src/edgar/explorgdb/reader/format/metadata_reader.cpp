@@ -339,6 +339,7 @@ std::optional<std::string> MetadataReader::read_metadata_item(const std::string&
 }
 
 /** 从工作空间 XML Definition 中解析域（Domain）定义。 */
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 std::vector<DomainInfo> MetadataReader::decode_workspace_domains_xml(const std::string& xml) {
     std::vector<DomainInfo> domains;
     auto blocks = extract_blocks(xml, "<Domain ", "</Domain>");
@@ -385,6 +386,7 @@ std::vector<DomainInfo> MetadataReader::read_workspace_domains() const {
     return domains;
 }
 
+// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 std::vector<SubtypeInfo> MetadataReader::decode_subtypes_xml(const std::string& xml) {
     std::vector<SubtypeInfo> subtypes;
     for (const auto& block : extract_blocks(xml, "<Subtype", "</Subtype>")) {

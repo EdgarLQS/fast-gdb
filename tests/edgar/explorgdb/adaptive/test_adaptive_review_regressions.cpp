@@ -40,6 +40,11 @@ fs::path unique_review_directory() {
 
 }  // namespace
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AdaptiveReviewRegressionTest,
      ThrowingFastCursorCloseKeepsWriterFailClosed) {
     InProcessGdbCoordinator coordinator;
@@ -77,6 +82,11 @@ TEST(AdaptiveReviewRegressionTest,
     EXPECT_FALSE(coordinator.state(path).writer_pending);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(AdaptiveReviewRegressionTest,
      ThrowingGdalCursorCloseIsReportedAsUnverifiedReadFailure) {
     InProcessGdbCoordinator coordinator;
@@ -172,6 +182,11 @@ protected:
     AdaptiveLayerBindingResult loaded_;
 };
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(AdaptiveGdalContractRegressionTest,
        EmptyWhereAndSpatialWhereNeverBecomeFullScans) {
     GdalOpenFileGdbReadBackend backend(
@@ -205,6 +220,11 @@ TEST_F(AdaptiveGdalContractRegressionTest,
     cursor.close();
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(AdaptiveGdalContractRegressionTest,
        NullInNonNullableBindingFailsQueryAndCursor) {
     AdaptiveLayerBinding strict = loaded_.binding;
@@ -234,6 +254,11 @@ TEST_F(AdaptiveGdalContractRegressionTest,
     cursor.close();
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST_F(AdaptiveGdalContractRegressionTest,
        FilterSetupFailureIsClassifiedAsGdalReadFailure) {
     AdaptiveReadSession session = make_adaptive_read_session(

@@ -6,6 +6,11 @@
 
 using namespace explorgdb;
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CapabilityReportTest, SupportedLayerIsReadable) {
     CapabilityReport report;
     report.curve_geometry = {CapabilityState::Supported, "none"};
@@ -14,6 +19,11 @@ TEST(CapabilityReportTest, SupportedLayerIsReadable) {
     EXPECT_TRUE(report.can_read_layer());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CapabilityReportTest, UnsupportedGeometryBlocksLayer) {
     CapabilityReport report;
     report.curve_geometry = {CapabilityState::Supported, "none"};
@@ -22,6 +32,11 @@ TEST(CapabilityReportTest, UnsupportedGeometryBlocksLayer) {
     EXPECT_FALSE(report.can_read_layer());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CapabilityReportTest, DegradedRasterAndCurveRemainReadable) {
     CapabilityReport report;
     report.curve_geometry = {CapabilityState::Degraded, "curves are explicit"};
@@ -30,6 +45,11 @@ TEST(CapabilityReportTest, DegradedRasterAndCurveRemainReadable) {
     EXPECT_TRUE(report.can_read_layer());
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CapabilityReportTest, DegradedMultiPatchRemainsReadableWithExplicitBoundary) {
     CapabilityReport report;
     report.curve_geometry = {CapabilityState::Supported, "none"};
@@ -44,6 +64,11 @@ TEST(CapabilityReportTest, DegradedMultiPatchRemainsReadableWithExplicitBoundary
     EXPECT_NE(report.multipatch.reason.find("topology"), std::string::npos);
 }
 
+/**
+ * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
+ * 输入与前置条件：由测试体构造；无显式方法参数。
+ * 预期结果：断言全部通过；测试方法无返回值。
+ */
 TEST(CapabilityReportTest, StateNamesAreStable) {
     EXPECT_STREQ(capability_state_name(CapabilityState::Supported), "supported");
     EXPECT_STREQ(capability_state_name(CapabilityState::Degraded), "degraded");
