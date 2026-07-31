@@ -16,9 +16,9 @@
 // 当 unified runtime 启用时，协调类由 fast_gdb_runtime.dll 导出；
 // 静态库模式（FAST_GDB_BUILD_UNIFIED=OFF）则不需要 DLL 修饰。
 // 此宏确保两种模式下均正确链接。
-#ifdef FAST_GDB_RUNTIME_BUILD
+#if defined(_WIN32) && defined(FAST_GDB_RUNTIME_BUILD)
 #  define EXPLORGDB_ADAPTIVE_API __declspec(dllexport)
-#elif defined(FAST_GDB_RUNTIME_API)
+#elif defined(_WIN32) && defined(FAST_GDB_RUNTIME_API)
 #  define EXPLORGDB_ADAPTIVE_API FAST_GDB_RUNTIME_API
 #else
 #  define EXPLORGDB_ADAPTIVE_API
