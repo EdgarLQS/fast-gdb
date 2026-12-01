@@ -95,40 +95,52 @@ jobs:
       - name: Install GDAL and build tools
         run: conda install -y "gdal=${{ matrix.gdal }}.*" cmake ninja
       - name: Configure
-        run: >-
-          cmake -S . -B build-unified -G Ninja
-          -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_PREFIX_PATH="$CONDA_PREFIX"
-          -DFAST_GDB_WITH_GDAL=ON
-          -DFAST_GDB_BUILD_UNIFIED=ON
-          -DFAST_GDB_BUILD_GDAL_DRIVER=ON
-          -DFAST_GDB_BUILD_ADAPTIVE_READER=OFF
-          -DFAST_GDB_BUILD_FULL_TESTS=OFF
-          -DFAST_GDB_BUILD_TOOLS=OFF
-          -DBUILD_TESTING=ON
-      - name: Build and test
         run: |
-          cmake --build build-unified --parallel
-          ctest --test-dir build-unified --output-on-failure \
+          generator_args=(-G Ninja -DCMAKE_BUILD_TYPE=Release)
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            # Use the Visual Studio default generator to match Conda GDAL's C++ ABI.
+            generator_args=(-A x64)
+          fi
+          cmake -S . -B build-unified "${generator_args[@]}" \
+            -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
+            -DFAST_GDB_WITH_GDAL=ON \
+            -DFAST_GDB_BUILD_UNIFIED=ON \
+            -DFAST_GDB_BUILD_GDAL_DRIVER=ON \
+            -DFAST_GDB_BUILD_ADAPTIVE_READER=OFF \
+            -DFAST_GDB_BUILD_FULL_TESTS=OFF \
+            -DFAST_GDB_BUILD_TOOLS=OFF \
+            -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build build-unified --config Release --parallel
+      - name: Test unified facade and plugin
+        run: |
+          ctest --test-dir build-unified -C Release --output-on-failure \
             -R '^(unified|fastfilegdb|fastfilegdb-mismatch)\.'
       - name: Install and consume unified package
         run: |
-          cmake --install build-unified --prefix "$PWD/install-unified"
+          cmake --install build-unified --config Release --prefix "$PWD/install-unified"
           plugin=$(find "$PWD/install-unified" -type f \
             \( -name 'gdal_FastFileGDB.so' \
             -o -name 'gdal_FastFileGDB.dll' \
             -o -name 'gdal_FastFileGDB.dylib' \) -print -quit)
           test -n "$plugin"
+          consumer_args=(-G Ninja -DCMAKE_BUILD_TYPE=Release)
+          case "$RUNNER_OS" in
+            Windows)
+              consumer_args=(-A x64)
+              export PATH="$PWD/install-unified/bin:$PATH"
+              ;;
+            macOS)
+              consumer_args+=("-DCMAKE_BUILD_RPATH=$CONDA_PREFIX/lib")
+              ;;
+          esac
           GDAL_DRIVER_PATH="$(dirname "$plugin")" \
             ogrinfo --formats | grep -q FastFileGDB
-          cmake -S tests/package_consumer -B build-consumer -G Ninja \
+          cmake -S tests/package_consumer -B build-consumer "${consumer_args[@]}" \
             -DCMAKE_PREFIX_PATH="$PWD/install-unified;$CONDA_PREFIX" \
             -DFAST_GDB_CONSUMER_TARGET=unified
-          cmake --build build-consumer --parallel
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            export PATH="$PWD/install-unified/bin:$PATH"
-          fi
-          ctest --test-dir build-consumer --output-on-failure
+          cmake --build build-consumer --config Release --parallel
+          ctest --test-dir build-consumer -C Release --output-on-failure
 
   package:
     name: package-${{ matrix.asset }}

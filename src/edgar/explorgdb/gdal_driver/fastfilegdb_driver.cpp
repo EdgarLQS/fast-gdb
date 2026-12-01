@@ -506,25 +506,25 @@ public:
     }
 
     int GetLayerCount()
-#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 12, 0)
         const
 #endif
         override {
         return static_cast<int>(layers_.size());
     }
 
- #if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 12, 0)
     const OGRLayer* GetLayer(int index) const override {
- #else
+#else
     OGRLayer* GetLayer(int index) override {
- #endif
+#endif
         if (index < 0 ||
             index >= static_cast<int>(layers_.size())) return nullptr;
         return layers_[static_cast<std::size_t>(index)].get();
     }
 
     int TestCapability(const char* capability)
-#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 12, 0)
         const
 #endif
         override {
@@ -633,7 +633,13 @@ GDALDataset* open_dataset(GDALOpenInfo* info) {
 
 }  // namespace
 
-extern "C" void CPL_DLL GDALRegister_FastFileGDB() {
+extern "C"
+#if defined(_WIN32) && defined(gdal_FastFileGDB_EXPORTS)
+__declspec(dllexport)
+#else
+CPL_DLL
+#endif
+void GDALRegister_FastFileGDB() {
     if (GDALGetDriverByName("FastFileGDB") != nullptr) return;
     if (std::string(unified::runtime_build_id()) !=
         FAST_GDB_PLUGIN_BUILD_ID) {
