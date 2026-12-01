@@ -6,7 +6,6 @@
 
 ## 1. 适用范围
 
-/
 
 fast-gdb 只负责读取 FileGDB。FileGDB 的创建、追加、更新、删除、Schema 编辑、索引维护和压缩统一交给 GDAL/OpenFileGDB。
 
@@ -49,7 +48,6 @@ GdbCatalog
 mmap / fd / HANDLE
 ```
 
-/
 
 析构顺序应从最下游对象开始：cursor → engine/table → catalog。
 
@@ -130,10 +128,8 @@ GDAL 更新可能同时影响：
 ### 不允许
 
 ```text
-/
 
 Thread/Process A: fast-gdb Reader keeps data.gdb open
-/
 
 Thread/Process B: GDAL opens data.gdb with GDAL_OF_UPDATE
 ```
@@ -293,7 +289,6 @@ generation changed
   → 旧 Reader 返回 ReaderExpired
 ```
 
-/
 
 fast-gdb 不创建、删除或修改 activity/generation 状态。
 
@@ -316,12 +311,10 @@ fast-gdb 不创建、删除或修改 activity/generation 状态。
 因此计划行为是：
 
 ```text
-/
 
 Writer active / source unstable
   → SourceBusy
 
-/
 
 Writer ended / source stable
   → fresh GDALOpenEx(READONLY)
@@ -341,7 +334,6 @@ Adaptive 模式下，源状态后置校验完成前不得向调用方暴露：
 - `FieldRef`；
 - row buffer 视图；
 - cursor 借用数据；
-/
 
 - OGRFeature/OGRGeometry 非拥有指针。
 
@@ -377,7 +369,6 @@ fast-gdb 不实现：
 - FileGDB Writer；
 - GDAL 写入包装 API；
 - 事务或回滚；
-/
 
 - fast-gdb 管理的 Reader/Writer 跨进程锁；
 - 在线 generation 发布；
@@ -391,7 +382,6 @@ fast-gdb 不实现：
 ## 11. 统一访问与对象存储路由
 
 v0.2.0 统一入口把稳定本地 `.gdb` 路由到 fast-gdb，把 `s3://`/`/vsis3/` 和 fast-gdb
-/
 
 能力缺口路由到 GDAL OpenFileGDB。该路由不改变本测试定义的本地 Reader/GDAL 编辑
 生命周期。S3 真实环境测试仍为 `SKIPPED`，不能声明 Supported。

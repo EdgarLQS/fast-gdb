@@ -6,9 +6,7 @@
 
 本文档用图 + 代码链接的方式，直观展示 ESRI File Geodatabase 二进制格式的核心数据结构。
 
-/
-
-> **前置知识**：建议先阅读 [文档总览](../README.md) 了解项目整体结构。
+初次系统学习可从 [FileGDB 格式结构教程](tutorial/README.md) 开始，再回到本页查阅偏移、编码和索引页。
 
 ---
 
@@ -27,8 +25,8 @@
    - 8.1 [FID/ObjectId 查询流程](#81-fidobjectid-查询流程最快路径)
    - 8.2 [属性查询流程](#82-属性查询流程)
    - 8.3 [空间查询流程](#83-空间查询流程)
-   - 8.4 [联合查询流程](#84-联合查询流程空间--属性)
-   - 8.5 [按需读取流程](#85-按需读取流程不索引直接读取)
+   - 8.4 [联合查询流程](09_Reader查询流程与WKB输出.md#2-spatialwhere)
+   - 8.5 [按需读取流程](#85-按需打开与按行定位)
    - 8.6 [查询路径选择指南](#86-查询路径选择指南)
 
 
@@ -301,7 +299,7 @@ packet-beta
   after4: "..."
 ```
 
-**注意**：字段顺序完全按字段描述符的顺序，不是固定「几何在前」或「几何在后」。许多常规 32 位 ObjectID 表不在记录中存储 ObjectID，Reader 以零基行槽映射 `ObjectID = FID + 1`。这只是已验证格式的映射；稀疏 64 位 ObjectID 可能使用额外映射，不能用物理行槽推算，fast-gdb 当前对此 fail closed，见 [S3.4](../plan/22_完整只读能力与GDAL对照升级计划.md#s3-几何保真与格式兼容)。
+**注意**：字段顺序完全按字段描述符的顺序，不是固定「几何在前」或「几何在后」。许多常规 32 位 ObjectID 表不在记录中存储 ObjectID，Reader 以零基行槽映射 `ObjectID = FID + 1`。这只是已验证格式的映射；稀疏 64 位 ObjectID 可能使用额外映射，不能用物理行槽推算，fast-gdb 当前对此 fail closed，见 [S3.4](../plan/22_完整只读能力与GDAL对照升级计划.md#s3几何保真与格式兼容)。
 
 **记录之间没有预留空间** — 格式为 `[blob_len][data][blob_len][next data]...`，连续存储（[`filegdbtable.cpp:540`](https://github.com/OSGeo/gdal/blob/master/ogr/ogrsf_frmts/openfilegdb/filegdbtable.cpp#L540) `GuessFeatureLocations()`）。
 
@@ -1103,9 +1101,6 @@ flowchart TD
     TABLX -->|"文件偏移"| READ["GdbTableParser<br/>read_record_by_fid()<br/>.gdbtable 记录解析"]
 
     READ --> DONE["返回完整要素"]
-```
-
-
     DONE --> NEXT{"还有更多 FID？"}
     NEXT -->|"是"| TABLX
     NEXT -->|"否"| ENDD(["返回结果列表"])
@@ -1207,6 +1202,8 @@ flowchart TD
 | [`src/edgar/explorgdb/reader/geometry/gdb_geometry.cpp`](../../src/edgar/explorgdb/reader/geometry/gdb_geometry.cpp#L640) | 640 | `peek_bbox()` | 轻量 bbox 过滤 |
 | [`src/edgar/explorgdb/reader/geometry/gdb_geometry.cpp`](../../src/edgar/explorgdb/reader/geometry/gdb_geometry.cpp#L558) | 558 | `decode()` | 完整几何解码 |
 
+
+### 8.5 按需打开与按行定位
 
 ```mermaid
 flowchart TD

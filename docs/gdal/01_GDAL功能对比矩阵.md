@@ -12,10 +12,16 @@ fast-gdb 负责本地 FileGDB 高性能读取；GDAL/OpenFileGDB 负责 FileGDB 
 v0.2.0 的统一入口把本地路径、S3 路径和已知能力缺口路由到合适后端。统一 SDK 和
 本地插件已实现；S3 尚未取得真实环境支持证据。
 
-ADR-008 已实现一个 Reader-only Adaptive 编排层：观察 Writer 活动和 generation，校验数据源变化，并在写入结束且数据源稳定后使用 fresh GDAL 只读连接恢复。2026-11-06 已有 macOS Release、安装 consumer 和 sanitizer 证据；Linux/Windows 当前分支、多 GDAL 版本、真实 AWS/S3 及部分外部 Writer 压力证据仍待补齐。
+下表分别记录实现、GDAL 对照和证据边界。合成样本用于验证接口和格式行为，真实 ArcGIS 样本用于验证相应数据路径。平台、GDAL 版本和外部验收按具体环境及提交记录，见[构建与平台矩阵](../quality/04_构建与平台矩阵.md)。
 
-本机已验证对照包括 GDAL 3.13.0 / OpenFileGDB / GEOS 3.14.1，以及 macOS 独立环境中的 GDAL 3.13.3 / OpenFileGDB / GEOS 3.14.1；3.13.3 当前分支全 CTest 为 476 PASS、11 SKIPPED、0 FAIL。Ubuntu CI 配置存在不等于远程作业已通过；Linux/Windows 和其他 GDAL 版本仍须独立记录。以下“GDAL”结论必须与实际版本、驱动和数据一起解读，详见 [S0.3 验证记录](../plan/evidence/2026-11-06-S0.3-gdal-3.13.3.md)。
+| 功能 | 实现 | 已有证据 | 外部验收 |
+|---|---|---|---|
+| 本地 Reader 与 Hybrid | FID、扫描、属性和空间查询、WKB、可选 GDAL 几何回退 | 合成回归与仓库内真实 ArcGIS 元数据样本；另有 Linux ARM64 / GDAL 3.10.3 对照 | Windows/ArcGIS 使用场景仍待验收 |
+| Unified / FastFileGDB | 本地统一读取和独立只读 GDAL 插件 | macOS 本机构建、测试与安装消费 | macOS CI 定向作业通过，Linux 和 Windows 矩阵仍有失败，见[作业明细](../quality/04_构建与平台矩阵.md#2026-12-01-github-actions) |
+| Adaptive | 可选的同进程协调、失效和 fresh GDAL 只读回退 | 本地操作矩阵与[安装示例](../plan/evidence/2026-11-07-adaptive-reader-example.md) | 对应平台、版本、压力与性能门禁仍待补齐 |
+| S3 / `/vsis3/` | Unified 路由至 GDAL VSI/OpenFileGDB | [测试工作流](../../.github/workflows/s3-characterization.yml) | Experimental / Unverified，真实 AWS 凭据、目录枚举、Range Read 和失败恢复待验收 |
 
+以下 GDAL 对照依赖具体驱动、版本与样本。macOS 的独立 GDAL 3.13.3 环境记录了 476 PASS、11 SKIPPED、0 FAIL，见 [S0.3 验证记录](../plan/evidence/2026-11-06-S0.3-gdal-3.13.3.md)。
 
 | 能力 | fast-gdb | GDAL/OpenFileGDB | 结论 |
 |---|---|---|---|
@@ -55,7 +61,7 @@ ADR-008 已实现一个 Reader-only Adaptive 编排层：观察 Writer 活动和
 | 在线版本发布 | 否 | 否 | 业务层能力 |
 | 统一 `Dataset/Group/Layer/Feature/Cursor` 入口 | 已实现 | GDAL/fast-gdb Adapter | 拥有型模型和冻结 Schema |
 | 本地 `.gdb` 自动后端选择 | 已实现 | 原生读取 | `Auto` 默认优先 fast-gdb |
-| `s3://` / `/vsis3/` 读取 | 否 | 依赖 GDAL VSI/OpenFileGDB | 需凭据、目录枚举和真实数据验收 |
+| `s3://` / `/vsis3/` 读取 | Unified 后端路由已实现 | 依赖 GDAL VSI/OpenFileGDB | Experimental / Unverified，真实 AWS 待验收 |
 | `FastFileGDB` GDAL/OGR 兼容入口 | 已实现、只读 | OpenFileGDB 原生驱动 | 独立驱动名，不替换官方驱动 |
 | fast-gdb 查询计划和原始记录诊断 | 已实现 | GDAL 常规诊断 | `explain` 与 FastOnly extension |
 能力矩阵和阶段状态以[完整只读能力与 GDAL 对照升级计划](../plan/22_完整只读能力与GDAL对照升级计划.md)及其证据目录为准。`FileGDB 完整解析` 不等于只比较 API 是否能调用。物理字节读取、结构化元数据、几何语义、空间候选与精确 predicate 要分开验收。OpenFileGDB 官方记录其不支持 SDC/CDF，部分稀疏 64 位 ObjectID 只读支持也不完整；因此 GDAL 结果不能单独作为这些格式的正确性真值。各 table/tablx、SPX/ATX 版本、压缩模式和样本状态见 [S3.5 历史版本与压缩格式矩阵](../plan/23_FileGDB历史版本与压缩格式验收矩阵.md)。

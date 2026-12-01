@@ -4,13 +4,14 @@
 
 # FileGDB 与 Reader 解析
 
-本目录描述 FileGDB 格式、二进制解析和 fast-gdb Reader 内部流程，不描述 GDAL 后端路由。
+按学习目标选择入口。建议从格式结构教程开始，阅读 Reader 源码时再查图解或内部流程。
 
 | 文档 | 内容 |
 |---|---|
 | [FileGDB 格式结构教程](tutorial/README.md) | 系统目录、磁盘记录、几何、索引和高级对象，含内嵌 C++ 样例、GDAL 建库与独立验收 |
-| [FileGDB 全面学习实验室](learning/README.md) | M01–M18 均提供标准答案、证据实验、AI 口试和间隔复习 |
-| [GDB 二进制格式图解教程](08_GDB二进制格式图解教程.md) | FileGDB 目录和二进制结构 |
+| [FileGDB 全面学习实验室](learning/README.md) | 实践入口，M01–M18 的证据实验、标准答案、AI 口试和间隔复习 |
+| [GDB 二进制格式图解教程](08_GDB二进制格式图解教程.md) | 字节布局、字段编码、索引页与查询流程的查表参考 |
+| [Reader 查询流程与 WKB 输出](09_Reader查询流程与WKB输出.md) | 查询计划、结果物化和 WKB 输出 |
 | [Reader 读取流程专题](06_Reader读取流程专题.md) | Catalog、表、索引、几何和 Cursor 生命周期 |
 | [矢量 GDB 完整解析实施计划](02_矢量GDB完整解析实施计划.md) | 格式解析能力计划 |
 | [几何 WKB 曲线支持与迁移](07_几何WKB曲线支持与迁移.md) | WKB-first、曲线和 Z/M |

@@ -658,7 +658,7 @@ ConsistencyReport
 - 性能、请求量和字节量；
 - 缺少环境时标记 `SKIPPED`，不升级产品状态。
 
-### 阶段 5：发布收口（本地完成，外部门禁待运行）
+### 阶段 5：发布收口（本地证据已记录，外部门禁未通过）
 
 /
 
@@ -670,19 +670,7 @@ ConsistencyReport
 
 /
 
-当前本地证据：macOS/AppleClang、GDAL 3.13 全量 CTest 为
-/
-
-`461 PASS + 21 SKIPPED + 0 FAIL`；GDAL 3.9.3、ASan/UBSan、TSan 的统一入口与插件
-定向测试均为 `31 PASS + 1 个真实 AWS SKIPPED + 0 FAIL`；GDAL OFF 为
-`120 PASS + 0 SKIPPED + 0 FAIL`；linear/hybrid/unified 三种安装 consumer 均通过。
-/
-
-`482` 是发现数，不能写成 PASS 数。GDAL 3.10–3.12、Linux/Windows 和真实 AWS
-/
-
-已有可执行 CI/手动工作流，但尚无本分支远端运行结果；远程
-403/404/timeout/disconnect 与性能证据仍待补，不能视为发布门禁通过。
+本地构建、安装消费、sanitizer 和远端作业结果见[构建与平台矩阵](../quality/04_构建与平台矩阵.md)。S3 的真实 AWS 环境、403/404、超时、断网和性能验证仍待补证据。
 
 ## 14. 测试与验收门禁
 

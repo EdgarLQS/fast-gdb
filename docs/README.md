@@ -1,42 +1,27 @@
-# fast-gdb 文档入口
+# fast-gdb 文档
 
-fast-gdb 当前定位为 **FileGDB Reader only**。文档按“使用、格式解析、后端适配、质量验收、项目治理”分层；当前有效内容与历史资料分离。
+[中文首页](../README.md) · [English README](../README.en.md) · [贡献指南](../CONTRIBUTING.md) · [安全策略](../SECURITY.md) · [许可证](../LICENSE)
 
-公共入口：
-
-- [中文 README](../README.md)
-- [English README](../README.en.md)
-- [贡献指南](../CONTRIBUTING.md)
-- [安全策略](../SECURITY.md)
-- [许可证](../LICENSE)
-
-## 从目标出发
+## 使用 fast-gdb
 
 | 目标 | 入口 |
 |---|---|
-| 我想使用 fast-gdb | [tutorial/](tutorial/README.md) |
-| 我想了解 FileGDB 和 Reader 解析 | [gdb/](gdb/README.md) |
-| 我想了解 GDAL、S3 和统一路由 | [gdal/](gdal/README.md) |
-| 我想查看当前计划和未完成工作 | [plan/](plan/README.md) |
-| 我想确认测试、平台和发布门禁 | [quality/](quality/README.md) |
-| 我想查看架构决策和版本变化 | [governance/](governance/README.md) |
-| 我想查历史方案或废弃内容 | [archive/](archive/README.md) |
+| 构建、安装、链接和加载 GDAL 插件 | [构建与安装](tutorial/03_构建与安装.md) |
+| 用 C++ 或 CLI 读取和查询 FileGDB | [使用指南](tutorial/README.md) |
+| 确认可用功能、GDAL 回退、S3 和编辑边界 | [fast-gdb 与 GDAL 功能矩阵](gdal/01_GDAL功能对比矩阵.md) · [GDAL 集成](gdal/README.md) |
+| 查看测试、性能、平台与发布证据 | [测试与质量](quality/README.md) |
 
-## 产品边界
+## 学习 FileGDB
 
-- fast-gdb 正式产品只读，不提供受支持的 FileGDB Writer。
-- FileGDB 创建、更新、删除、Schema 编辑和索引维护由 GDAL/OpenFileGDB 或 ArcGIS 完成。
-- 本地 `.gdb` 默认由 fast-gdb 读取；S3 和 fast-gdb 不支持的只读能力通过统一入口路由到 GDAL/OpenFileGDB。
-- 同一 `.gdb` 的 GDAL 写入与 fast-gdb 并发读取不属于支持合同；写入前关闭 Reader，写入后完整重开。
-- S3、跨平台、多 GDAL 版本和未完成真实数据验收的内容，必须按 `quality/` 标记为已验证或未验证。
-- `src/reference/usegdal` 是历史参考代码，不属于支持的 Reader 或 Writer API。
+| 目标 | 入口 |
+|---|---|
+| 从系统目录读到记录、几何和索引 | [FileGDB 格式结构教程](gdb/tutorial/README.md) · 含内嵌 C++、GDAL 建库示例与自测 |
+| 查询字节布局、字段编码和索引页 | [二进制格式图解](gdb/08_GDB二进制格式图解教程.md) |
+| 操作实验、口试和间隔复习 | [18 模块学习实验室](gdb/learning/README.md) |
+| 追踪 Reader 的解析、查询和 WKB 输出 | [Reader 内部实现](gdb/README.md) |
 
-## 文档状态
+## 开发与维护
 
-当前文档使用以下状态：
-
-- `Current`：当前有效规范或使用说明；
-- `Proposed`：已提出但尚未实现或验收；
-- `Historical`：仅供追溯，不得作为当前能力依据。
-
-架构决策集中在 `governance/adr/`，版本变化集中在 `governance/releases/`，历史内容集中在 `archive/`。
+- [计划与路线](plan/README.md)包含 S0–S5 总计划、当前待办、外部依赖和已完成阶段的回顾。
+- [架构决策与发布说明](governance/README.md)记录产品合同、ADR 和版本变化。
+- [历史归档](archive/README.md)保留早期方案、已被替代的计划和 Writer 材料。

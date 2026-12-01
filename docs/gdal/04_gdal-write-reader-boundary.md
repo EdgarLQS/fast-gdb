@@ -6,7 +6,6 @@
 
 ## 1. 架构定位
 
-/
 
 fast-gdb 只读取 FileGDB。GDAL/OpenFileGDB 或 ArcGIS 负责所有编辑。两者不是可对同一目录并发工作的共享事务系统，而是按阶段交接目标 GDB 的两个组件。
 
@@ -37,7 +36,6 @@ pread、文件句柄或本地索引缓存路径；远程读取依赖部署的 GD
 后中途切换。
 
 `FastOnly` 和 `GdalOnly` 模式分别禁止 fallback 或禁止创建 fast-gdb Reader。
-/
 
 统一接口只返回拥有型 Feature/Geometry，不向调用方暴露旧 Reader 的 mmap、`FieldRef`
 或 GDAL 借用指针。详细设计见 [ADR-009](../governance/adr/ADR-009-unified-filegdb-routing.md)。
@@ -66,15 +64,12 @@ GDAL 写入后，以上任一状态都可能过期。因此不能只重开某一
 
 | GDAL 操作 | 可能变化 |
 |---|---|
-/
 
 | `CreateFeature` | `.gdbtable`、`.gdbtablx`、空间/属性索引、extent |
 | `SetFeature` | 记录内容、记录位置、索引键、几何索引 |
 | `DeleteFeature` | 活动记录、删除槽、索引、统计信息 |
-/
 
 | `CreateField/DeleteField` | Schema、记录布局、系统表 |
-/
 
 | 创建/删除属性索引 | `.gdbindexes`、`.atx`、系统元数据 |
 | 空间索引重建 | `.spx` 和空间元数据 |
@@ -98,7 +93,6 @@ GDAL Editing
   ├─ open OpenFileGDB update Dataset
   ├─ perform all edits
   ├─ close Features and SQL result sets
-/
 
   ├─ flush/commit as required
   └─ GDALClose Dataset
@@ -112,14 +106,15 @@ Reader Reopen
   └─ resume queries
 ```
 
-只有最后重新创建的 Reader 才属于当前受支持状态。
+所有 Reader 对象和文件句柄释放后才能打开 GDAL 更新连接。GDAL 完成编辑并关闭 Dataset 后，重新创建 Reader，从系统目录、Schema 和索引重新加载。
+
+[读写边界测试](../quality/03_GDAL边界与读写测试.md#6-当前测试)提供 GDAL 编辑示例和门禁命令。
 
 ## 5. 不支持的状态
 
 ### 5.1 已有 Reader 与 GDAL Writer 重叠
 
 ```text
-/
 
 fast-gdb parser/mmap open
 + GDAL update same directory
@@ -137,7 +132,6 @@ GDALClose 只说明 GDAL 已释放其对象，不会自动使 fast-gdb 的 mmap�
 
 - 只重新扫描目录；
 - 只重载 `.gdbtablx`；
-/
 
 - 只清理 `.spx/.atx`；
 - 保留旧 `QueryEngine`；
@@ -297,7 +291,6 @@ Ready
 - `FieldRef`；
 - row buffer 视图；
 - cursor 当前行；
-/
 
 - GDAL Feature/Geometry 非拥有指针。
 
@@ -325,7 +318,6 @@ Adaptive recovery 必须：
 - `GdbCatalog` 和 system-table 解析；
 - `CatalogResolver`；
 - `GdbTableParser`；
-/
 
 - mmap、fd/HANDLE；
 - tablx offset 和进程缓存；
