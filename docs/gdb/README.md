@@ -8,6 +8,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [FileGDB 格式结构教程](tutorial/README.md) | 系统目录、磁盘记录、几何、索引和高级对象，含内嵌 C++ 样例、GDAL 建库与独立验收 |
 | [FileGDB 全面学习实验室](learning/README.md) | M01–M18 均提供标准答案、证据实验、AI 口试和间隔复习 |
 | [GDB 二进制格式图解教程](08_GDB二进制格式图解教程.md) | FileGDB 目录和二进制结构 |
 | [Reader 读取流程专题](06_Reader读取流程专题.md) | Catalog、表、索引、几何和 Cursor 生命周期 |
