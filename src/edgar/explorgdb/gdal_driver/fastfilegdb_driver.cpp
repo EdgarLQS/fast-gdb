@@ -169,7 +169,7 @@ public:
         if (definition_ != nullptr) definition_->Release();
     }
 
-#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 12, 0)
     const OGRFeatureDefn* GetLayerDefn() const override {
         return definition_;
     }
@@ -228,7 +228,7 @@ public:
     }
 
 protected:
-#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 11, 0)
     OGRErr ISetSpatialFilter(int geometry_field,
                              const OGRGeometry* geometry) override {
         const auto error =
@@ -248,12 +248,12 @@ public:
                 envelope.MaxX, envelope.MaxY};
         }
         ResetReading();
-#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 11, 0)
         return error;
 #endif
     }
 
-#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 11, 0)
     OGRErr IGetExtent(int geometry_field, OGREnvelope* extent,
                       bool force) override {
         if (!force) return OGRERR_FAILURE;
@@ -286,7 +286,7 @@ public:
     }
 
     int TestCapability(const char* capability)
-#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 12, 0)
         const
 #endif
         override {

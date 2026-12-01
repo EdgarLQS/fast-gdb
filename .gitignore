@@ -4,6 +4,12 @@
 !/test_data/gdb/acceptance_metadata.gdb/**
 !/test_data/gdb/acceptance_metadata/
 !/test_data/gdb/acceptance_metadata/**
+!/test_data/gdb/synthetic_v4_dense_gdal_reference.source-notes.md
+!/test_data/gdb/synthetic_v4_dense_gdal_reference.gdb/
+!/test_data/gdb/synthetic_v4_dense_gdal_reference.gdb/**
+!/test_data/benchmark/
+!/test_data/benchmark/wide_50_gdal.gdb/
+!/test_data/benchmark/wide_50_gdal.gdb/**
 /benchmark_results/
 /artifacts/benchmark-results/
 .DS_Store

@@ -462,7 +462,7 @@ if(BUILD_TESTING)
         target_compile_definitions(fast_gdb_unified_test_runner PRIVATE
             FAST_GDB_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         target_link_libraries(fast_gdb_unified_test_runner PRIVATE
-            GTest::gtest fast_gdb_runtime)
+            GTest::gtest fast_gdb_runtime explorgdb_reader_lib)
         if(FAST_GDB_WITH_GDAL)
             target_link_libraries(fast_gdb_unified_test_runner PRIVATE
                 ${FAST_GDB_GDAL_TARGET})
