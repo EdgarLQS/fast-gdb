@@ -1,0 +1,6 @@
+release: 654/654; no-gdal: 475/475; gdal+adaptive: 695/695; tsan: 474/474
+oracle unchanged
+new: reader/io/mapped_byte_source.{h,cpp} — owns fd+mmap+size+stamp for GdbTableParser
+GdbTableParser: open/close_file/read_at delegate to MappedByteSource; fd_/file_size_/mapped_data_/source_identity_ are synced mirrors
+removed external munmap of parser mapping in gdb_spatial_source_index.cpp (previously double-free risk)
+PENDING: spx/atx parsers still own their own fd/ifstream; migrate in the same P2b follow-up

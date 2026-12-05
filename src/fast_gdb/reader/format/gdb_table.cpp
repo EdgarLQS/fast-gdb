@@ -95,35 +95,22 @@ bool GdbTableParser::open() {
     geometry_field_index_ = -1;
     geometry_nullable_bit_index_ = -1;
 
-#ifdef _WIN32
-    fd_ = fast_gdb_open_utf8(file_path_.c_str(), O_RDONLY);
-#else
-    fd_ = ::open(file_path_.c_str(), O_RDONLY);
-#endif
-    if (fd_ < 0) {
-        std::cerr << "Failed to open: " << file_path_ << "\n";
-        return false;
+    switch (source_.open(file_path_)) {
+        case ByteSourceError::None:
+            break;
+        case ByteSourceError::OpenFailed:
+            std::cerr << "Failed to open: " << file_path_ << "\n";
+            return false;
+        case ByteSourceError::StatFailed:
+            std::cerr << "Failed to stat: " << file_path_ << "\n";
+            return false;
+        case ByteSourceError::TooLarge:
+            return false;
     }
-
-    if (!capture_file_stamp(fd_, source_identity_)) {
-        std::cerr << "Failed to stat: " << file_path_ << "\n";
-        close_file();
-        return false;
-    }
-    if (source_identity_.file_size >
-        std::numeric_limits<size_t>::max()) {
-        close_file();
-        return false;
-    }
-    file_size_ = static_cast<size_t>(source_identity_.file_size);
-
-    if (file_size_ > 0) {
-        void* ptr = mmap(nullptr, file_size_, PROT_READ, MAP_PRIVATE, fd_, 0);
-        if (ptr != MAP_FAILED) {
-            mapped_data_ = static_cast<uint8_t*>(ptr);
-            madvise(mapped_data_, file_size_, MADV_SEQUENTIAL);
-        }
-    }
+    fd_ = source_.fd();
+    file_size_ = source_.size();
+    source_identity_ = source_.stamp();
+    mapped_data_ = const_cast<uint8_t*>(source_.mapped_data());
 
     uint8_t header_buffer[48];
     const size_t header_size = std::min(file_size_, sizeof(header_buffer));
@@ -246,27 +233,25 @@ bool GdbTableParser::ensure_fields_loaded() {
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 void GdbTableParser::close_file() {
-    if (mapped_data_) {
-        munmap(mapped_data_, file_size_);
-        mapped_data_ = nullptr;
-    }
-    if (fd_ >= 0) {
-        ::close(fd_);
-        fd_ = -1;
-    }
+    source_.close();
+    mapped_data_ = nullptr;
+    fd_ = -1;
     file_size_ = 0;
     source_identity_ = {};
 }
 
 bool GdbTableParser::read_at(uint64_t offset, void* buffer, size_t size) const {
-    if (offset > file_size_ || size > file_size_ - static_cast<size_t>(offset)) return false;
-    if (mapped_data_) {
+    // The mirror may point to an in-memory buffer (synthetic-test tables);
+    // otherwise read through the owning byte source.
+    if (mapped_data_ != nullptr && source_.mapped_data() == nullptr) {
+        if (offset > file_size_ ||
+            size > file_size_ - static_cast<std::size_t>(offset)) {
+            return false;
+        }
         std::memcpy(buffer, mapped_data_ + offset, size);
         return true;
     }
-    if (fd_ < 0) return false;
-    return pread(fd_, buffer, size, static_cast<off_t>(offset)) ==
-           static_cast<ssize_t>(size);
+    return source_.read_at(offset, buffer, size);
 }
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。

@@ -8,6 +8,7 @@
 #include "binary_reader.h"
 #include "gdb_geometry.h"
 #include "gdb_tablx_cache.h"
+#include "mapped_byte_source.h"
 
 #ifdef _WIN32
 #include "windows_sliding_map.h"
@@ -338,6 +339,9 @@ private:
     std::string file_path_;
     std::vector<uint8_t> file_data_;
 
+    // 唯一 I/O 所有者；fd_/file_size_/mapped_data_/source_identity_ 是它的
+    // 镜像视图，供扫描热点代码直接使用（P2b：所有权集中，语义不变）。
+    MappedByteSource source_;
     int fd_ = -1;
     size_t file_size_ = 0;
     TablxCacheKey source_identity_;

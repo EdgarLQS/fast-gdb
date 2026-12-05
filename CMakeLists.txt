@@ -220,6 +220,7 @@ set(FAST_GDB_READER_QUERY_SOURCES
     src/fast_gdb/reader/query/query_engine_geometry.cpp
     src/fast_gdb/reader/query/query_where_internal.cpp)
 set(FAST_GDB_READER_IO_SOURCES
+    src/fast_gdb/reader/io/mapped_byte_source.cpp
     src/fast_gdb/reader/io/windows_posix_compat.cpp)
 set(FAST_GDB_READER_SOURCES
     ${FAST_GDB_STORAGE_SOURCES}

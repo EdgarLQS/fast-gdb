@@ -61,10 +61,6 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
         }
         // This adapter only uses pread and metadata. Retaining the raw parser's
         // mapping/page buffers would defeat the cache's retained-payload budget.
-        if (index->parser_->mapped_data_) {
-            munmap(const_cast<uint8_t*>(index->parser_->mapped_data_), index->parser_->mapped_size_);
-            index->parser_->mapped_data_ = nullptr;
-        }
         for (auto& cached : index->parser_->page_cache_) std::vector<uint8_t>().swap(cached.data);
         const auto& parser = *index->parser_;
         const auto& trailer = parser.trailer_;
