@@ -2,7 +2,6 @@
 // 测试职责：验证对应模块的行为、边界条件或兼容性约束。
 
 #include "gdal_curve_backend.h"
-#include "hybrid_geometry_reader.h"
 
 #include <gtest/gtest.h>
 
@@ -12,26 +11,13 @@
 
 using namespace explorgdb;
 
-/**
- * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
- * 输入与前置条件：由测试体构造；无显式方法参数。
- * 预期结果：断言全部通过；测试方法无返回值。
- */
-TEST(HybridGeometryContract, MapsFastFidWithExplicitOffset) {
-    int64_t mapped = -1;
-    EXPECT_TRUE(HybridGeometryReader::map_gdal_fid(0, 1, mapped));
-    EXPECT_EQ(mapped, 1);
-    EXPECT_TRUE(HybridGeometryReader::map_gdal_fid(42, 0, mapped));
-    EXPECT_EQ(mapped, 42);
-    EXPECT_FALSE(HybridGeometryReader::map_gdal_fid(0, -1, mapped));
-}
 
 /**
  * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
  * 输入与前置条件：由测试体构造；无显式方法参数。
  * 预期结果：断言全部通过；测试方法无返回值。
  */
-TEST(HybridGeometryContract, RejectsInvalidDatasetWithoutGuessing) {
+TEST(GdalCurveContract, RejectsInvalidDatasetWithoutGuessing) {
     GdalCurveRequest request;
     request.gdb_path = "/path/that/does/not/exist.gdb";
     request.layer_name = "missing_layer";
@@ -56,7 +42,7 @@ TEST(HybridGeometryContract, RejectsInvalidDatasetWithoutGuessing) {
  * 输入与前置条件：由测试体构造；无显式方法参数。
  * 预期结果：断言全部通过；测试方法无返回值。
  */
-TEST(HybridGeometryContract, RejectsNegativeGdalFid) {
+TEST(GdalCurveContract, RejectsNegativeGdalFid) {
     GdalCurveRequest request;
     request.gdb_path = "/path/that/does/not/exist.gdb";
     request.layer_name = "missing_layer";
@@ -74,7 +60,7 @@ TEST(HybridGeometryContract, RejectsNegativeGdalFid) {
  * 输入与前置条件：由测试体构造；无显式方法参数。
  * 预期结果：断言全部通过；测试方法无返回值。
  */
-TEST(HybridGeometryContract, ThreadCacheCanBeClearedRepeatedly) {
+TEST(GdalCurveContract, ThreadCacheCanBeClearedRepeatedly) {
     EXPECT_NO_THROW(GdalCurveBackendBridge::clear_thread_cache());
     EXPECT_NO_THROW(GdalCurveBackendBridge::clear_thread_cache());
 }

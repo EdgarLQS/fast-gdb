@@ -20,6 +20,8 @@ option(FAST_GDB_BUILD_UNIFIED
        "Build the source-neutral unified Reader facade" ON)
 option(FAST_GDB_BUILD_GDAL_DRIVER
        "Build the read-only FastFileGDB GDAL plugin" ${FAST_GDB_WITH_GDAL})
+option(FAST_GDB_SINGLE_SHARED
+       "Install only the shared runtime (single fast_gdb library) instead of also exporting internal static libraries" OFF)
 
 set(FAST_GDB_CURVE_BACKEND "BUILTIN" CACHE STRING
     "Default curve backend: REJECT, BUILTIN, or GDAL")
@@ -258,7 +260,13 @@ set_target_properties(
     PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(fast_gdb_linear INTERFACE)
-target_link_libraries(fast_gdb_linear INTERFACE fast_gdb_internal)
+if(FAST_GDB_SINGLE_SHARED AND FAST_GDB_BUILD_UNIFIED)
+    # Single shared library form: symbols live in the runtime, while reader
+    # headers remain installed so the linear surface still type-checks.
+    target_link_libraries(fast_gdb_linear INTERFACE fast_gdb_runtime)
+else()
+    target_link_libraries(fast_gdb_linear INTERFACE fast_gdb_internal)
+endif()
 
 # ===== Source-neutral unified Reader runtime =====
 if(FAST_GDB_BUILD_UNIFIED)
@@ -299,8 +307,7 @@ endif()
 # ===== Optional GDAL-backed Reader fallback =====
 if(FAST_GDB_WITH_GDAL)
     add_library(fast_gdb_curve_gdal STATIC
-        src/fast_gdb/curve_gdal/gdal_curve_backend.cpp
-        src/fast_gdb/curve_gdal/hybrid_geometry_reader.cpp)
+        src/fast_gdb/curve_gdal/gdal_curve_backend.cpp)
     target_include_directories(fast_gdb_curve_gdal PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal
         ${FAST_GDB_READER_INCLUDE_DIRS})
@@ -310,7 +317,16 @@ if(FAST_GDB_WITH_GDAL)
     fast_gdb_enable_warnings(fast_gdb_curve_gdal)
 
     add_library(fast_gdb_hybrid INTERFACE)
-    target_link_libraries(fast_gdb_hybrid INTERFACE fast_gdb_curve_gdal)
+    if(FAST_GDB_SINGLE_SHARED AND FAST_GDB_BUILD_UNIFIED)
+        target_link_libraries(fast_gdb_hybrid INTERFACE fast_gdb_runtime)
+        # Fold the curve backend into the runtime.
+        target_sources(fast_gdb_runtime PRIVATE
+            src/fast_gdb/curve_gdal/gdal_curve_backend.cpp)
+        target_include_directories(fast_gdb_runtime PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal)
+    else()
+        target_link_libraries(fast_gdb_hybrid INTERFACE fast_gdb_curve_gdal)
+    endif()
 endif()
 
 # ===== Optional coordinated Adaptive Reader =====
@@ -542,7 +558,7 @@ if(BUILD_TESTING)
     if(FAST_GDB_WITH_GDAL)
         add_executable(fast_gdb_hybrid_test_runner
             tests/test_runner.cpp
-            tests/edgar/explorgdb/curve_gdal/test_hybrid_geometry_reader.cpp
+            tests/edgar/explorgdb/curve_gdal/test_gdal_curve_backend.cpp
             ${FAST_GDB_REAL_DATA_TEST_SOURCES})
         target_include_directories(fast_gdb_hybrid_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
@@ -608,7 +624,7 @@ if(BUILD_TESTING)
         if(FAST_GDB_WITH_GDAL)
             list(APPEND FULL_TEST_SOURCES
                  ${FAST_GDB_GDAL_PARITY_TEST_SOURCES}
-                 tests/edgar/explorgdb/curve_gdal/test_hybrid_geometry_reader.cpp
+                 tests/edgar/explorgdb/curve_gdal/test_gdal_curve_backend.cpp
                  ${FAST_GDB_REAL_DATA_TEST_SOURCES})
         endif()
 
