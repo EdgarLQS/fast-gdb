@@ -6,7 +6,7 @@ on:
       - '.github/workflows/spatial-where-performance.yml'
       - 'CMakeLists.txt'
       - 'cmake/**'
-      - 'src/edgar/explorgdb/reader/**'
+      - 'src/fast_gdb/reader/**'
       - 'tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp'
       - 'tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_*.cpp'
       - 'tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp'

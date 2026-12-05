@@ -114,6 +114,7 @@ Hybrid（独立公共面，产品路径不可达）
 |---|---|---|---|
 | P0 | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/baseline/` | 基线 oracle + 门禁脚本 |
 | P1 | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/phase-p1/` | `unified.h` 拆为 `types.h`/`open_options.h`/`unified.h`；`unified.cpp` 拆为 helpers/mapping/gdal/dataset/facade 五个 TU；删除公共 `FastLayerExtensions`/`fast_extensions`/公共 `FeatureCursor` 构造；`MultiPatch` 值化；`unified_internal.h` 不安装。654/475/695 全通过，oracle 不变。残余：`unified_mapping.cpp`（1259 行）与 `unified_gdal.cpp`（1056 行）仍超 800 行目标，将在 P2b/P3 按元数据类别与 GDAL 读/写拆细。 |
+| P1.5 | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/phase-p1-5/` | `git mv src/edgar/explorgdb → src/fast_gdb`；内部目标改名为 `fast_gdb_internal`/`fast_gdb_common`/`fast_gdb_geometry`（不再作为消费者直接依赖）；安装路径 `include/fast_gdb/*`、导出名 `fast_gdb::linear/hybrid/adaptive/unified` 不变；CI/tools 路径同步。654/475/695 全通过，四个 consumer 变体 OK。**范围调整**：安装面收窄到仅 `api/`+`common/`（移除 reader/curve_gdal/adaptive 头）推迟到 P4，与 `linear` consumer 退役同步，避免 P1.5 同时改变目录与消费者契约。 |
 
 ### 3.2 度量
 

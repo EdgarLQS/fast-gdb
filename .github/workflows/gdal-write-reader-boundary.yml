@@ -3,8 +3,8 @@ name: reader-only-surface-and-gdal-boundary
 on:
   pull_request:
     paths:
-      - 'src/edgar/explorgdb/reader/**'
-      - 'src/edgar/explorgdb/curve_gdal/**'
+      - 'src/fast_gdb/reader/**'
+      - 'src/fast_gdb/curve_gdal/**'
       - 'tests/edgar/explorgdb/integration/gdal_parity/**'
       - 'tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/**'
       - 'tests/package_consumer/**'
@@ -14,8 +14,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/edgar/explorgdb/reader/**'
-      - 'src/edgar/explorgdb/curve_gdal/**'
+      - 'src/fast_gdb/reader/**'
+      - 'src/fast_gdb/curve_gdal/**'
       - 'tests/edgar/explorgdb/integration/gdal_parity/**'
       - 'tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/**'
       - 'tests/package_consumer/**'

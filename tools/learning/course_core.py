@@ -36,7 +36,7 @@ class CourseError(RuntimeError):
 DELIVERED_STATES = {"pilot", "current"}
 ALLOWED_LAB_ROOTS = (
     "docs/gdb/learning",
-    "src/edgar/explorgdb",
+    "src/fast_gdb",
     "tests/edgar/explorgdb",
     "tests/createdata",
     "test_data/gdb/acceptance_metadata",

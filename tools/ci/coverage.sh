@@ -44,10 +44,10 @@ lcov --capture \
     --ignore-errors mismatch,unused,inconsistent,unsupported,format \
     --quiet
 
-# 过滤：只保留 src/edgar/explorgdb/ 下的源文件，排除测试和系统文件
+# 过滤：只保留 src/fast_gdb/ 下的源文件，排除测试和系统文件
 echo ">>> 过滤覆盖率数据..."
 lcov --extract coverage_full.info \
-    '*/src/edgar/explorgdb/*' \
+    '*/src/fast_gdb/*' \
     --output-file coverage.info \
     --ignore-errors unused,inconsistent,unsupported \
     --quiet
