@@ -16,10 +16,10 @@ fast_gdb/reader/gdb_geometry.h
 fast_gdb/reader/gdb_indexes.h
 fast_gdb/reader/gdb_spatial_index.h
 fast_gdb/reader/gdb_table.h
-fast_gdb/reader/gdb_tablx.h
 fast_gdb/reader/gdb_tablx_cache.h
-fast_gdb/reader/geometry/geometry_model.h
+fast_gdb/reader/gdb_tablx.h
 fast_gdb/reader/geometry_model.h
+fast_gdb/reader/geometry/geometry_model.h
 fast_gdb/reader/metadata_reader.h
 fast_gdb/reader/polygon_topology.h
 fast_gdb/reader/query_engine.h
@@ -31,5 +31,7 @@ fast_gdb/reader/windows_posix_compat.h
 fast_gdb/reader/windows_sliding_map.h
 fast_gdb/reader/wkb_writer.h
 fast_gdb/reader/wkt_writer.h
+fast_gdb/unified/open_options.h
 fast_gdb/unified/routing.h
+fast_gdb/unified/types.h
 fast_gdb/unified/unified.h

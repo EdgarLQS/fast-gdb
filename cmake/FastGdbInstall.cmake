@@ -79,7 +79,8 @@ endif()
 if(TARGET fast_gdb_runtime)
     install(DIRECTORY src/edgar/explorgdb/unified/
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/unified
-        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp"
+        PATTERN "unified_internal.h" EXCLUDE)
 endif()
 
 install(TARGETS ${FAST_GDB_INSTALL_TARGETS}

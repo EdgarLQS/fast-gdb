@@ -108,6 +108,13 @@ Hybrid（独立公共面，产品路径不可达）
 
 三种变体的 oracle sha256 完全相同，说明 CLI oracle 与 GDAL 配置无关，可作为每阶段门禁。门禁脚本：`tools/ci/refactor_gate.sh <build-dir>`；采集与对比：`tools/ci/collect_refactor_baseline.py`、`tools/ci/compare_oracle.py`。
 
+### 3.1.2 阶段执行记录
+
+| 阶段 | 状态 | 证据 | 备注 |
+|---|---|---|---|
+| P0 | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/baseline/` | 基线 oracle + 门禁脚本 |
+| P1 | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/phase-p1/` | `unified.h` 拆为 `types.h`/`open_options.h`/`unified.h`；`unified.cpp` 拆为 helpers/mapping/gdal/dataset/facade 五个 TU；删除公共 `FastLayerExtensions`/`fast_extensions`/公共 `FeatureCursor` 构造；`MultiPatch` 值化；`unified_internal.h` 不安装。654/475/695 全通过，oracle 不变。残余：`unified_mapping.cpp`（1259 行）与 `unified_gdal.cpp`（1056 行）仍超 800 行目标，将在 P2b/P3 按元数据类别与 GDAL 读/写拆细。 |
+
 ### 3.2 度量
 
 | 度量 | 目标 |

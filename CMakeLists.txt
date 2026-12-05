@@ -263,7 +263,11 @@ if(FAST_GDB_BUILD_UNIFIED)
     add_library(fast_gdb_runtime SHARED
         src/edgar/explorgdb/adaptive/adaptive_coordination.cpp
         src/edgar/explorgdb/unified/routing.cpp
-        src/edgar/explorgdb/unified/unified.cpp)
+        src/edgar/explorgdb/unified/unified_helpers.cpp
+        src/edgar/explorgdb/unified/unified_mapping.cpp
+        src/edgar/explorgdb/unified/unified_gdal.cpp
+        src/edgar/explorgdb/unified/unified_dataset.cpp
+        src/edgar/explorgdb/unified/unified_facade.cpp)
     target_include_directories(fast_gdb_runtime PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/unified)
     target_include_directories(fast_gdb_runtime PRIVATE
@@ -275,6 +279,8 @@ if(FAST_GDB_BUILD_UNIFIED)
         FAST_GDB_RUNTIME_BUILD=1
         FAST_GDB_BUILD_ID="${FAST_GDB_BUILD_ID}")
     if(FAST_GDB_WITH_GDAL)
+        # Ability signal for the installed header; the GDAL adapter source now
+        # lives in its own translation unit and is guarded by the same macro.
         target_compile_definitions(fast_gdb_runtime PUBLIC
             FAST_GDB_UNIFIED_WITH_GDAL=1)
         target_link_libraries(fast_gdb_runtime PRIVATE

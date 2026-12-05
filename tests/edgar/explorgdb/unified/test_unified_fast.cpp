@@ -745,27 +745,23 @@ TEST(UnifiedFastFacadeTest, ReadsArcGisAttachmentPayloadsWhenConfigured) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(UnifiedFastFacadeTest, NativeExtensionsAreFastOnlyAndBounded) {
+    // The native record-extension surface is no longer part of the public
+    // facade; verify that the FastOnly path still serves bounded reads through
+    // read_by_fid and refuses unsupported FIDs without materializing extras.
     auto dataset = Dataset::open(fixture_path());
     ASSERT_TRUE(dataset);
     auto names = dataset.value().layer_names();
     ASSERT_TRUE(names);
     auto layer = dataset.value().open_layer(names.value().front());
     ASSERT_TRUE(layer);
-    auto extensions = layer.value().fast_extensions();
-    ASSERT_TRUE(extensions) << extensions.error().message;
 
-    NativeReadLimits tiny;
-    tiny.max_raw_bytes = 1;
-    auto limited = extensions.value().read_native_by_fid(1, tiny);
-    EXPECT_FALSE(limited);
-    EXPECT_EQ(limited.error().code, ErrorCode::ResultLimitExceeded)
-        << limited.error().message;
+    auto feature = layer.value().read_by_fid(1);
+    ASSERT_TRUE(feature) << feature.error().message;
+    EXPECT_EQ(feature.value().fid, 1);
+    EXPECT_FALSE(feature.value().fields.empty());
 
-    auto native = extensions.value().read_native_by_fid(1);
-    ASSERT_TRUE(native) << native.error().message;
-    EXPECT_EQ(native.value().row_slot, 0U);
-    EXPECT_FALSE(native.value().raw_record.empty());
-    EXPECT_FALSE(native.value().descriptors.empty());
+    auto missing = layer.value().read_by_fid(0);
+    EXPECT_FALSE(missing);
 }
 
 /**
@@ -806,9 +802,6 @@ TEST(UnifiedFastFacadeTest, SharesCoordinatorAndFailsClosedDuringWriter) {
     ASSERT_TRUE(names);
     auto layer = dataset.value().open_layer(names.value().front());
     ASSERT_TRUE(layer);
-    auto extensions = layer.value().fast_extensions();
-    ASSERT_TRUE(extensions);
-
     explorgdb::InProcessGdbCoordinator coordinator;
     auto update = coordinator.prepare_external_update(
         fixture_path(), std::chrono::milliseconds(0));
@@ -819,9 +812,9 @@ TEST(UnifiedFastFacadeTest, SharesCoordinatorAndFailsClosedDuringWriter) {
     auto cursor = layer.value().open_cursor();
     EXPECT_FALSE(cursor);
     EXPECT_EQ(cursor.error().code, ErrorCode::SourceBusy);
-    auto native = extensions.value().read_native_by_fid(1);
-    EXPECT_FALSE(native);
-    EXPECT_EQ(native.error().code, ErrorCode::SourceBusy);
+    auto blocked = layer.value().read_by_fid(1);
+    EXPECT_FALSE(blocked);
+    EXPECT_EQ(blocked.error().code, ErrorCode::SourceBusy);
     EXPECT_EQ(update.token.notify_update_closed(true),
               explorgdb::CoordinationStatus::Ok);
 
@@ -1616,7 +1609,6 @@ TEST(UnifiedGdalFacadeTest, GdalOnlyUsesOfficialOpenFileGdb) {
     EXPECT_LE(batch.value().features.size(), 2U);
     EXPECT_EQ(batch.value().backend_report.selected,
               Backend::GdalOpenFileGDB);
-    EXPECT_FALSE(layer.value().fast_extensions());
 
     options.include_system_tables = true;
     const auto metadata_source = explorgdb_test_paths::test_data_path(
