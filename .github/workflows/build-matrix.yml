@@ -1,0 +1,97 @@
+# Cross-platform build gate.
+#
+# Runs on every commit to every branch and every pull request. Builds the
+# default unified Reader configuration (GDAL on, unified facade, tools and the
+# full test suite on) on x64 Linux, arm64 macOS and x64 Windows, then runs the
+# test suite. This is the minimum bar for merging any version: the project must
+# configure, compile and pass tests on all three platforms.
+
+name: build-matrix
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-matrix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build-${{ matrix.arch }}-${{ matrix.os_label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            os_label: linux
+            arch: x64
+          - os: macos-latest
+            os_label: macos
+            arch: arm64
+          - os: windows-latest
+            os_label: windows
+            arch: x64
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Report toolchain and architecture
+        run: |
+          uname -a
+          cmake --version | head -1
+          echo "runner arch: ${RUNNER_ARCH:-unknown}"
+
+      # GDAL + CMake + Ninja via conda on all platforms keeps the C++ ABI
+      # consistent, matching the release workflow.
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          auto-update-conda: true
+          activate-environment: fast-gdb-build
+          channels: conda-forge
+          channel-priority: strict
+          python-version: "3.12"
+
+      - name: Install GDAL and build tools
+        run: conda install -y "gdal=3.13.*" cmake ninja
+
+      - name: Configure
+        run: |
+          generator_args=(-G Ninja -DCMAKE_BUILD_TYPE=Release)
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            # Match Conda GDAL's C++ ABI on Windows (x64).
+            generator_args=(-A x64)
+          fi
+          cmake -S . -B build "${generator_args[@]}" \
+            -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
+            -DFAST_GDB_WITH_GDAL=ON \
+            -DFAST_GDB_BUILD_UNIFIED=ON \
+            -DFAST_GDB_BUILD_GDAL_DRIVER=ON \
+            -DFAST_GDB_BUILD_ADAPTIVE_READER=ON \
+            -DFAST_GDB_BUILD_FULL_TESTS=ON \
+            -DFAST_GDB_BUILD_TOOLS=ON \
+            -DBUILD_TESTING=ON
+
+      - name: Build (all targets)
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: |
+          ctest_args=(--test-dir build -C Release --output-on-failure)
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            export PATH="$CONDA_PREFIX;$CONDA_PREFIX/Library/bin;$PATH"
+          elif [[ "$RUNNER_OS" == "macOS" ]]; then
+            export PATH="$CONDA_PREFIX/bin:$PATH"
+          fi
+          ctest "${ctest_args[@]}"
