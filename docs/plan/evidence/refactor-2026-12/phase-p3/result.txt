@@ -1,0 +1,5 @@
+release: 654/654; no-gdal: 475/475; gdal+adaptive: 695/695; tsan: 474/474
+consumer: linear unified hybrid adaptive OK
+new: unified/unified_backend.cpp — single cursor backend dispatch (open_cursor_for_state)
+Layer::open_cursor simplified to guard + dispatch + post-read recheck
+coordination: unified acquire_fast_reader_lease and AdaptiveReadSession share the process-wide InProcessGdbCoordinator registry (verified)

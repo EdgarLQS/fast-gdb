@@ -232,6 +232,9 @@ FieldType public_field_type(explorgdb::FieldType type);
 std::uint64_t feature_payload_bytes(const Feature& feature);
 bool fast_query_has_known_capability_gap(const Query& query);
 std::uint64_t feature_bytes(const Feature& feature);
+Result<FeatureCursor> open_cursor_for_state(
+    const std::shared_ptr<detail::LayerState>& state, const Query& query,
+    detail::CursorRegistration registration);
 Result<FeatureCursor> open_fast_cursor(
     const std::shared_ptr<detail::LayerState>& state, const Query& query,
     detail::CursorRegistration registration);

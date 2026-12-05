@@ -123,74 +123,13 @@ Result<FeatureCursor> Layer::open_cursor(const Query& query) const {
     if (const auto error = validate_public_query(query, *state->schema)) {
         return error;
     }
-    auto verify_cursor = [this, &state](Result<FeatureCursor> cursor_result)
-            -> Result<FeatureCursor> {
-        if (!cursor_result) return cursor_result.error();
-        if (!source_is_current(state->dataset)) return changed_layer_error(state_);
-        return std::move(cursor_result).value();
-    };
     auto registration_result = register_cursor(state->dataset);
     if (!registration_result) return registration_result.error();
-    auto registration = std::move(registration_result).value();
-    if (state->report.selected == Backend::FastGdb) {
-#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
-        if (fast_query_has_known_capability_gap(query)) {
-            if (state->dataset->options.backend ==
-                BackendPreference::FastOnly) {
-                return make_error(ErrorCode::Unsupported,
-                                  "query exceeds fast backend capabilities");
-            }
-            auto fallback = make_gdal_fallback_state(
-                state_, FailureKind::UnsupportedQuery);
-            if (!fallback) return fallback.error();
-            return verify_cursor(open_gdal_cursor(
-                fallback.value(), query, std::move(registration)));
-        }
-#else
-        if (fast_query_has_known_capability_gap(query)) {
-            return make_error(ErrorCode::BackendUnavailable,
-                              "query fallback requires OpenFileGDB");
-        }
-#endif
-        auto result = open_fast_cursor(
-            state_, query, std::move(registration));
-#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
-        if (!result && result.error().code == ErrorCode::SourceBusy &&
-            state->dataset->options.backend == BackendPreference::Auto &&
-            state->dataset->options.concurrent_read ==
-                ConcurrentReadPolicy::GdalUnverified) {
-            auto fallback = make_gdal_fallback_state(
-                state_, FailureKind::CapabilityGap, true);
-            if (!fallback) return fallback.error();
-            fallback.value()->dataset->consistency.consistency =
-                Consistency::UnverifiedConcurrentRead;
-            auto fallback_registration = register_cursor(state->dataset);
-            if (!fallback_registration) return fallback_registration.error();
-            return verify_cursor(open_gdal_cursor(
-                fallback.value(), query,
-                std::move(fallback_registration).value()));
-        }
-        if (!result && result.error().code == ErrorCode::Unsupported &&
-            state->dataset->options.backend == BackendPreference::Auto) {
-            auto fallback = make_gdal_fallback_state(
-                state_, FailureKind::UnsupportedQuery);
-            if (!fallback) return fallback.error();
-            auto fallback_registration = register_cursor(state->dataset);
-            if (!fallback_registration) return fallback_registration.error();
-            return verify_cursor(open_gdal_cursor(
-                fallback.value(), query,
-                std::move(fallback_registration).value()));
-        }
-#endif
-        return verify_cursor(std::move(result));
-    }
-#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
-    return verify_cursor(
-        open_gdal_cursor(state_, query, std::move(registration)));
-#else
-    return make_error(ErrorCode::BackendUnavailable,
-                      "GDAL adapter is unavailable");
-#endif
+    auto result = open_cursor_for_state(
+        state_, query, std::move(registration_result).value());
+    if (!result) return result.error();
+    if (!source_is_current(state->dataset)) return changed_layer_error(state_);
+    return std::move(result).value();
 }
 
 Result<Feature> Layer::read_by_fid(Fid fid) const {

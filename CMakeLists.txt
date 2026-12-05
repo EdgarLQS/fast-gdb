@@ -269,6 +269,7 @@ if(FAST_GDB_BUILD_UNIFIED)
         src/fast_gdb/unified/unified_helpers.cpp
         src/fast_gdb/unified/unified_mapping.cpp
         src/fast_gdb/unified/unified_gdal.cpp
+        src/fast_gdb/unified/unified_backend.cpp
         src/fast_gdb/unified/unified_dataset.cpp
         src/fast_gdb/unified/unified_facade.cpp)
     target_include_directories(fast_gdb_runtime PUBLIC

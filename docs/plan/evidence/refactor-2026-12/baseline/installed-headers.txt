@@ -1,3 +1,5 @@
+fast_gdb/adaptive/adaptive_backends.h
+fast_gdb/adaptive/adaptive_reader.h
 fast_gdb/common/binary_reader.h
 fast_gdb/common/explorgdb_types.h
 fast_gdb/common/ole_date.h
@@ -10,6 +12,7 @@ fast_gdb/reader/capability_report.h
 fast_gdb/reader/catalog_resolver.h
 fast_gdb/reader/curve_geometry.h
 fast_gdb/reader/field_layout.h
+fast_gdb/reader/file_stamp.h
 fast_gdb/reader/gdb_attribute_index.h
 fast_gdb/reader/gdb_catalog.h
 fast_gdb/reader/gdb_geometry.h
@@ -20,6 +23,7 @@ fast_gdb/reader/gdb_tablx_cache.h
 fast_gdb/reader/gdb_tablx.h
 fast_gdb/reader/geometry_model.h
 fast_gdb/reader/geometry/geometry_model.h
+fast_gdb/reader/mapped_byte_source.h
 fast_gdb/reader/metadata_reader.h
 fast_gdb/reader/polygon_topology.h
 fast_gdb/reader/query_engine.h

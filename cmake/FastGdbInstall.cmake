@@ -103,6 +103,8 @@ install(FILES
     src/fast_gdb/reader/format/gdb_table.h
     src/fast_gdb/reader/format/gdb_tablx.h
     src/fast_gdb/reader/format/gdb_tablx_cache.h
+    src/fast_gdb/reader/format/file_stamp.h
+    src/fast_gdb/reader/io/mapped_byte_source.h
     src/fast_gdb/reader/format/metadata_reader.h
     src/fast_gdb/reader/geometry/curve_geometry.h
     src/fast_gdb/reader/geometry/gdb_geometry.h
