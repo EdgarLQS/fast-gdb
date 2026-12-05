@@ -23,5 +23,6 @@
 ## 开发与维护
 
 - [计划与路线](plan/README.md)包含 S0–S5 总计划、当前待办、外部依赖和已完成阶段的回顾。
+- [Reader 架构重构设计（2026-12）](superpowers/specs/2026-12-05-fast-gdb-refactor-design.md)：单一 Facade 公共入口、内部后端接口、单 SHARED 发布形态与 P0–P4 增量迁移门禁。
 - [架构决策与发布说明](governance/README.md)记录产品合同、ADR 和版本变化。
 - [历史归档](archive/README.md)保留早期方案、已被替代的计划和 Writer 材料。
