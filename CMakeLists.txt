@@ -202,7 +202,8 @@ set(FAST_GDB_READER_FORMAT_SOURCES
     src/fast_gdb/reader/format/gdb_table_records.cpp
     src/fast_gdb/reader/format/gdb_tablx.cpp
     src/fast_gdb/reader/format/gdb_tablx_cache.cpp
-    src/fast_gdb/reader/format/metadata_reader.cpp)
+    src/fast_gdb/reader/format/metadata_reader.cpp
+    src/fast_gdb/reader/format/file_stamp.cpp)
 set(FAST_GDB_READER_INDEX_SOURCES
     src/fast_gdb/reader/index/gdb_attribute_index.cpp
     src/fast_gdb/reader/index/gdb_attribute_index_query.cpp
@@ -221,6 +222,7 @@ set(FAST_GDB_READER_QUERY_SOURCES
 set(FAST_GDB_READER_IO_SOURCES
     src/fast_gdb/reader/io/windows_posix_compat.cpp)
 set(FAST_GDB_READER_SOURCES
+    ${FAST_GDB_STORAGE_SOURCES}
     ${FAST_GDB_READER_API_SOURCES}
     ${FAST_GDB_READER_FORMAT_SOURCES}
     ${FAST_GDB_READER_INDEX_SOURCES}

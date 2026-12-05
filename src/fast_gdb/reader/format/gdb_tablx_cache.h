@@ -16,6 +16,8 @@
 #ifndef EXPLORGDB_GDB_TABLX_CACHE_H
 #define EXPLORGDB_GDB_TABLX_CACHE_H
 
+#include "file_stamp.h"
+
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -27,23 +29,8 @@
 
 namespace explorgdb {
 
-// 缓存键：文件系统身份 + 元数据，文件变更自动失效
-struct TablxCacheKey {
-    uint64_t device = 0;    // st_dev
-    uint64_t inode = 0;     // st_ino
-    uint64_t file_size = 0; // st_size
-    int64_t mtime = 0;      // st_mtime.tv_sec
-    int64_t mtime_nsec = 0; // st_mtime.tv_nsec
-    int64_t ctime = 0;      // st_ctime.tv_sec / Windows ChangeTime
-    int64_t ctime_nsec = 0; // st_ctime.tv_nsec
-
-    bool operator==(const TablxCacheKey& other) const {
-        return device == other.device && inode == other.inode &&
-               file_size == other.file_size && mtime == other.mtime &&
-               mtime_nsec == other.mtime_nsec && ctime == other.ctime &&
-               ctime_nsec == other.ctime_nsec;
-    }
-};
+// 文件身份键：以 storage/FileStamp 为唯一表示（P2a 指纹统一）。
+using TablxCacheKey = FileStamp;
 
 // 缓存键哈希器
 struct TablxCacheKeyHash {

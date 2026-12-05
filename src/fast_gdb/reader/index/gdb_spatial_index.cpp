@@ -12,6 +12,8 @@
 //   - 叶子层：FindMinMaxIdx 完整 64-bit 比较
 
 #include "gdb_spatial_index.h"
+
+#include "file_stamp.h"
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -126,15 +128,17 @@ bool GdbSpatialIndexParser::parse() {
 #endif
     if (fd_ < 0) return false;
 
-    struct stat st;
-    if (fstat(fd_, &st) < 0) { close(fd_); fd_ = -1; return false; }
-    if (st.st_size < 0 || static_cast<uintmax_t>(st.st_size) >
+    FileStamp stamp;
+    if (!capture_file_stamp(fd_, stamp)) {
+        close(fd_); fd_ = -1; return false;
+    }
+    if (stamp.file_size >
             static_cast<uintmax_t>(std::numeric_limits<size_t>::max())) {
         close(fd_);
         fd_ = -1;
         return false;
     }
-    mapped_size_ = static_cast<size_t>(st.st_size);
+    mapped_size_ = static_cast<size_t>(stamp.file_size);
     if (mapped_size_ < sizeof(uint32_t)) {
         close(fd_);
         fd_ = -1;

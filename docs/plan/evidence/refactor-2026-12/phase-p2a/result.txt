@@ -1,0 +1,4 @@
+release: 654/654; no-gdal: 475/475; gdal+adaptive: 695/695; tsan: 474/474
+oracle unchanged
+single FileStamp (reader/format/file_stamp.{h,cpp}); TablxCacheKey = FileStamp alias
+raw fstat sites converted: gdb_table.cpp, gdb_spatial_index.cpp

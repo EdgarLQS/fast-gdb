@@ -105,23 +105,17 @@ bool GdbTableParser::open() {
         return false;
     }
 
-    struct stat st;
-    if (fstat(fd_, &st) < 0) {
+    if (!capture_file_stamp(fd_, source_identity_)) {
         std::cerr << "Failed to stat: " << file_path_ << "\n";
         close_file();
         return false;
     }
-    if (st.st_size < 0 ||
-        static_cast<uintmax_t>(st.st_size) >
-            std::numeric_limits<size_t>::max()) {
+    if (source_identity_.file_size >
+        std::numeric_limits<size_t>::max()) {
         close_file();
         return false;
     }
-    if (!TablxCache::make_key_from_fd(fd_, source_identity_)) {
-        close_file();
-        return false;
-    }
-    file_size_ = static_cast<size_t>(st.st_size);
+    file_size_ = static_cast<size_t>(source_identity_.file_size);
 
     if (file_size_ > 0) {
         void* ptr = mmap(nullptr, file_size_, PROT_READ, MAP_PRIVATE, fd_, 0);

@@ -60,61 +60,11 @@ bool TablxCache::is_bypassed() {
 
 bool TablxCache::make_key_from_fd(int file_descriptor,
                                  TablxCacheKey& key) {
-    struct stat st;
-    if (fstat(file_descriptor, &st) != 0) return false;
-#ifdef _WIN32
-    const intptr_t raw_handle = _get_osfhandle(file_descriptor);
-    if (raw_handle == -1) return false;
-    const HANDLE handle = reinterpret_cast<HANDLE>(raw_handle);
-    BY_HANDLE_FILE_INFORMATION info{};
-    FILE_BASIC_INFO basic_info{};
-    if (!GetFileInformationByHandle(handle, &info) ||
-        !GetFileInformationByHandleEx(
-            handle, FileBasicInfo, &basic_info, sizeof(basic_info))) {
-        return false;
-    }
-    key.device = info.dwVolumeSerialNumber;
-    key.inode = (static_cast<uint64_t>(info.nFileIndexHigh) << 32U) |
-                info.nFileIndexLow;
-    key.file_size = static_cast<uint64_t>(st.st_size);
-    key.mtime = static_cast<int64_t>(
-        (static_cast<uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32U) |
-        info.ftLastWriteTime.dwLowDateTime);
-    key.mtime_nsec = 0;
-    key.ctime = basic_info.ChangeTime.QuadPart;
-    key.ctime_nsec = 0;
-#else
-    key.device = static_cast<uint64_t>(st.st_dev);
-    key.inode = static_cast<uint64_t>(st.st_ino);
-    key.file_size = static_cast<uint64_t>(st.st_size);
-    key.mtime = static_cast<int64_t>(st.st_mtime);
-    key.ctime = static_cast<int64_t>(st.st_ctime);
-#if defined(__APPLE__)
-    key.mtime_nsec = static_cast<int64_t>(st.st_mtimespec.tv_nsec);
-    key.ctime_nsec = static_cast<int64_t>(st.st_ctimespec.tv_nsec);
-#else
-    key.mtime_nsec = static_cast<int64_t>(st.st_mtim.tv_nsec);
-    key.ctime_nsec = static_cast<int64_t>(st.st_ctim.tv_nsec);
-#endif
-#endif
-    return true;
+    return capture_file_stamp(file_descriptor, key);
 }
 
-// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool TablxCache::make_key(const std::string& file_path, TablxCacheKey& key) {
-#ifdef _WIN32
-    const int fd = fast_gdb_open_utf8(file_path.c_str(), O_RDONLY);
-#else
-    const int fd = ::open(file_path.c_str(), O_RDONLY);
-#endif
-    if (fd < 0) return false;
-    const bool success = make_key_from_fd(fd, key);
-#ifdef _WIN32
-    _close(fd);
-#else
-    ::close(fd);
-#endif
-    return success;
+    return capture_file_stamp_path(file_path, key);
 }
 
 // ============================================================================
