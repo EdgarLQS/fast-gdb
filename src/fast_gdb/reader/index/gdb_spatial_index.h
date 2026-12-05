@@ -18,6 +18,7 @@
 #define EXPLORGDB_GDB_SPATIAL_INDEX_H
 
 #include "explorgdb_types.h"
+#include "mapped_byte_source.h"
 #include <cstdint>
 #include <shared_mutex>
 #include <string>
@@ -108,6 +109,8 @@ private:
                             std::vector<RowSlot>& out_fids) const;
 
     std::string file_path_;
+    // 唯一 I/O 所有者；fd_/mapped_size_/mapped_data_ 为同步镜像（P2b）。
+    MappedByteSource source_;
     int fd_ = -1;                    // 文件句柄（保持打开）
     size_t mapped_size_ = 0;         // 文件大小
     const uint8_t* mapped_data_ = nullptr;  // 全文件只读映射；失败时回退 pread

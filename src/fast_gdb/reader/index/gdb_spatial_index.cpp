@@ -99,21 +99,13 @@ bool GdbSpatialIndexParser::supports_layer_extent(
 }
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
-GdbSpatialIndexParser::~GdbSpatialIndexParser() {
-    if (mapped_data_) munmap(const_cast<uint8_t*>(mapped_data_), mapped_size_);
-    if (fd_ >= 0) close(fd_);
-}
+GdbSpatialIndexParser::~GdbSpatialIndexParser() { source_.close(); }
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 bool GdbSpatialIndexParser::parse() {
-    if (mapped_data_) {
-        munmap(const_cast<uint8_t*>(mapped_data_), mapped_size_);
-        mapped_data_ = nullptr;
-    }
-    if (fd_ >= 0) {
-        close(fd_);
-        fd_ = -1;
-    }
+    source_.close();
+    fd_ = -1;
+    mapped_data_ = nullptr;
     mapped_size_ = 0U;
     page_count_ = 0U;
     trailer_ = BPlusTreeTrailer{};
@@ -121,50 +113,35 @@ bool GdbSpatialIndexParser::parse() {
     values_offset_ = 0U;
     clear_cache();
 
-#ifdef _WIN32
-    fd_ = fast_gdb_open_utf8(file_path_.c_str(), O_RDONLY);
-#else
-    fd_ = ::open(file_path_.c_str(), O_RDONLY);
-#endif
-    if (fd_ < 0) return false;
-
-    FileStamp stamp;
-    if (!capture_file_stamp(fd_, stamp)) {
-        close(fd_); fd_ = -1; return false;
+    switch (source_.open(file_path_)) {
+        case ByteSourceError::None: break;
+        case ByteSourceError::OpenFailed:
+        case ByteSourceError::StatFailed:
+        case ByteSourceError::TooLarge:
+            return false;
     }
-    if (stamp.file_size >
-            static_cast<uintmax_t>(std::numeric_limits<size_t>::max())) {
-        close(fd_);
-        fd_ = -1;
-        return false;
-    }
-    mapped_size_ = static_cast<size_t>(stamp.file_size);
+    fd_ = source_.fd();
+    mapped_size_ = source_.size();
+    mapped_data_ = source_.mapped_data();
     if (mapped_size_ < sizeof(uint32_t)) {
-        close(fd_);
-        fd_ = -1;
+        source_.close(); fd_ = -1; mapped_data_ = nullptr; mapped_size_ = 0U;
         return false;
     }
 
-    if (!parse_trailer()) { close(fd_); fd_ = -1; return false; }
+    if (!parse_trailer()) { source_.close(); fd_ = -1; return false; }
 
     const size_t trailer_size = trailer_.version == 1U
         ? kTrailerSize : kV2TrailerSize;
     if (mapped_size_ < trailer_size) {
-        close(fd_);
-        fd_ = -1;
-        return false;
+        source_.close(); fd_ = -1; return false;
     }
     const size_t page_bytes = mapped_size_ - trailer_size;
     if (page_bytes % trailer_.page_size != 0U) {
-        close(fd_);
-        fd_ = -1;
-        return false;
+        source_.close(); fd_ = -1; return false;
     }
     page_count_ = page_bytes / trailer_.page_size;
     if (page_count_ == 0U || trailer_.tree_depth > page_count_) {
-        close(fd_);
-        fd_ = -1;
-        return false;
+        source_.close(); fd_ = -1; return false;
     }
     max_per_page_ = calc_max_per_page(
         trailer_.value_size, trailer_.page_size, trailer_.object_id_size,
@@ -173,18 +150,11 @@ bool GdbSpatialIndexParser::parse() {
         max_per_page_ * trailer_.object_id_size;
     if (max_per_page_ == 0U || values_offset_ > trailer_.page_size ||
         trailer_.value_size > trailer_.page_size - values_offset_) {
-        close(fd_);
-        fd_ = -1;
-        return false;
+        source_.close(); fd_ = -1; return false;
     }
     for (PageCache& page : page_cache_) {
         page.data.resize(trailer_.page_size);
     }
-    void* mapping = mmap(nullptr, mapped_size_, PROT_READ, MAP_PRIVATE, fd_, 0);
-    if (mapping != MAP_FAILED) {
-        mapped_data_ = static_cast<const uint8_t*>(mapping);
-    }
-
     return true;
 }
 
