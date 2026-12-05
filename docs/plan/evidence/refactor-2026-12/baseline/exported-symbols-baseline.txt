@@ -1,0 +1,43 @@
+fast_gdb::unified::Dataset::Dataset(shared_ptr<fast_gdb::unified::detail::DatasetState>)
+fast_gdb::unified::Dataset::backend_report() const
+fast_gdb::unified::Dataset::catalog_object_by_uuid(string_view) const
+fast_gdb::unified::Dataset::consistency_report() const
+fast_gdb::unified::Dataset::layer_names() const
+fast_gdb::unified::Dataset::metadata() const
+fast_gdb::unified::Dataset::open(string, fast_gdb::unified::OpenOptions)
+fast_gdb::unified::Dataset::open_layer(string_view) const
+fast_gdb::unified::Dataset::open_layer_by_path(string_view) const
+fast_gdb::unified::Dataset::refresh() const
+fast_gdb::unified::Dataset::root_group() const
+fast_gdb::unified::FastLayerExtensions::FastLayerExtensions(shared_ptr<fast_gdb::unified::detail::LayerState>)
+fast_gdb::unified::FastLayerExtensions::read_native_by_fid(long long, fast_gdb::unified::NativeReadLimits) const
+fast_gdb::unified::FeatureCursor::FeatureCursor()
+fast_gdb::unified::FeatureCursor::FeatureCursor(fast_gdb::unified::FeatureCursor&&)
+fast_gdb::unified::FeatureCursor::FeatureCursor(unique_ptr<fast_gdb::unified::detail::CursorState, std::__1::default_delete<fast_gdb::unified::detail::CursorState>>)
+fast_gdb::unified::FeatureCursor::backend_report() const
+fast_gdb::unified::FeatureCursor::close()
+fast_gdb::unified::FeatureCursor::consistency_report() const
+fast_gdb::unified::FeatureCursor::next()
+fast_gdb::unified::FeatureCursor::operator=(fast_gdb::unified::FeatureCursor&&)
+fast_gdb::unified::FeatureCursor::query_report() const
+fast_gdb::unified::FeatureCursor::~FeatureCursor()
+fast_gdb::unified::Group::Group(shared_ptr<fast_gdb::unified::detail::GroupState>)
+fast_gdb::unified::Group::groups() const
+fast_gdb::unified::Group::layers() const
+fast_gdb::unified::Group::open_group(string_view) const
+fast_gdb::unified::Layer::Layer(shared_ptr<fast_gdb::unified::detail::LayerState>)
+fast_gdb::unified::Layer::backend_report() const
+fast_gdb::unified::Layer::capabilities() const
+fast_gdb::unified::Layer::consistency_report() const
+fast_gdb::unified::Layer::explain(fast_gdb::unified::Query const&) const
+fast_gdb::unified::Layer::fast_extensions() const
+fast_gdb::unified::Layer::metadata() const
+fast_gdb::unified::Layer::open_cursor(fast_gdb::unified::Query const&) const
+fast_gdb::unified::Layer::read_all(fast_gdb::unified::Query const&, fast_gdb::unified::ReadAllOptions) const
+fast_gdb::unified::Layer::read_binary_field_by_fid(long long, string_view, unsigned long long) const
+fast_gdb::unified::Layer::read_by_fid(long long) const
+fast_gdb::unified::Layer::schema() const
+fast_gdb::unified::is_fallback_allowed(fast_gdb::unified::FailureKind)
+fast_gdb::unified::parse_source(string const&, fast_gdb::unified::Source&)
+fast_gdb::unified::route(fast_gdb::unified::RouteRequest const&)
+fast_gdb::unified::runtime_build_id()

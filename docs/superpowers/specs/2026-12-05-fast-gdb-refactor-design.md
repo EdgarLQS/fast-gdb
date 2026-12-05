@@ -94,6 +94,20 @@ Hybrid（独立公共面，产品路径不可达）
 | `baseline/exported-symbols.txt` | `fast_gdb_runtime` 动态符号表（`nm -D` / `dumpbin /exports`） | 同上 |
 | `baseline/backend-behavior.json` | unified 在 Auto/FastOnly/GdalOnly 下的后端报告、一致性报告、错误码矩阵 | 同上 |
 
+### 3.1.1 P0 已采集基线（2026-12-05）
+
+| 文件 | 位置 |
+|---|---|
+| 全套测试清单（654 项） | `docs/plan/evidence/refactor-2026-12/baseline/test-inventory.txt` |
+| macOS Release 全套结果（654 通过 / 0 失败） | `baseline/ctest-release.log`、`ctest-summary.txt` |
+| CLI oracle（5 个夹具，`explore` + `dump-records`） | `baseline/result-oracle.json`（sha256 `4ebf38d2…`） |
+| 安装头清单（35 个） | `baseline/installed-headers.txt` |
+| unified 导出符号（43 个，demangle 后） | `baseline/unified-exports.txt`、`baseline/exported-symbols-baseline.txt` |
+| GDAL 变体（695 项全通过） | `variant-gdal/` |
+| no-GDAL 变体（475 项全通过） | `variant-gdal-off/` |
+
+三种变体的 oracle sha256 完全相同，说明 CLI oracle 与 GDAL 配置无关，可作为每阶段门禁。门禁脚本：`tools/ci/refactor_gate.sh <build-dir>`；采集与对比：`tools/ci/collect_refactor_baseline.py`、`tools/ci/compare_oracle.py`。
+
 ### 3.2 度量
 
 | 度量 | 目标 |
