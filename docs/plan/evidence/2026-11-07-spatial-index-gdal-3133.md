@@ -30,7 +30,7 @@
   `Indexes not supported`.
 
 The external-delete/update/reopen regression is
-[`test_spatial_where_index_fallback.cpp`](../../../tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp)
+[`test_spatial_where_index_fallback.cpp`](../../../tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp)
 (`OfficialSetFeatureRebuildsMissingSpxForFreshFastReader`). The complete
 spatial-index fallback suite passed 9/9 with GDAL 3.13.3.
 

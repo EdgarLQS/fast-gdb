@@ -3,36 +3,36 @@ Note: Google Test filter = SpatialWhereIndexFallbackTest.UnsupportedGeometryCann
 [----------] Global test environment set-up.
 [----------] 1 test from SpatialWhereIndexFallbackTest
 [ RUN      ] SpatialWhereIndexFallbackTest.UnsupportedGeometryCannotBecomeSuccessfulPartialResult
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:813: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:813: Failure
 Expected equality of these values:
   result.status
     Which is: 4-byte object <00-00 00-00>
   QueryStatus::Unsupported
     Which is: 4-byte object <04-00 00-00>
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:814: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:814: Failure
 Value of: result.error.empty()
   Actual: true
 Expected: false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:815: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:815: Failure
 Value of: result.matched_fids.empty()
   Actual: false
 Expected: true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:813: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:813: Failure
 Expected equality of these values:
   result.status
     Which is: 4-byte object <00-00 00-00>
   QueryStatus::Unsupported
     Which is: 4-byte object <04-00 00-00>
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:814: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:814: Failure
 Value of: result.error.empty()
   Actual: true
 Expected: false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:815: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:815: Failure
 Value of: result.matched_fids.empty()
   Actual: false
 Expected: true

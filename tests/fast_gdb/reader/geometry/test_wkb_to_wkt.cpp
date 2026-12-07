@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/reader/geometry/test_wkb_to_wkt.cpp
+// tests/fast_gdb/reader/geometry/test_wkb_to_wkt.cpp
 // GeometryValue::to_wkt() 的纯 C++ 正确性与损坏输入测试。
 
 #include <gtest/gtest.h>

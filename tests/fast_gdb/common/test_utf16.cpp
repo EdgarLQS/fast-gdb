@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_utf16.cpp
+// tests/fast_gdb/test_utf16.cpp
 // UTF-16LE → UTF-8 转换单元测试
 
 #include <gtest/gtest.h>

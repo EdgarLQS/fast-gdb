@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_gdbtablx.cpp
+// tests/fast_gdb/test_gdbtablx.cpp
 // .gdbtablx 偏移索引解析测试
 // 测试头部版本、偏移表、稀疏位图、FID 查找
 

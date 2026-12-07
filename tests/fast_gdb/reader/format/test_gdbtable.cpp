@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_gdbtable.cpp
+// tests/fast_gdb/test_gdbtable.cpp
 // .gdbtable 二进制解析测试
 // 测试头部解析、字段描述符、几何元数据、要素记录读取
 

@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_synthetic.cpp
+// tests/fast_gdb/test_synthetic.cpp
 // 自包含合成数据测试 — 不依赖外部 .gdb 文件
 //
 // 使用 test_fixture_explorgdb.h 在内存/临时目录中构造最小合法 GDB 数据，

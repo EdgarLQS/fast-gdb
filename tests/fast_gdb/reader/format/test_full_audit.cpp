@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_full_audit.cpp
+// tests/fast_gdb/test_full_audit.cpp
 // 端到端完整审计测试
 // 解析 spx.gdb 目录中所有可识别文件，验证整体结构一致性
 

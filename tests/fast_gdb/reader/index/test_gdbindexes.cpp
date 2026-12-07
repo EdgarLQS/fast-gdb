@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_gdbindexes.cpp
+// tests/fast_gdb/test_gdbindexes.cpp
 // .gdbindexes 索引元数据解析测试
 // 测试索引条目计数、名称解析、魔数元组验证
 

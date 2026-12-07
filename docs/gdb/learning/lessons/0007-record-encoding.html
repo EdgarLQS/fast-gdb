@@ -20,6 +20,6 @@
 <h2>闭卷复述</h2>
 <details><summary>为什么空值和空字符串不能合并？</summary><p>一个表示字段不存在值，另一个表示字段存在且值长度为零；查询和默认值语义不同。</p></details>
 <details><summary>如何发现游标错位？</summary><p>检查每个字段消费的 offset、记录末端一致性，并使用已知后续字段或原始值对照。</p></details>
-<h2>源码锚点</h2><ul><li><a href="../../../../src/fast_gdb/reader/format/gdb_table_record.cpp">gdb_table_record.cpp</a></li><li><a href="../../../../tests/edgar/explorgdb/reader/format/test_nullable_bitmap_compat.cpp">test_nullable_bitmap_compat.cpp</a></li><li><a href="../../../../tests/edgar/explorgdb/reader/format/test_corrupt_input_conformance.cpp">test_corrupt_input_conformance.cpp</a></li></ul>
+<h2>源码锚点</h2><ul><li><a href="../../../../src/fast_gdb/reader/format/gdb_table_record.cpp">gdb_table_record.cpp</a></li><li><a href="../../../../tests/fast_gdb/reader/format/test_nullable_bitmap_compat.cpp">test_nullable_bitmap_compat.cpp</a></li><li><a href="../../../../tests/fast_gdb/reader/format/test_corrupt_input_conformance.cpp">test_corrupt_input_conformance.cpp</a></li></ul>
 <footer>本周不要追求多解几条记录；准确解释一条比批量输出更有学习价值。有任何不清楚的地方，请继续向 AI 提问。</footer>
 </main></body></html>

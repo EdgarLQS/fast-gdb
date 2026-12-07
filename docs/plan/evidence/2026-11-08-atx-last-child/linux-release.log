@@ -1,4 +1,4 @@
-[1/2] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_uuid.cpp.o
+[1/2] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_uuid.cpp.o
 [2/2] Linking CXX executable bin/gdb_tutorial_test_runner
 Internal ctest changing into directory: /tmp/fast-gdb-linux-s52
 Test project /tmp/fast-gdb-linux-s52

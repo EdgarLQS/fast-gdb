@@ -26,11 +26,11 @@ repository.
    followed by the original values. fast-gdb decoded the same values and NULLs.
 
 The repeatable GDAL-on regression is
-[`test_nullable_schema_evolution.cpp`](../../../tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_nullable_schema_evolution.cpp).
+[`test_nullable_schema_evolution.cpp`](../../../tests/fast_gdb/integration/gdal_parity/feature_cursor/test_nullable_schema_evolution.cpp).
 It validates GDAL reads, direct record reads, one-pass reads, sequential scan,
 and candidate scan after adding fields. The GDAL-free wide regression uses the
 same current-width bitmap representation in
-[`test_nullable_bitmap_compat.cpp`](../../../tests/edgar/explorgdb/reader/format/test_nullable_bitmap_compat.cpp).
+[`test_nullable_bitmap_compat.cpp`](../../../tests/fast_gdb/reader/format/test_nullable_bitmap_compat.cpp).
 
 An earlier hand-built row kept a one-byte bitmap while claiming a 33-field
 current schema. Its bytes admit multiple parses, and the existing heuristic can

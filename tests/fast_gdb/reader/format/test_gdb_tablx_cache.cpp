@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_gdb_tablx_cache.cpp
+// tests/fast_gdb/test_gdb_tablx_cache.cpp
 // .gdbtablx 元数据缓存测试：命中、失效、淘汰、绕过、并发
 
 #include "gdb_tablx_cache.h"

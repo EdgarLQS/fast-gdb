@@ -3,7 +3,7 @@ Note: Google Test filter = SpatialWhereUnicodeTest.FullStringPredicatesRecheckPa
 [----------] Global test environment set-up.
 [----------] 1 test from SpatialWhereUnicodeTest
 [ RUN      ] SpatialWhereUnicodeTest.FullStringPredicatesRecheckPaddingTruncationAndUnicodeOrder
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 1 }
@@ -11,7 +11,7 @@ Expected equality of these values:
     Which is: { 2 }
 direct = a 
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
 Expected equality of these values:
   combined.matched_fids
     Which is: {}
@@ -19,7 +19,7 @@ Expected equality of these values:
     Which is: { 2 }
 combined = a 
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0 }
@@ -27,7 +27,7 @@ Expected equality of these values:
     Which is: { 0, 1, 6 }
 direct < a 
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0, 1 }
@@ -35,7 +35,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 6 }
 direct <= a 
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 1 }
@@ -43,7 +43,7 @@ Expected equality of these values:
     Which is: { 3 }
 direct = a  
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
 Expected equality of these values:
   combined.matched_fids
     Which is: {}
@@ -51,7 +51,7 @@ Expected equality of these values:
     Which is: { 3 }
 combined = a  
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0 }
@@ -59,7 +59,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 6 }
 direct < a  
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0, 1 }
@@ -67,7 +67,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 6 }
 direct <= a  
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 1 }
@@ -75,7 +75,7 @@ Expected equality of these values:
     Which is: { 4 }
 direct = a b
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
 Expected equality of these values:
   combined.matched_fids
     Which is: {}
@@ -83,7 +83,7 @@ Expected equality of these values:
     Which is: { 4 }
 combined = a b
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0 }
@@ -91,7 +91,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 6 }
 direct < a b
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0, 1 }
@@ -99,7 +99,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4, 6 }
 direct <= a b
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 1 }
@@ -107,7 +107,7 @@ Expected equality of these values:
     Which is: { 5 }
 direct = a c
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:209: Failure
 Expected equality of these values:
   combined.matched_fids
     Which is: {}
@@ -115,7 +115,7 @@ Expected equality of these values:
     Which is: { 5 }
 combined = a c
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0 }
@@ -123,7 +123,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4, 6 }
 direct < a c
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:202: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: { 0, 1 }

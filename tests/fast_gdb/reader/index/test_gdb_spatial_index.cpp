@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_gdb_spatial_index.cpp
+// tests/fast_gdb/test_gdb_spatial_index.cpp
 // GdbSpatialIndexParser 正确性单元测试
 // 验证 parse() 和 query_bbox() 的基本行为
 

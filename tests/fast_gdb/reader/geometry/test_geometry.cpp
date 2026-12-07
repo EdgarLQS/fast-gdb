@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_geometry.cpp
+// tests/fast_gdb/test_geometry.cpp
 // 几何 blob 解码测试 — 使用合成数据验证解码器
 //
 // 测试覆盖：

@@ -118,11 +118,12 @@ Hybrid（独立公共面，产品路径不可达）
 | P3 | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/phase-p3/` | 新增 `unified/unified_backend.cpp`：把原先散落在 `Layer::open_cursor` 的 fast/GDAL 选择与回退（能力缺口、`SourceBusy`+`GdalUnverified`、`Unsupported` 回退）收敛为单一 `open_cursor_for_state`；`Layer::open_cursor` 变为 守卫→分派→读后复核。协调层验证为**同一机制**：unified 的 `acquire_fast_reader_lease` 与 Adaptive 的 `AdaptiveReadSession` 都走进程级 `InProcessGdbCoordinator` 注册表（`process_registry()` 单例），不存在两套协调器。`read_all` 本已委托 `open_cursor`，因此全部分派集中在此。654/475/695/474(TSAN)、四个 consumer 全通过，oracle 不变。残余：完整的 `Backend`/`BackendLayer`/`BackendCursor` 抽象类型（native/GDAL 实现同一接口）与曲线 tier 合并留作可继续的增量，当前以“单一分派函数 + 单一协调器”达成统一。 |
 | P2b | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/phase-p2b/` | 新增 `reader/io/mapped_byte_source.{h,cpp}` 作为 fd+mmap+文件身份的唯一所有者；`GdbTableParser` 的 `open`/`close_file`/`read_at` 委托给它（`fd_`/`file_size_`/`mapped_data_` 为同步镜像，扫描热点代码不变）；删除 `gdb_spatial_source_index.cpp` 对解析器映射的外部 `munmap`（原双释放风险）。654/475/695/474(TSAN) 全通过，oracle 不变。后续：`GdbSpatialIndexParser`（.spx）也已改为组合 `MappedByteSource`（fd/mmap 镜像同步，析构与错误路径统一走 `source_.close()`），贯穿 .gdbtable/.spx 的 fd/mmap 现由该类型独占持有。`.atx` 保持 `ifstream` 全量物化——它不持有 fd/mmap，不违反“单一 fd/mmap 所有者”目标。Windows 滑动映射（`FastGdbSlidingMap`）不拥有 fd：它借用 `MappedByteSource` 持有的 fd 只做只读映射，并在 `reset()` 释放自身映射句柄，因此“单一 fd 所有者”已满足；其代码留在 `GdbTableParser`，通过已同步的 `fd_` 镜像使用。macOS 上该分支不编译，故未在本机运行验证（依赖 `windows-spatial-acceptance.yml`）。 |
 | P2a | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/phase-p2a/` | 新增 `reader/format/file_stamp.{h,cpp}` 作为 `FileStamp` 唯一表示与唯一 `fstat` 采集点；`TablxCacheKey` 变为 `FileStamp` 别名，`TablxCache::make_key*` 委托；`gdb_table.cpp`、`gdb_spatial_index.cpp` 的裸 `fstat` 改为 `capture_file_stamp`。此后源码树中除 `file_stamp.cpp` 外无 `fstat` 调用。654/475/695/474(TSAN) 全通过，oracle 不变。 |
+| O6 | ✅ 2026-12-07 | 待提交 | `git mv tests/edgar/explorgdb tests/fast_gdb`；CMakeLists 源清单、`tools/learning/course_core.py`、`tests/INDEX.md`、4 个 workflow 与学习文档链接同步；测试数量不变（697），oracle 不变。 |
 | O1 | ✅ 2026-12-07 | `37c26be` | `read_by_fid` 与重名路径选择并入 `unified_backend.cpp`（`read_feature_for_state`、`select_layer_backend_for_ambiguous_path`），facade 保留读后复核；oracle 不变。 |
 | O2 | ✅ 2026-12-07 | `012616d` | 新增 `FileStamp` 目录快照与 `file_source_is_current`/`source_path_matches_stamp`；Reader、unified Dataset、Table/Tablx、SpatialSourceIndex、QueryEngine 全部委托；目录快照改用 `FileStamp`（含 ctime）；oracle 不变。 |
 | O3 | ✅ 2026-12-07 | `a64fa01` | `open_options.h`/`unified.h` 补显式 include；`unified_gdal.cpp` 拆出 `unified_gdal_schema.cpp`（490 行）；`unified_mapping.cpp` 元数据视图拆到 `unified_mapping_metadata.cpp`；oracle 不变。 |
 | O4 | ✅ 2026-12-07 | `98cd09c` | 新增 `test_backend_contract.cpp` 锁定四条分派路径；build-matrix 纳入 `adaptive-reader` 子集并新增 Linux single-shared job（构建、安装、消费、断言只安装一个运行库）。 |
-| O5 | ✅ 2026-12-07 | 待提交 | 默认安装面收窄为单一 `libfast_gdb_runtime` + 四个消费者目标（`unified/linear/hybrid/adaptive`），内部静态库不再安装/导出；四个 consumer 变体在新契约下通过；文档路径与已删符号修正；CHANGELOG 记 breaking。 |
+| O5 | ✅ 2026-12-07 | `1e684a7` + PIC 修复 | 默认安装面收窄为单一 `libfast_gdb_runtime` + 四个消费者目标（`unified/linear/hybrid/adaptive`），内部静态库不再安装/导出；四个 consumer 变体在新契约下通过；文档路径与已删符号修正；CHANGELOG 记 breaking。 |
 | P1.5 | ✅ 2026-12-05 | `docs/plan/evidence/refactor-2026-12/phase-p1-5/` | `git mv src/edgar/explorgdb → src/fast_gdb`；内部目标改名为 `fast_gdb_internal`/`fast_gdb_common`/`fast_gdb_geometry`（不再作为消费者直接依赖）；安装路径 `include/fast_gdb/*`、导出名 `fast_gdb::linear/hybrid/adaptive/unified` 不变；CI/tools 路径同步。654/475/695 全通过，四个 consumer 变体 OK。**范围调整**：安装面收窄到仅 `api/`+`common/`（移除 reader/curve_gdal/adaptive 头）推迟到 P4，与 `linear` consumer 退役同步，避免 P1.5 同时改变目录与消费者契约。 |
 
 ### 3.2 度量
@@ -521,7 +522,7 @@ explorgdb_cli          EXECUTABLE（内部工具，可选安装）
 | `fast_gdb_adaptive_reader_test_runner` | adaptive | 每阶段 |
 | `fast_gdb_gdal_read_write_boundary_test_runner` | 边界 | 每阶段 |
 | `tests/package_consumer` | `linear/hybrid/adaptive/unified` | 每阶段；P4 加 shared/static |
-| `tests/edgar/explorgdb/**` | 目录迁移 | P1.5 搬到 `tests/fast_gdb/**`（名称随目录） |
+| `tests/fast_gdb/**` | 目录迁移 | P1.5 搬到 `tests/fast_gdb/**`（名称随目录） |
 | `.github/workflows/` | 12 个 workflow | 逐阶段按表验证 |
 
 新增门禁：

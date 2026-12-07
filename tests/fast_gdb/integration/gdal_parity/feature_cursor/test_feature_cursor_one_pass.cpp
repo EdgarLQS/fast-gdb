@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass.cpp
+// tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass.cpp
 // WKB-first 完整要素读取、record 占位和 Cursor 指标契约。
 
 #include <gtest/gtest.h>

@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_varint.cpp
+// tests/fast_gdb/test_varint.cpp
 // VarInt 编解码往返测试
 // 测试无符号 varuint 和有符号 varint 的编码/解码正确性
 

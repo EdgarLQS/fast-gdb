@@ -48,7 +48,7 @@
 - [字段与表头类型](../../../../src/fast_gdb/common/explorgdb_types.h)
 - [表解析器](../../../../src/fast_gdb/reader/format/gdb_table.cpp)
 - [元数据读取器](../../../../src/fast_gdb/reader/format/metadata_reader.cpp)
-- [Reader 测试目录](../../../../tests/edgar/explorgdb/reader/)
+- [Reader 测试目录](../../../../tests/fast_gdb/reader/)
 - [真实数据生成与验收说明](../../../../tests/createdata/DATASET_GUIDE.md)
 
 仓库文档适合导航，不应直接作为格式规范。特别是固定编号、固定长度、magic、bit 位和页面布局等结论，进入课程正文前必须回查当前源码、测试和真实数据。
@@ -93,7 +93,7 @@
 - [Varint](../../../../src/fast_gdb/common/varint.cpp)
 - [UTF-16](../../../../src/fast_gdb/common/utf16.cpp)
 - [OLE Date](../../../../src/fast_gdb/common/ole_date.cpp)
-- [基础二进制测试](../../../../tests/edgar/explorgdb/common/)
+- [基础二进制测试](../../../../tests/fast_gdb/common/)
 
 **能证明**
 
@@ -117,8 +117,8 @@
 **仓库锚点**
 
 - [Catalog 扫描器](../../../../src/fast_gdb/reader/format/gdb_catalog.cpp)
-- [Catalog 测试](../../../../tests/edgar/explorgdb/reader/format/test_catalog.cpp)
-- [完整目录审计测试](../../../../tests/edgar/explorgdb/reader/format/test_full_audit.cpp)
+- [Catalog 测试](../../../../tests/fast_gdb/reader/format/test_catalog.cpp)
+- [完整目录审计测试](../../../../tests/fast_gdb/reader/format/test_full_audit.cpp)
 
 **能证明**
 
@@ -144,7 +144,7 @@
 
 - [CatalogResolver](../../../../src/fast_gdb/reader/format/catalog_resolver.cpp)
 - [MetadataReader](../../../../src/fast_gdb/reader/format/metadata_reader.cpp)
-- [元数据测试](../../../../tests/edgar/explorgdb/reader/format/test_metadata_reader.cpp)
+- [元数据测试](../../../../tests/fast_gdb/reader/format/test_metadata_reader.cpp)
 
 **能证明**
 
@@ -168,8 +168,8 @@
 **仓库锚点**
 
 - [GdbTableParser](../../../../src/fast_gdb/reader/format/gdb_table.cpp)
-- [表解析测试](../../../../tests/edgar/explorgdb/reader/format/test_gdbtable.cpp)
-- [合成表测试](../../../../tests/edgar/explorgdb/reader/format/test_synthetic.cpp)
+- [表解析测试](../../../../tests/fast_gdb/reader/format/test_gdbtable.cpp)
+- [合成表测试](../../../../tests/fast_gdb/reader/format/test_synthetic.cpp)
 
 **能证明**
 
@@ -195,7 +195,7 @@
 
 - [FieldType 与 FieldDescriptor](../../../../src/fast_gdb/common/explorgdb_types.h)
 - [字段布局](../../../../src/fast_gdb/reader/format/field_layout.h)
-- [字段布局测试](../../../../tests/edgar/explorgdb/reader/format/test_field_layout.cpp)
+- [字段布局测试](../../../../tests/fast_gdb/reader/format/test_field_layout.cpp)
 
 **能证明**
 
@@ -219,8 +219,8 @@
 
 - [记录读取](../../../../src/fast_gdb/reader/format/gdb_table_record.cpp)
 - [字段零拷贝扫描](../../../../src/fast_gdb/reader/format/gdb_table_field_scan.cpp)
-- [NULL bitmap 兼容测试](../../../../tests/edgar/explorgdb/reader/format/test_nullable_bitmap_compat.cpp)
-- [损坏输入测试](../../../../tests/edgar/explorgdb/reader/format/test_corrupt_input_conformance.cpp)
+- [NULL bitmap 兼容测试](../../../../tests/fast_gdb/reader/format/test_nullable_bitmap_compat.cpp)
+- [损坏输入测试](../../../../tests/fast_gdb/reader/format/test_corrupt_input_conformance.cpp)
 
 **能证明**
 
@@ -246,8 +246,8 @@
 **仓库锚点**
 
 - [TABLX 解析器](../../../../src/fast_gdb/reader/format/gdb_tablx.cpp)
-- [TABLX 测试](../../../../tests/edgar/explorgdb/reader/format/test_gdbtablx.cpp)
-- [TABLX 缓存测试](../../../../tests/edgar/explorgdb/reader/format/test_gdb_tablx_cache.cpp)
+- [TABLX 测试](../../../../tests/fast_gdb/reader/format/test_gdbtablx.cpp)
+- [TABLX 缓存测试](../../../../tests/fast_gdb/reader/format/test_gdb_tablx_cache.cpp)
 
 **能证明**
 
@@ -272,8 +272,8 @@
 **仓库锚点**
 
 - [GeometryTransform](../../../../src/fast_gdb/reader/geometry/geometry_model.h)
-- [空间参考元数据测试](../../../../tests/edgar/explorgdb/reader/format/test_metadata_reader.cpp)
-- [空间索引测试](../../../../tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp)
+- [空间参考元数据测试](../../../../tests/fast_gdb/reader/format/test_metadata_reader.cpp)
+- [空间索引测试](../../../../tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp)
 
 **能证明**
 
@@ -298,7 +298,7 @@
 
 - [基础几何解码器](../../../../src/fast_gdb/reader/geometry/gdb_geometry.cpp)
 - [统一几何模型](../../../../src/fast_gdb/reader/geometry/gdb_geometry_model.cpp)
-- [几何测试](../../../../tests/edgar/explorgdb/reader/geometry/test_geometry.cpp)
+- [几何测试](../../../../tests/fast_gdb/reader/geometry/test_geometry.cpp)
 
 **能证明**
 
@@ -323,8 +323,8 @@
 - [曲线解码与线性化](../../../../src/fast_gdb/reader/geometry/curve_geometry.cpp)
 - [Polygon 拓扑](../../../../src/fast_gdb/reader/geometry/polygon_topology.cpp)
 - [几何状态与模型](../../../../src/fast_gdb/reader/geometry/geometry_model.h)
-- [曲线测试](../../../../tests/edgar/explorgdb/reader/geometry/test_curve_geometry.cpp)
-- [几何契约测试](../../../../tests/edgar/explorgdb/reader/geometry/test_geometry_contracts.cpp)
+- [曲线测试](../../../../tests/fast_gdb/reader/geometry/test_curve_geometry.cpp)
+- [几何契约测试](../../../../tests/fast_gdb/reader/geometry/test_geometry_contracts.cpp)
 
 **能证明**
 
@@ -349,8 +349,8 @@
 
 - [SPX 解析器](../../../../src/fast_gdb/reader/index/gdb_spatial_index.cpp)
 - [SPX 接口与页面假设](../../../../src/fast_gdb/reader/index/gdb_spatial_index.h)
-- [SPX 测试](../../../../tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp)
-- [索引与最终空间过滤集成测试](../../../../tests/edgar/explorgdb/integration/gdal_parity/spatial_where/)
+- [SPX 测试](../../../../tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp)
+- [索引与最终空间过滤集成测试](../../../../tests/fast_gdb/integration/gdal_parity/spatial_where/)
 
 **能证明**
 
@@ -376,9 +376,9 @@
 - [ATX 解析器](../../../../src/fast_gdb/reader/index/gdb_attribute_index.cpp)
 - [查询引擎](../../../../src/fast_gdb/reader/query/query_engine.cpp)
 - [FeatureCursor](../../../../src/fast_gdb/reader/api/feature_cursor.cpp)
-- [ATX 安全测试](../../../../tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp)
-- [查询集成测试](../../../../tests/edgar/explorgdb/reader/query/test_query_engine_integration.cpp)
-- [Cursor API 测试](../../../../tests/edgar/explorgdb/reader/api/test_feature_cursor.cpp)
+- [ATX 安全测试](../../../../tests/fast_gdb/reader/index/test_gdb_attribute_index_safety.cpp)
+- [查询集成测试](../../../../tests/fast_gdb/reader/query/test_query_engine_integration.cpp)
+- [Cursor API 测试](../../../../tests/fast_gdb/reader/api/test_feature_cursor.cpp)
 
 **能证明**
 
@@ -412,7 +412,7 @@
 - [MetadataReader](../../../../src/fast_gdb/reader/format/metadata_reader.cpp)
 - [CapabilityReport](../../../../src/fast_gdb/reader/api/capability_report.cpp)
 - [元数据真实数据清单](../../../../docs/quality/12_元数据完整解析验收数据清单.md)
-- [真实数据发布契约测试](../../../../tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp)
+- [真实数据发布契约测试](../../../../tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp)
 
 **能证明**
 
@@ -440,7 +440,7 @@
 
 - [FieldType::Raster 与字段解析](../../../../src/fast_gdb/common/explorgdb_types.h)
 - [Raster capability 边界](../../../../src/fast_gdb/reader/api/capability_report.cpp)
-- [Raster capability 测试](../../../../tests/edgar/explorgdb/reader/api/test_capability_report.cpp)
+- [Raster capability 测试](../../../../tests/fast_gdb/reader/api/test_capability_report.cpp)
 
 **能证明**
 

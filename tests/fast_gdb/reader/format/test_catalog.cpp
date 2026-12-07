@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_catalog.cpp
+// tests/fast_gdb/test_catalog.cpp
 // GDB 目录扫描和 magic 验证测试
 // 测试目录文件枚举、gdb 头部 magic 校验、文件分类
 

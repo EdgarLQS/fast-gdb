@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_gdb_attribute_index.cpp
+// tests/fast_gdb/test_gdb_attribute_index.cpp
 // GdbAttributeIndexParser 正确性单元测试
 // 由于没有 .atx 测试数据，使用合成文件
 

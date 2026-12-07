@@ -376,56 +376,56 @@ endif()
 if(BUILD_TESTING)
     set(FAST_GDB_TEST_INCLUDE_DIRS
         tests
-        tests/edgar/explorgdb
-        tests/edgar/explorgdb/fixtures
-        tests/edgar/explorgdb/integration/gdal_parity/support)
+        tests/fast_gdb
+        tests/fast_gdb/fixtures
+        tests/fast_gdb/integration/gdal_parity/support)
     set(FAST_GDB_COMMON_TEST_SOURCES
-        tests/edgar/explorgdb/common/test_binary_reader.cpp
-        tests/edgar/explorgdb/common/test_ole_date.cpp
-        tests/edgar/explorgdb/common/test_utf16.cpp
-        tests/edgar/explorgdb/common/test_varint.cpp)
+        tests/fast_gdb/common/test_binary_reader.cpp
+        tests/fast_gdb/common/test_ole_date.cpp
+        tests/fast_gdb/common/test_utf16.cpp
+        tests/fast_gdb/common/test_varint.cpp)
     set(FAST_GDB_READER_API_TEST_SOURCES
-        tests/edgar/explorgdb/reader/api/test_capability_report.cpp
-        tests/edgar/explorgdb/reader/api/test_feature_cursor.cpp
-        tests/edgar/explorgdb/reader/api/test_reader.cpp)
+        tests/fast_gdb/reader/api/test_capability_report.cpp
+        tests/fast_gdb/reader/api/test_feature_cursor.cpp
+        tests/fast_gdb/reader/api/test_reader.cpp)
     set(FAST_GDB_READER_FORMAT_TEST_SOURCES
-        tests/edgar/explorgdb/reader/format/test_catalog.cpp
-        tests/edgar/explorgdb/reader/format/test_catalog_index_metadata_cache.cpp
-        tests/edgar/explorgdb/reader/format/test_catalog_resolver.cpp
-        tests/edgar/explorgdb/reader/format/test_corrupt_input_conformance.cpp
-        tests/edgar/explorgdb/reader/format/test_datetime_offset_before_geometry.cpp
-        tests/edgar/explorgdb/reader/format/test_field_layout.cpp
-        tests/edgar/explorgdb/reader/format/test_full_audit.cpp
-        tests/edgar/explorgdb/reader/format/test_gdb_tablx_cache.cpp
-        tests/edgar/explorgdb/reader/format/test_gdbtable.cpp
-        tests/edgar/explorgdb/reader/format/test_gdbtablx.cpp
-        tests/edgar/explorgdb/reader/format/test_metadata_contracts.cpp
-        tests/edgar/explorgdb/reader/format/test_metadata_reader.cpp
-        tests/edgar/explorgdb/reader/format/test_nullable_bitmap_compat.cpp
-        tests/edgar/explorgdb/reader/format/test_synthetic.cpp)
+        tests/fast_gdb/reader/format/test_catalog.cpp
+        tests/fast_gdb/reader/format/test_catalog_index_metadata_cache.cpp
+        tests/fast_gdb/reader/format/test_catalog_resolver.cpp
+        tests/fast_gdb/reader/format/test_corrupt_input_conformance.cpp
+        tests/fast_gdb/reader/format/test_datetime_offset_before_geometry.cpp
+        tests/fast_gdb/reader/format/test_field_layout.cpp
+        tests/fast_gdb/reader/format/test_full_audit.cpp
+        tests/fast_gdb/reader/format/test_gdb_tablx_cache.cpp
+        tests/fast_gdb/reader/format/test_gdbtable.cpp
+        tests/fast_gdb/reader/format/test_gdbtablx.cpp
+        tests/fast_gdb/reader/format/test_metadata_contracts.cpp
+        tests/fast_gdb/reader/format/test_metadata_reader.cpp
+        tests/fast_gdb/reader/format/test_nullable_bitmap_compat.cpp
+        tests/fast_gdb/reader/format/test_synthetic.cpp)
     set(FAST_GDB_READER_GEOMETRY_TEST_SOURCES
-        tests/edgar/explorgdb/reader/geometry/test_curve_geometry.cpp
-        tests/edgar/explorgdb/reader/geometry/test_geometry.cpp
-        tests/edgar/explorgdb/reader/geometry/test_geometry_contracts.cpp
-        tests/edgar/explorgdb/reader/geometry/test_geometry_model.cpp
-        tests/edgar/explorgdb/reader/geometry/test_geometry_writer_exact.cpp
-        tests/edgar/explorgdb/reader/geometry/test_wkb_to_wkt.cpp)
+        tests/fast_gdb/reader/geometry/test_curve_geometry.cpp
+        tests/fast_gdb/reader/geometry/test_geometry.cpp
+        tests/fast_gdb/reader/geometry/test_geometry_contracts.cpp
+        tests/fast_gdb/reader/geometry/test_geometry_model.cpp
+        tests/fast_gdb/reader/geometry/test_geometry_writer_exact.cpp
+        tests/fast_gdb/reader/geometry/test_wkb_to_wkt.cpp)
     set(FAST_GDB_READER_INDEX_TEST_SOURCES
-        tests/edgar/explorgdb/reader/index/test_gdb_attribute_index.cpp
-        tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp
-        tests/edgar/explorgdb/reader/index/test_gdb_attribute_value_cache.cpp
-        tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp
-        tests/edgar/explorgdb/reader/index/test_gdb_spatial_source_directory.cpp
-        tests/edgar/explorgdb/reader/index/test_gdb_spatial_source_index.cpp
-        tests/edgar/explorgdb/reader/index/test_gdb_spatial_index_merge.cpp
-        tests/edgar/explorgdb/reader/index/test_gdbindexes.cpp
-        tests/edgar/explorgdb/reader/index/test_gdbindexes_expression.cpp)
+        tests/fast_gdb/reader/index/test_gdb_attribute_index.cpp
+        tests/fast_gdb/reader/index/test_gdb_attribute_index_safety.cpp
+        tests/fast_gdb/reader/index/test_gdb_attribute_value_cache.cpp
+        tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp
+        tests/fast_gdb/reader/index/test_gdb_spatial_source_directory.cpp
+        tests/fast_gdb/reader/index/test_gdb_spatial_source_index.cpp
+        tests/fast_gdb/reader/index/test_gdb_spatial_index_merge.cpp
+        tests/fast_gdb/reader/index/test_gdbindexes.cpp
+        tests/fast_gdb/reader/index/test_gdbindexes_expression.cpp)
     set(FAST_GDB_READER_QUERY_TEST_SOURCES
-        tests/edgar/explorgdb/reader/query/test_query_engine.cpp
-        tests/edgar/explorgdb/reader/query/test_query_engine_integration.cpp
-        tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp)
+        tests/fast_gdb/reader/query/test_query_engine.cpp
+        tests/fast_gdb/reader/query/test_query_engine_integration.cpp
+        tests/fast_gdb/reader/query/test_query_where_internal.cpp)
     set(FAST_GDB_READER_IO_TEST_SOURCES
-        tests/edgar/explorgdb/reader/io/test_windows_mmap_io.cpp)
+        tests/fast_gdb/reader/io/test_windows_mmap_io.cpp)
     set(FAST_GDB_FULL_READER_TEST_SOURCES
         ${FAST_GDB_READER_API_TEST_SOURCES}
         ${FAST_GDB_READER_FORMAT_TEST_SOURCES}
@@ -434,46 +434,46 @@ if(BUILD_TESTING)
         ${FAST_GDB_READER_IO_TEST_SOURCES})
     if(NOT FAST_GDB_WITH_GDAL)
         list(REMOVE_ITEM FAST_GDB_FULL_READER_TEST_SOURCES
-            tests/edgar/explorgdb/reader/format/test_metadata_reader.cpp
-            tests/edgar/explorgdb/reader/query/test_query_engine_integration.cpp)
+            tests/fast_gdb/reader/format/test_metadata_reader.cpp
+            tests/fast_gdb/reader/query/test_query_engine_integration.cpp)
     endif()
     set(FAST_GDB_GDAL_PARITY_TEST_SOURCES
-        tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_source_proof_benchmark.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_attribute_plan_benchmark.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_runtime_benchmark.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_empty_geometry.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_gdal.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass_geometry.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_reopen.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_nullable_schema_evolution.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_zero_length.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_adaptive.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_dimensions.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_functional_index.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_geometry.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_source_budget.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_integration.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_null.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_uuid.cpp
-        tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp)
+        tests/fast_gdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp
+        tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp
+        tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp
+        tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_source_proof_benchmark.cpp
+        tests/fast_gdb/integration/gdal_parity/benchmark/test_attribute_plan_benchmark.cpp
+        tests/fast_gdb/integration/gdal_parity/benchmark/test_runtime_benchmark.cpp
+        tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_empty_geometry.cpp
+        tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_gdal.cpp
+        tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass.cpp
+        tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass_geometry.cpp
+        tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_reopen.cpp
+        tests/fast_gdb/integration/gdal_parity/feature_cursor/test_nullable_schema_evolution.cpp
+        tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_zero_length.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_adaptive.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_dimensions.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_functional_index.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_geometry.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_source_budget.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_integration.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_null.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_uuid.cpp
+        tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp)
     # O5 contract: the adaptive public surface is fast_gdb::adaptive, which
     # links the shared runtime and installs only adaptive_reader.h. Adaptive
     # backend/session headers are internal and no longer installed.
     set(FAST_GDB_ADAPTIVE_READER_TEST_SOURCES
-        tests/edgar/explorgdb/adaptive/test_adaptive_gdal_open_failure.cpp
-        tests/edgar/explorgdb/adaptive/test_adaptive_official_backends.cpp
-        tests/edgar/explorgdb/adaptive/test_adaptive_reader.cpp
-        tests/edgar/explorgdb/adaptive/test_adaptive_reader_gdal_integration.cpp
-        tests/edgar/explorgdb/adaptive/test_adaptive_reader_recovery.cpp
-        tests/edgar/explorgdb/adaptive/test_adaptive_review_regressions.cpp)
+        tests/fast_gdb/adaptive/test_adaptive_gdal_open_failure.cpp
+        tests/fast_gdb/adaptive/test_adaptive_official_backends.cpp
+        tests/fast_gdb/adaptive/test_adaptive_reader.cpp
+        tests/fast_gdb/adaptive/test_adaptive_reader_gdal_integration.cpp
+        tests/fast_gdb/adaptive/test_adaptive_reader_recovery.cpp
+        tests/fast_gdb/adaptive/test_adaptive_review_regressions.cpp)
     set(FAST_GDB_REAL_DATA_TEST_SOURCES
-        tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp)
+        tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp)
 
     find_package(GTest CONFIG QUIET)
     if(NOT TARGET GTest::gtest)
@@ -490,12 +490,12 @@ if(BUILD_TESTING)
     if(FAST_GDB_BUILD_UNIFIED)
         add_executable(fast_gdb_unified_test_runner
             tests/test_runner.cpp
-            tests/edgar/explorgdb/unified/test_backend_contract.cpp
-            tests/edgar/explorgdb/unified/test_routing.cpp
-            tests/edgar/explorgdb/unified/test_unified_fast.cpp)
+            tests/fast_gdb/unified/test_backend_contract.cpp
+            tests/fast_gdb/unified/test_routing.cpp
+            tests/fast_gdb/unified/test_unified_fast.cpp)
         target_include_directories(fast_gdb_unified_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
-            tests/edgar/explorgdb
+            tests/fast_gdb
             src/fast_gdb/adaptive
             src/fast_gdb/common
             ${FAST_GDB_READER_INCLUDE_DIRS}
@@ -516,11 +516,11 @@ if(BUILD_TESTING)
     if(FAST_GDB_BUILD_GDAL_DRIVER)
         add_executable(fast_gdb_driver_test_runner
             tests/test_runner.cpp
-            tests/edgar/explorgdb/gdal_driver/test_fastfilegdb_driver.cpp
+            tests/fast_gdb/gdal_driver/test_fastfilegdb_driver.cpp
             src/fast_gdb/gdal_driver/fastfilegdb_driver.cpp)
         target_include_directories(fast_gdb_driver_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
-            tests/edgar/explorgdb
+            tests/fast_gdb
             src/fast_gdb/unified)
         target_compile_definitions(fast_gdb_driver_test_runner PRIVATE
             FAST_GDB_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -534,12 +534,12 @@ if(BUILD_TESTING)
 
         add_executable(fast_gdb_driver_mismatch_test_runner
             tests/test_runner.cpp
-            tests/edgar/explorgdb/gdal_driver/test_build_id_mismatch.cpp
+            tests/fast_gdb/gdal_driver/test_build_id_mismatch.cpp
             src/fast_gdb/gdal_driver/fastfilegdb_driver.cpp)
         target_include_directories(
             fast_gdb_driver_mismatch_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
-            tests/edgar/explorgdb
+            tests/fast_gdb
             src/fast_gdb/unified)
         target_compile_definitions(
             fast_gdb_driver_mismatch_test_runner PRIVATE
@@ -561,9 +561,9 @@ if(BUILD_TESTING)
     add_executable(fast_gdb_geometry_test_runner ${GEOMETRY_TEST_SOURCES})
     target_include_directories(fast_gdb_geometry_test_runner PRIVATE
         ${FAST_GDB_TEST_INCLUDE_DIRS}
-        tests/edgar/explorgdb
-        tests/edgar/explorgdb/common
-        tests/edgar/explorgdb/reader)
+        tests/fast_gdb
+        tests/fast_gdb/common
+        tests/fast_gdb/reader)
     target_link_libraries(fast_gdb_geometry_test_runner PRIVATE
         GTest::gtest fast_gdb_geometry)
     fast_gdb_enable_warnings(fast_gdb_geometry_test_runner)
@@ -573,14 +573,14 @@ if(BUILD_TESTING)
     if(FAST_GDB_WITH_GDAL)
         add_executable(fast_gdb_hybrid_test_runner
             tests/test_runner.cpp
-            tests/edgar/explorgdb/curve_gdal/test_gdal_curve_backend.cpp
+            tests/fast_gdb/curve_gdal/test_gdal_curve_backend.cpp
             ${FAST_GDB_REAL_DATA_TEST_SOURCES})
         target_include_directories(fast_gdb_hybrid_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
-            tests/edgar/explorgdb
-            tests/edgar/explorgdb/common
+            tests/fast_gdb
+            tests/fast_gdb/common
             ${FAST_GDB_READER_INCLUDE_DIRS}
-            tests/edgar/explorgdb/curve_gdal
+            tests/fast_gdb/curve_gdal
             src/fast_gdb/curve_gdal)
         target_compile_definitions(fast_gdb_hybrid_test_runner PRIVATE
             FAST_GDB_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -593,14 +593,14 @@ if(BUILD_TESTING)
         find_package(Threads REQUIRED)
         add_executable(fast_gdb_gdal_read_write_boundary_test_runner
             tests/test_runner.cpp
-            tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/test_gdal_write_fast_reader_visibility.cpp)
+            tests/fast_gdb/boundary/gdal_reader_lifecycle/test_gdal_write_fast_reader_visibility.cpp)
         target_include_directories(
             fast_gdb_gdal_read_write_boundary_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
-            tests/edgar/explorgdb/boundary/gdal_reader_lifecycle
-            tests/edgar/explorgdb
-            tests/edgar/explorgdb/common
-            tests/edgar/explorgdb/reader)
+            tests/fast_gdb/boundary/gdal_reader_lifecycle
+            tests/fast_gdb
+            tests/fast_gdb/common
+            tests/fast_gdb/reader)
         target_link_libraries(
             fast_gdb_gdal_read_write_boundary_test_runner PRIVATE
             GTest::gtest fast_gdb_internal ${FAST_GDB_GDAL_TARGET}
@@ -619,9 +619,9 @@ if(BUILD_TESTING)
             ${FAST_GDB_ADAPTIVE_READER_TEST_SOURCES})
         target_include_directories(fast_gdb_adaptive_reader_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
-            tests/edgar/explorgdb
-            tests/edgar/explorgdb/adaptive
-            tests/edgar/explorgdb/common
+            tests/fast_gdb
+            tests/fast_gdb/adaptive
+            tests/fast_gdb/common
             ${FAST_GDB_READER_INCLUDE_DIRS}
             src/fast_gdb/adaptive)
         target_link_libraries(fast_gdb_adaptive_reader_test_runner PRIVATE
@@ -639,22 +639,22 @@ if(BUILD_TESTING)
         if(FAST_GDB_WITH_GDAL)
             list(APPEND FULL_TEST_SOURCES
                  ${FAST_GDB_GDAL_PARITY_TEST_SOURCES}
-                 tests/edgar/explorgdb/curve_gdal/test_gdal_curve_backend.cpp
+                 tests/fast_gdb/curve_gdal/test_gdal_curve_backend.cpp
                  ${FAST_GDB_REAL_DATA_TEST_SOURCES})
         endif()
 
         add_executable(gdb_tutorial_test_runner ${FULL_TEST_SOURCES})
         target_include_directories(gdb_tutorial_test_runner PRIVATE
             ${FAST_GDB_TEST_INCLUDE_DIRS}
-            tests/edgar/explorgdb/integration/gdal_parity
-            tests/edgar/explorgdb
-            tests/edgar/explorgdb/common
-            tests/edgar/explorgdb/reader)
+            tests/fast_gdb/integration/gdal_parity
+            tests/fast_gdb
+            tests/fast_gdb/common
+            tests/fast_gdb/reader)
         target_compile_definitions(gdb_tutorial_test_runner PRIVATE
             FAST_GDB_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         if(FAST_GDB_WITH_GDAL)
             target_include_directories(gdb_tutorial_test_runner PRIVATE
-                tests/edgar/explorgdb/curve_gdal
+                tests/fast_gdb/curve_gdal
                 src/fast_gdb/curve_gdal)
         endif()
         target_link_libraries(gdb_tutorial_test_runner PRIVATE

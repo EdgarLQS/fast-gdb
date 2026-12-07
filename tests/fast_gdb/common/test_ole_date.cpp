@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_ole_date.cpp
+// tests/fast_gdb/test_ole_date.cpp
 // OLE DATE 转换测试
 
 #include "ole_date.h"

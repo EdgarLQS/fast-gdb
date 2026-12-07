@@ -5,8 +5,8 @@ on:
     paths:
       - 'src/fast_gdb/reader/**'
       - 'src/fast_gdb/curve_gdal/**'
-      - 'tests/edgar/explorgdb/integration/gdal_parity/**'
-      - 'tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/**'
+      - 'tests/fast_gdb/integration/gdal_parity/**'
+      - 'tests/fast_gdb/boundary/gdal_reader_lifecycle/**'
       - 'tests/package_consumer/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
@@ -16,8 +16,8 @@ on:
     paths:
       - 'src/fast_gdb/reader/**'
       - 'src/fast_gdb/curve_gdal/**'
-      - 'tests/edgar/explorgdb/integration/gdal_parity/**'
-      - 'tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/**'
+      - 'tests/fast_gdb/integration/gdal_parity/**'
+      - 'tests/fast_gdb/boundary/gdal_reader_lifecycle/**'
       - 'tests/package_consumer/**'
       - 'cmake/**'
       - 'CMakeLists.txt'

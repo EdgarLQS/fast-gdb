@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_binary_reader.cpp
+// tests/fast_gdb/test_binary_reader.cpp
 // BinaryReader 单元测试
 // 测试边界检查、字节序、seek/tell、非标准宽度整数读取
 

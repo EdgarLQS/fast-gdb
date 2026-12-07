@@ -3,14 +3,14 @@ Note: Google Test filter = AttributeIndexSafetyTest.UuidAsciiKeysUseTypedCanonic
 [----------] Global test environment set-up.
 [----------] 1 test from AttributeIndexSafetyTest
 [ RUN      ] AttributeIndexSafetyTest.UuidAsciiKeysUseTypedCanonicalOrderAcrossPages
-/src/tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp:616: Failure
+/src/tests/fast_gdb/reader/index/test_gdb_attribute_index_safety.cpp:616: Failure
 Expected equality of these values:
   materialized.query_string(literal, item.first)
     Which is: {}
   item.second
     Which is: { 2, 3 }
 
-/src/tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp:619: Failure
+/src/tests/fast_gdb/reader/index/test_gdb_attribute_index_safety.cpp:619: Failure
 Value of: direct.query_string_direct(literal, item.first, 6, result, &metrics)
   Actual: false
 Expected: true
@@ -20,653 +20,653 @@ Expected: true
 
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.HistoricalUuidPredicatesMatchIndependentRecordScan
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1705: Failure
 Expected equality of these values:
   indexed.execution_path
     Which is: "attribute:sequential"
   kPathAttributeAtx
     Which is: "attribute:atx"
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1706: Failure
 Value of: indexed.fallback_reason.empty()
   Actual: false
 Expected: true
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1634: guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1625: point
 
 [  FAILED  ] RealDataReleaseContractTest.HistoricalUuidPredicatesMatchIndependentRecordScan (14 ms)
 [----------] 1 test from RealDataReleaseContractTest (14 ms total)

@@ -12,9 +12,9 @@
 [12/16] Linking CXX executable bin/fast_gdb_adaptive_reader_test_runner
 [13/16] Linking CXX executable bin/verify_arcgis_indexes
 [14/16] Linking CXX executable bin/verify_gdal_indexes
-[15/16] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp.o
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp: In member function ‘virtual void SpatialWhereIndexFallbackTest_UnsupportedGeometryCannotBecomeSuccessfulPartialResult_Test::TestBody()’:
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:817:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
+[15/16] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp.o
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp: In member function ‘virtual void SpatialWhereIndexFallbackTest_UnsupportedGeometryCannotBecomeSuccessfulPartialResult_Test::TestBody()’:
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:817:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
   817 |         if (narrow && kind == QueryKind::SpatialWhere)
       |            ^
 [16/16] Linking CXX executable bin/gdb_tutorial_test_runner

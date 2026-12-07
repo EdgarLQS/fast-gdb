@@ -3,72 +3,72 @@ Note: Google Test filter = QueryWhereInternalTest.UuidPredicatesCompareValuesAcr
 [----------] Global test environment set-up.
 [----------] 1 test from QueryWhereInternalTest
 [ RUN      ] QueryWhereInternalTest.UuidPredicatesCompareValuesAcrossRowRepresentations
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:425: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:425: Failure
 Value of: evaluate_where(equals, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:430: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:430: Failure
 Value of: evaluate_where(in, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:425: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:425: Failure
 Value of: evaluate_where(equals, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:426: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:426: Failure
 Value of: evaluate_where(equals, record)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:430: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:430: Failure
 Value of: evaluate_where(in, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:431: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:431: Failure
 Value of: evaluate_where(in, record)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:436: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:436: Failure
 Value of: evaluate_where(smaller, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:425: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:425: Failure
 Value of: evaluate_where(equals, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:430: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:430: Failure
 Value of: evaluate_where(in, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:425: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:425: Failure
 Value of: evaluate_where(equals, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:426: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:426: Failure
 Value of: evaluate_where(equals, record)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:430: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:430: Failure
 Value of: evaluate_where(in, &ref, 1)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:431: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:431: Failure
 Value of: evaluate_where(in, record)
   Actual: false
 Expected: true
 
-/src/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp:436: Failure
+/src/tests/fast_gdb/reader/query/test_query_where_internal.cpp:436: Failure
 Value of: evaluate_where(smaller, &ref, 1)
   Actual: false
 Expected: true

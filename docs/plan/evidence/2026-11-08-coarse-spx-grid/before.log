@@ -3,7 +3,7 @@ Note: Google Test filter = SpatialIndexTest.CoarseGridOffsetAndSignedLevelsKeepP
 [----------] Global test environment set-up.
 [----------] 1 test from SpatialIndexTest
 [ RUN      ] SpatialIndexTest.CoarseGridOffsetAndSignedLevelsKeepPointCandidates
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -11,7 +11,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -64 version=1 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -19,7 +19,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -0.25 version=1 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -27,7 +27,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 0 version=1 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -35,7 +35,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 3.9999999989999999 version=1 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -43,7 +43,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 4 version=1 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -51,7 +51,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 64 version=1 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -59,7 +59,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -64 version=1 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -67,7 +67,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -0.25 version=1 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -75,7 +75,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 0 version=1 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -83,7 +83,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 3.9999999989999999 version=1 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -91,7 +91,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 4 version=1 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -99,7 +99,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 64 version=1 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -107,7 +107,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -64 version=2 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -115,7 +115,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -0.25 version=2 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -123,7 +123,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 0 version=2 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -131,7 +131,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 3.9999999989999999 version=2 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -139,7 +139,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 4 version=2 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -147,7 +147,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 64 version=2 branch=false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -155,7 +155,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -64 version=2 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -163,7 +163,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 -0.25 version=2 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -171,7 +171,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 0 version=2 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -179,7 +179,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 3.9999999989999999 version=2 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }
@@ -187,7 +187,7 @@ Expected equality of these values:
     Which is: { 0, 1, 2 }
 4 version=2 branch=true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp:393: Failure
 Expected equality of these values:
   fids
     Which is: { 0 }

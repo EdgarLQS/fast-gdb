@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp
+// tests/fast_gdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp
 // 100K Point WKB-first 全对象读取、按需 WKT 与 GDAL 对照基准。
 
 #include <gtest/gtest.h>

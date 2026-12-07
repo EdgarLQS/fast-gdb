@@ -21,6 +21,6 @@
 <h2>闭卷复述</h2>
 <details><summary>Planner 的正确性优先级是什么？</summary><p>先保证候选不会漏掉合法结果和最终语义一致，再优化候选规模与 I/O。</p></details>
 <details><summary>Cursor 为什么有生命周期约束？</summary><p>它借用 Layer 的文件、映射、Schema 和查询状态；源变化或并发 Cursor 可能使这些前提失效。</p></details>
-<h2>源码与测试</h2><ul><li><a href="../../../../src/fast_gdb/reader/query/query_engine.cpp">query_engine.cpp</a></li><li><a href="../../../../src/fast_gdb/reader/index/gdb_attribute_index.cpp">gdb_attribute_index.cpp</a></li><li><a href="../../../../tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp">test_query_where_internal.cpp</a></li></ul>
+<h2>源码与测试</h2><ul><li><a href="../../../../src/fast_gdb/reader/query/query_engine.cpp">query_engine.cpp</a></li><li><a href="../../../../src/fast_gdb/reader/index/gdb_attribute_index.cpp">gdb_attribute_index.cpp</a></li><li><a href="../../../../tests/fast_gdb/reader/query/test_query_where_internal.cpp">test_query_where_internal.cpp</a></li></ul>
 <footer>本周完成后，应该能审核 AI 的执行计划，而不需要亲手实现 Planner。有任何不清楚的地方，请继续向 AI 提问。</footer>
 </main></body></html>

@@ -7,14 +7,14 @@ on:
       - 'CMakeLists.txt'
       - 'cmake/**'
       - 'src/fast_gdb/reader/**'
-      - 'tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp'
-      - 'tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_*.cpp'
-      - 'tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp'
-      - 'tests/edgar/explorgdb/reader/format/test_catalog_index_metadata_cache.cpp'
-      - 'tests/edgar/explorgdb/reader/index/test_gdb_spatial_index_merge.cpp'
-      - 'tests/edgar/explorgdb/reader/format/test_catalog_resolver.cpp'
-      - 'tests/edgar/explorgdb/reader/geometry/test_geometry_contracts.cpp'
-      - 'tests/edgar/explorgdb/reader/geometry/test_geometry_writer_exact.cpp'
+      - 'tests/fast_gdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp'
+      - 'tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_*.cpp'
+      - 'tests/fast_gdb/reader/index/test_gdb_attribute_index_safety.cpp'
+      - 'tests/fast_gdb/reader/format/test_catalog_index_metadata_cache.cpp'
+      - 'tests/fast_gdb/reader/index/test_gdb_spatial_index_merge.cpp'
+      - 'tests/fast_gdb/reader/format/test_catalog_resolver.cpp'
+      - 'tests/fast_gdb/reader/geometry/test_geometry_contracts.cpp'
+      - 'tests/fast_gdb/reader/geometry/test_geometry_writer_exact.cpp'
   workflow_dispatch:
 
 permissions:

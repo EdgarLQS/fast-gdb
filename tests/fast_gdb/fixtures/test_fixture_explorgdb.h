@@ -1,4 +1,4 @@
-// tests/edgar/explorgdb/test_fixture_explorgdb.h
+// tests/fast_gdb/test_fixture_explorgdb.h
 // explorgdb 自包含测试 fixture — 不依赖外部 .gdb 文件
 //
 // 设计目标：

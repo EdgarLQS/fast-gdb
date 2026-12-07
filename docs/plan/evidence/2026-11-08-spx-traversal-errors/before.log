@@ -3,26 +3,26 @@ Note: Google Test filter = SpatialWhereIndexFallbackTest.ParsedSpxWithUnreadable
 [----------] Global test environment set-up.
 [----------] 1 test from SpatialWhereIndexFallbackTest
 [ RUN      ] SpatialWhereIndexFallbackTest.ParsedSpxWithUnreadableLeafCannotReturnSuccessfulEmptyResult
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:889: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:889: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: {}
   kind == QueryKind::SpatialBbox ? (std::vector<RowSlot>{0, 1, 2}) : (std::vector<RowSlot>{1, 2})
     Which is: { 0, 1, 2 }
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:890: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:890: Failure
 Value of: result.fallback_reason.empty()
   Actual: true
 Expected: false
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:889: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:889: Failure
 Expected equality of these values:
   result.matched_fids
     Which is: {}
   kind == QueryKind::SpatialBbox ? (std::vector<RowSlot>{0, 1, 2}) : (std::vector<RowSlot>{1, 2})
     Which is: { 1, 2 }
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:890: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:890: Failure
 Value of: result.fallback_reason.empty()
   Actual: true
 Expected: false

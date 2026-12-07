@@ -37,7 +37,7 @@ DELIVERED_STATES = {"pilot", "current"}
 ALLOWED_LAB_ROOTS = (
     "docs/gdb/learning",
     "src/fast_gdb",
-    "tests/edgar/explorgdb",
+    "tests/fast_gdb",
     "tests/createdata",
     "test_data/gdb/acceptance_metadata",
 )

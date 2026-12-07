@@ -3,12 +3,12 @@ Note: Google Test filter = GdbIndexesExpressionTest.FailedReadCannotExposeStaleO
 [----------] Global test environment set-up.
 [----------] 1 test from GdbIndexesExpressionTest
 [ RUN      ] GdbIndexesExpressionTest.FailedReadCannotExposeStaleOrPartialMetadata
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdbindexes_expression.cpp:84: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdbindexes_expression.cpp:84: Failure
 Value of: parser.entries().empty()
   Actual: false
 Expected: true
 
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/index/test_gdbindexes_expression.cpp:84: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/index/test_gdbindexes_expression.cpp:84: Failure
 Value of: parser.entries().empty()
   Actual: false
 Expected: true
