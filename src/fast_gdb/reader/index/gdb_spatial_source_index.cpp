@@ -1,5 +1,6 @@
 #include "gdb_spatial_source_index.h"
 #include "gdb_spatial_index.h"
+#include "file_stamp.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -30,9 +31,8 @@ size_t SpatialSourceIndex::entries() const {
 }
 
 bool SpatialSourceIndex::stable() const {
-    TablxCacheKey handle, path;
-    return parser_ && TablxCache::make_key_from_fd(parser_->fd_, handle) &&
-        TablxCache::make_key(path_, path) && handle == identity_ && path == identity_;
+    return parser_ &&
+        file_source_is_current(parser_->fd_, path_, identity_);
 }
 
 bool SpatialSourceIndex::read(ObjectId page, std::vector<uint8_t>& buffer) const {

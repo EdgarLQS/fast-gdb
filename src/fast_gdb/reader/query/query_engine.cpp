@@ -6,6 +6,7 @@
 #include "attribute_index_binding.h"
 #include "catalog_resolver.h"
 #include "explorgdb_constants.h"
+#include "file_stamp.h"
 #include "gdb_geometry.h"
 #include "gdb_indexes.h"
 #include "query_where_internal.h"
@@ -454,10 +455,11 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
 }
 
 bool QueryEngine::source_current() const {
-    TablxCacheKey table, tablx;
     return parser_ && source_tablx_identity_ &&
-        TablxCache::make_key(resolved_.table_path, table) && table == parser_->source_identity() &&
-        TablxCache::make_key(resolved_.tablx_path, tablx) && tablx == *source_tablx_identity_;
+        source_path_matches_stamp(
+            resolved_.table_path, parser_->source_identity()) &&
+        source_path_matches_stamp(
+            resolved_.tablx_path, *source_tablx_identity_);
 }
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。

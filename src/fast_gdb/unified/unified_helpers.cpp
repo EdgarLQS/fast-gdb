@@ -30,29 +30,8 @@ Error expired_dataset_error() {
 
 bool capture_source_snapshot(
         const std::string& path,
-        std::unordered_map<std::string, explorgdb::TablxCacheKey>& snapshot) {
-    try {
-        snapshot.clear();
-        std::error_code error;
-        std::filesystem::directory_iterator iterator(
-            std::filesystem::u8path(path), error);
-        if (error) return false;
-        for (const auto& entry : iterator) {
-            if (!entry.is_regular_file(error)) {
-                if (error) return false;
-                continue;
-            }
-            explorgdb::TablxCacheKey identity;
-            if (!explorgdb::TablxCache::make_key(
-                    entry.path().u8string(), identity)) {
-                return false;
-            }
-            snapshot.emplace(entry.path().filename().u8string(), identity);
-        }
-        return !error;
-    } catch (...) {
-        return false;
-    }
+        explorgdb::SourceSnapshot& snapshot) {
+    return explorgdb::capture_source_snapshot(path, snapshot);
 }
 
 bool source_is_current(
@@ -60,25 +39,21 @@ bool source_is_current(
     if (!state) return false;
     if (!state->has_source_snapshot) return true;
     try {
-        std::unordered_map<std::string, explorgdb::TablxCacheKey> current;
-        return capture_source_snapshot(
-                   state->source.normalized_uri, current) &&
-               current == state->source_snapshot;
+        return explorgdb::source_snapshot_is_current(
+            state->source.normalized_uri, state->source_snapshot);
     } catch (...) {
         return false;
     }
 }
 
-void invalidate_tablx_cache(
-        const std::unordered_map<std::string,
-                                 explorgdb::TablxCacheKey>& snapshot) {
+void invalidate_tablx_cache(const explorgdb::SourceSnapshot& snapshot) {
     constexpr std::string_view extension = ".gdbtablx";
     auto& cache = explorgdb::TablxCache::instance();
     for (const auto& entry : snapshot) {
         if (entry.first.size() >= extension.size() &&
             entry.first.compare(entry.first.size() - extension.size(),
                                 extension.size(), extension) == 0) {
-            cache.invalidate(entry.second);
+            cache.invalidate(explorgdb::TablxCacheKey{entry.second});
         }
     }
 }

@@ -7,6 +7,7 @@
 #include "gdb_tablx.h"
 #include "gdb_tablx_cache.h"
 #include "explorgdb_constants.h"
+#include "file_stamp.h"
 
 #include <algorithm>
 #include <fcntl.h>
@@ -166,17 +167,7 @@ bool GdbTableParser::open() {
 }
 
 bool GdbTableParser::source_is_current() const noexcept {
-    try {
-        if (fd_ < 0) return false;
-        TablxCacheKey handle_identity;
-        TablxCacheKey path_identity;
-        return TablxCache::make_key_from_fd(fd_, handle_identity) &&
-               TablxCache::make_key(file_path_, path_identity) &&
-               handle_identity == source_identity_ &&
-               path_identity == source_identity_;
-    } catch (...) {
-        return false;
-    }
+    return file_source_is_current(fd_, file_path_, source_identity_);
 }
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。

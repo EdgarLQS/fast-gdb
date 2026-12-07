@@ -8,6 +8,7 @@
 #include "unified.h"
 
 #include "adaptive_reader.h"
+#include "file_stamp.h"
 #include "gdb_tablx_cache.h"
 #include "ole_date.h"
 #include "reader.h"
@@ -82,8 +83,7 @@ struct DatasetState {
     OpenOptions options;
     std::shared_ptr<DatasetLifetime> lifetime =
         std::make_shared<DatasetLifetime>();
-    std::unordered_map<std::string, explorgdb::TablxCacheKey>
-        source_snapshot;
+    explorgdb::SourceSnapshot source_snapshot;
     bool has_source_snapshot = false;
     BackendReport report;
     ConsistencyReport consistency;
@@ -205,10 +205,10 @@ bool dataset_expired(const std::shared_ptr<detail::DatasetState>& state) noexcep
 Error expired_dataset_error();
 bool capture_source_snapshot(
     const std::string& path,
-    std::unordered_map<std::string, explorgdb::TablxCacheKey>& snapshot);
+    explorgdb::SourceSnapshot& snapshot);
 bool source_is_current(const std::shared_ptr<detail::DatasetState>& state) noexcept;
 void invalidate_tablx_cache(
-    const std::unordered_map<std::string, explorgdb::TablxCacheKey>& snapshot);
+    const explorgdb::SourceSnapshot& snapshot);
 Error changed_source_error();
 Result<detail::CursorRegistration> register_cursor(
     const std::shared_ptr<detail::DatasetState>& state);

@@ -4,6 +4,7 @@
 #include "reader.h"
 
 #include "catalog_resolver.h"
+#include "file_stamp.h"
 #include "gdb_catalog.h"
 #include "gdb_tablx_cache.h"
 
@@ -24,7 +25,7 @@ struct ReaderState {
     std::shared_ptr<CatalogResolver> resolver;
     std::shared_ptr<QueryPreparationCache> query_preparation_cache =
         make_query_preparation_cache();
-    std::unordered_map<std::string, TablxCacheKey> source_snapshot;
+    SourceSnapshot source_snapshot;
     std::mutex spatial_index_mutex;
     std::unordered_map<std::string, std::optional<bool>> spatial_index_flags;
 
@@ -49,47 +50,12 @@ struct ReaderState {
     }
 
     bool capture_source_snapshot() {
-        source_snapshot.clear();
-        std::error_code error;
-        std::filesystem::directory_iterator iterator(
-            std::filesystem::u8path(source_path), error);
-        if (error) return false;
-        for (const auto& entry : iterator) {
-            if (!entry.is_regular_file(error)) {
-                if (error) return false;
-                continue;
-            }
-            TablxCacheKey identity;
-            if (!TablxCache::make_key(entry.path().u8string(), identity))
-                return false;
-            source_snapshot.emplace(
-                entry.path().filename().u8string(), identity);
-        }
-        return true;
+        return explorgdb::capture_source_snapshot(source_path, source_snapshot);
     }
 
     bool source_is_current() const noexcept {
-        try {
-            std::unordered_map<std::string, TablxCacheKey> current_snapshot;
-            std::error_code error;
-            std::filesystem::directory_iterator iterator(
-                std::filesystem::u8path(source_path), error);
-            if (error) return false;
-            for (const auto& entry : iterator) {
-                if (!entry.is_regular_file(error)) {
-                    if (error) return false;
-                    continue;
-                }
-                TablxCacheKey identity;
-                if (!TablxCache::make_key(entry.path().u8string(), identity))
-                    return false;
-                current_snapshot.emplace(
-                    entry.path().filename().u8string(), identity);
-            }
-            return current_snapshot == source_snapshot;
-        } catch (...) {
-            return false;
-        }
+        return explorgdb::source_snapshot_is_current(
+            source_path, source_snapshot);
     }
 };
 

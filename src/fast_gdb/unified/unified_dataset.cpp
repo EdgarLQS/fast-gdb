@@ -49,7 +49,7 @@ Result<Dataset> Dataset::open(std::string uri, OpenOptions options) {
                 ErrorCode::SourceNotFound,
                 "FileGDB directory does not exist or is inaccessible");
         }
-        state->has_source_snapshot = capture_source_snapshot(
+        state->has_source_snapshot = unified_detail_impl::capture_source_snapshot(
             state->source.normalized_uri, state->source_snapshot);
         if (!state->has_source_snapshot) {
             return make_error(
@@ -147,8 +147,8 @@ Result<Dataset> Dataset::refresh() const {
     }
     // Invalidate old and current source identities without evicting other GDBs.
     invalidate_tablx_cache(state->source_snapshot);
-    std::unordered_map<std::string, explorgdb::TablxCacheKey> current_snapshot;
-    if (capture_source_snapshot(
+    explorgdb::SourceSnapshot current_snapshot;
+    if (unified_detail_impl::capture_source_snapshot(
             state->source.normalized_uri, current_snapshot)) {
         invalidate_tablx_cache(current_snapshot);
     }

@@ -4,6 +4,8 @@
 
 #include <fcntl.h>
 
+#include <filesystem>
+
 #ifdef _WIN32
 #include "windows_posix_compat.h"  // NOMINMAX, Windows.h, CreateFileW
 #else
@@ -70,6 +72,75 @@ bool capture_file_stamp_path(const std::string& file_path,
     ::close(fd);
 #endif
     return success;
+}
+
+bool capture_source_snapshot(const std::string& directory_path,
+                             SourceSnapshot& snapshot) noexcept {
+    try {
+        snapshot.clear();
+        std::error_code error;
+        std::filesystem::directory_iterator iterator(
+            std::filesystem::u8path(directory_path), error);
+        if (error) return false;
+        for (const auto& entry : iterator) {
+            if (!entry.is_regular_file(error)) {
+                if (error) return false;
+                continue;
+            }
+            FileStamp identity;
+            if (!capture_file_stamp_path(entry.path().u8string(), identity)) {
+                return false;
+            }
+            snapshot.emplace(entry.path().filename().u8string(), identity);
+        }
+        return !error;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool source_snapshot_is_current(const std::string& directory_path,
+                                const SourceSnapshot& snapshot) noexcept {
+    try {
+        SourceSnapshot current;
+        return capture_source_snapshot(directory_path, current) &&
+               current == snapshot;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool file_handle_matches_stamp(int file_descriptor,
+                               const std::string& file_path,
+                               const FileStamp& frozen) noexcept {
+    if (file_descriptor < 0) return false;
+    FileStamp handle_identity;
+    FileStamp path_identity;
+    return capture_file_stamp(file_descriptor, handle_identity) &&
+           capture_file_stamp_path(file_path, path_identity) &&
+           handle_identity.is_current_for(frozen) &&
+           path_identity.is_current_for(frozen);
+}
+
+bool file_source_is_current(int file_descriptor,
+                            const std::string& file_path,
+                            const FileStamp& frozen) noexcept {
+    try {
+        return file_handle_matches_stamp(file_descriptor, file_path, frozen);
+    } catch (...) {
+        return false;
+    }
+}
+
+bool source_path_matches_stamp(const std::string& file_path,
+                               const FileStamp& frozen) noexcept {
+    try {
+        FileStamp path_identity;
+        return capture_file_stamp_path(file_path, path_identity) &&
+               path_identity.is_current_for(frozen);
+    } catch (...) {
+        return false;
+    }
 }
 
 }  // namespace explorgdb

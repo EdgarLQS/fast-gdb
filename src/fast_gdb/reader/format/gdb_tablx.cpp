@@ -27,6 +27,7 @@
 
 #include "gdb_tablx.h"
 #include "binary_reader.h"
+#include "file_stamp.h"
 #include <algorithm>
 #include <cerrno>
 #include <fcntl.h>
@@ -97,16 +98,8 @@ void GdbTablxParser::close_file_unlocked() noexcept {
 }
 
 bool GdbTablxParser::source_is_current_unlocked() const noexcept {
-    try {
-        if (file_descriptor_ < 0) return false;
-        TablxCacheKey handle_key;
-        TablxCacheKey path_key;
-        return TablxCache::make_key_from_fd(file_descriptor_, handle_key) &&
-               TablxCache::make_key(file_path_, path_key) &&
-               handle_key == file_identity_ && path_key == file_identity_;
-    } catch (...) {
-        return false;
-    }
+    return file_source_is_current(
+        file_descriptor_, file_path_, file_identity_);
 }
 
 bool GdbTablxParser::source_is_current() const noexcept {
