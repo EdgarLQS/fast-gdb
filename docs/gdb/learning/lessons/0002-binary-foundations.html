@@ -24,6 +24,6 @@ xxd -g 4 -l 64 test_data/gdb/acceptance_metadata.gdb/a00000001.gdbtable</pre><p>
 <details><summary>为什么 offset 与 FID 不是同一个概念？</summary><p>FID 是逻辑标识；offset 是文件位置。TABLX 才负责把逻辑 slot 映射到物理位置。</p></details>
 <details><summary>bitmap 的位数由什么决定？</summary><p>由参与位图的逻辑字段集合决定，而不是简单等于所有字段数量。</p></details>
 <h2>源码锚点</h2>
-<ul><li><a href="../../../../src/edgar/explorgdb/common/binary_reader.cpp">binary_reader.cpp</a></li><li><a href="../../../../src/edgar/explorgdb/common/varint.cpp">varint.cpp</a></li><li><a href="../../../../tests/edgar/explorgdb/common/test_varint.cpp">test_varint.cpp</a></li></ul>
+<ul><li><a href="../../../../src/fast_gdb/common/binary_reader.cpp">binary_reader.cpp</a></li><li><a href="../../../../src/fast_gdb/common/varint.cpp">varint.cpp</a></li><li><a href="../../../../tests/edgar/explorgdb/common/test_varint.cpp">test_varint.cpp</a></li></ul>
 <footer>先在学习台展开 M02 标准答案，再向 AI 要求它同时给出“字节解释”和“为什么能确定这种解释”。有任何不清楚的地方，请继续向 AI 提问。</footer>
 </main></body></html>

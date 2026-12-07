@@ -67,6 +67,12 @@ jobs:
             echo "Writer symbols must not be exported"
             exit 1
           fi
+          # O5 contract: only unified consumer surfaces are exported; internal
+          # static libraries must not appear as consumer targets.
+          if grep -R -E 'fast_gdb::(geometry_core|common|reader|curve_gdal)([^a-z_]|$)' "$exported"; then
+            echo "Internal libraries must not be exported as consumer targets"
+            exit 1
+          fi
 
       - name: Configure installed linear consumer
         run: >-

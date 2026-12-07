@@ -349,8 +349,13 @@ if(FAST_GDB_BUILD_ADAPTIVE_READER)
         ${FAST_GDB_READER_INCLUDE_DIRS})
     target_link_libraries(fast_gdb_adaptive PUBLIC
         fast_gdb_internal ${FAST_GDB_GDAL_TARGET} Threads::Threads)
-    if(FAST_GDB_BUILD_UNIFIED)
-        target_link_libraries(fast_gdb_adaptive PUBLIC fast_gdb_runtime)
+    if(FAST_GDB_BUILD_UNIFIED AND NOT FAST_GDB_SINGLE_SHARED)
+        # O5 contract: fold the adaptive implementation into the shared runtime
+        # so the package ships one runtime library. The static library stays
+        # installed for source compatibility and is left out of the export set.
+        target_sources(fast_gdb_runtime PRIVATE
+            $<TARGET_OBJECTS:fast_gdb_adaptive>)
+        set(FAST_GDB_ADAPTIVE_EXPORTED FALSE)
     endif()
     target_compile_features(fast_gdb_adaptive PUBLIC cxx_std_17)
     fast_gdb_enable_warnings(fast_gdb_adaptive)
@@ -453,6 +458,9 @@ if(BUILD_TESTING)
         tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_null.cpp
         tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_uuid.cpp
         tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp)
+    # O5 contract: the adaptive public surface is fast_gdb::adaptive, which
+    # links the shared runtime and installs only adaptive_reader.h. Adaptive
+    # backend/session headers are internal and no longer installed.
     set(FAST_GDB_ADAPTIVE_READER_TEST_SOURCES
         tests/edgar/explorgdb/adaptive/test_adaptive_gdal_open_failure.cpp
         tests/edgar/explorgdb/adaptive/test_adaptive_official_backends.cpp
@@ -613,7 +621,7 @@ if(BUILD_TESTING)
             ${FAST_GDB_READER_INCLUDE_DIRS}
             src/fast_gdb/adaptive)
         target_link_libraries(fast_gdb_adaptive_reader_test_runner PRIVATE
-            GTest::gtest fast_gdb_adaptive Threads::Threads)
+            GTest::gtest fast_gdb_adaptive fast_gdb_runtime Threads::Threads)
         fast_gdb_enable_warnings(fast_gdb_adaptive_reader_test_runner)
         gtest_discover_tests(fast_gdb_adaptive_reader_test_runner
                              TEST_PREFIX "adaptive-reader.")

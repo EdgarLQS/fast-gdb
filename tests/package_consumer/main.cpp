@@ -1,7 +1,8 @@
 #include <type_traits>
 
+// Installed reader headers live under include/fast_gdb/reader (P1.5 layout).
 #ifndef FAST_GDB_CONSUMER_UNIFIED
-#include <reader.h>
+#include <fast_gdb/reader/reader.h>
 
 static_assert(!std::is_copy_constructible<explorgdb::Reader>::value,
               "installed Reader must be move-only");

@@ -250,7 +250,9 @@ FastLayerExtensions::read_native_by_fid(
     NativeReadLimits limits = {});
 ```
 
-获取 `FastLayerExtensions` 即进入 `FastOnly` 合同：
+> 状态说明（2026-12）：`FastLayerExtensions` 已从公共面移除（见 P1 重构记录），fast-only 语义改由 `OpenOptions::backend = BackendPreference::FastOnly` 表达。以下代码块为历史设计草案，仅供参考。
+
+获取 fast-only 扩展即进入 `FastOnly` 合同：
 
 - 能返回 FileGDB 原始字段类型；
 - OLE 时间原值；

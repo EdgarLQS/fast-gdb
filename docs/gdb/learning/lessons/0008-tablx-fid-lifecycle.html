@@ -16,6 +16,6 @@
 <h2>AI 审核题</h2><blockquote>AI 为节省内存，只保留非零 offset 数组，并用数组下标作为 FID。</blockquote><p>审核要点：这会压缩稀疏 slot，破坏 FID 对应关系。</p>
 <h2>闭卷复述</h2>
 <details><summary>空间复用为什么不等于 FID 复用？</summary><p>freelist 管理物理字节区域；FID 分配管理逻辑标识，二者是不同层。</p></details>
-<h2>源码锚点</h2><ul><li><a href="../../../../src/edgar/explorgdb/reader/format/gdb_tablx.cpp">gdb_tablx.cpp</a></li><li><a href="../../../../tests/edgar/explorgdb/reader/format/test_gdbtablx.cpp">test_gdbtablx.cpp</a></li><li><a href="https://gdal.org/en/stable/drivers/vector/openfilegdb.html">GDAL REPACK and limitations</a></li></ul>
+<h2>源码锚点</h2><ul><li><a href="../../../../src/fast_gdb/reader/format/gdb_tablx.cpp">gdb_tablx.cpp</a></li><li><a href="../../../../tests/edgar/explorgdb/reader/format/test_gdbtablx.cpp">test_gdbtablx.cpp</a></li><li><a href="https://gdal.org/en/stable/drivers/vector/openfilegdb.html">GDAL REPACK and limitations</a></li></ul>
 <footer>能清楚区分四个概念后，才进入坐标和几何部分。有任何不清楚的地方，请继续向 AI 提问。</footer>
 </main></body></html>

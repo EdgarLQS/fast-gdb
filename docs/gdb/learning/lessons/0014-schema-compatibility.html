@@ -19,6 +19,6 @@ feature dataset    ─→ catalog hierarchy + shared spatial reference</pre>
 <h2>闭卷复述</h2>
 <details><summary>missing、empty、unreadable 为什么必须分开？</summary><p>它们分别表示不存在、有效但无数据和解析失败；合并会把兼容或损坏问题伪装成正常结果。</p></details>
 <details><summary>Reader-only 与了解 freelist 是否矛盾？</summary><p>不矛盾。理解 Writer 产生的磁盘状态有助于正确读取，但不意味着产品提供 Writer。</p></details>
-<h2>资料与源码</h2><ul><li><a href="https://pro.arcgis.com/en/pro-app/latest/help/data/geodatabases/overview/defining-fields-in-tables.htm">Esri fields, domains and subtypes</a></li><li><a href="../../../../src/edgar/explorgdb/reader/format/metadata_reader.cpp">metadata_reader.cpp</a></li><li><a href="../../../../tests/createdata/DATASET_GUIDE.md">acceptance dataset guide</a></li></ul>
+<h2>资料与源码</h2><ul><li><a href="https://pro.arcgis.com/en/pro-app/latest/help/data/geodatabases/overview/defining-fields-in-tables.htm">Esri fields, domains and subtypes</a></li><li><a href="../../../../src/fast_gdb/reader/format/metadata_reader.cpp">metadata_reader.cpp</a></li><li><a href="../../../../tests/createdata/DATASET_GUIDE.md">acceptance dataset guide</a></li></ul>
 <footer>第一阶段结束：此时应能完整解释矢量 Reader，而不是只会列文件后缀。有任何不清楚的地方，请继续向 AI 提问。</footer>
 </main></body></html>

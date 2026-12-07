@@ -2,6 +2,40 @@
 
 All notable changes to fast-gdb are documented in this file.
 
+## [Unreleased]
+
+### Changed (breaking)
+
+- Installed package exports only unified consumer surfaces: `fast_gdb::unified`,
+  `fast_gdb::linear`, `fast_gdb::hybrid` and `fast_gdb::adaptive`. The internal
+  static libraries are no longer installed or exported, so
+  `fast_gdb::geometry_core`, `fast_gdb::common`, `fast_gdb::reader` and
+  `fast_gdb::curve_gdal` targets no longer exist for consumers.
+- Every exported surface links the shared `fast_gdb_runtime`; the default build
+  now installs a single dynamic library, matching `FAST_GDB_SINGLE_SHARED=ON`.
+
+### Changed
+
+- Staleness detection for the Reader, unified `Dataset`, table/tablx parsers,
+  spatial index and query engine is unified on `FileStamp` in `file_stamp.h`;
+  directory snapshots now also include `ctime`, so a same-size rewrite within
+  one timestamp tick is detected more reliably.
+- Backend selection is converged: `unified_backend.cpp` is the single dispatch
+  point for FID reads and ambiguous-path layer selection.
+
+- Installed adaptive headers narrowed to the public `adaptive_reader.h`;
+  backend/session headers are internal. The adaptive implementation is folded
+  into `fast_gdb_runtime` in the default build as well.
+- `README`-facing docs, learning lessons and `tests/package_consumer` point at
+  the post-P1.5 `src/fast_gdb` paths and installed header layout.
+
+### Added
+
+- `unified/test_backend_contract.cpp` locks the four dispatch paths (FastOnly
+  rejection, Auto capability-gap fallback, SourceBusy, GdalUnverified fallback).
+- `build-matrix` runs the `adaptive-reader` subset and a Linux single-shared job
+  that installs and consumes the unified package.
+
 ## [0.2.0] - 2026-07-31
 
 ### Changed

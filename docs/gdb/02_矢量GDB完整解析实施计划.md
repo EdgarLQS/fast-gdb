@@ -54,7 +54,7 @@
 
 统一 API 的 GDAL-only 路径按 GDAL 能力暴露域、关系和分组；ArcGIS 专有 Subtype XML、FastGdb 系统表审计及完整 `GDB_Items` 原始对象读取标记为 `Unsupported`。FastGdb 元数据 XML 已由 pugixml 1.16 解析，并报告缺失、空、损坏和未知结构；工作空间对象清单、按 UUID 读取 typed 属性/原始 Definition 和逐项失败完整性审计已按总计划 S2.4 完成，详见 [验证记录](../plan/evidence/2026-11-05-S2.4-catalog-inventory.md)。
 
-当前公开快照的字段范围见 `src/edgar/explorgdb/reader/api/reader.h`；当前 `read_metadata()` 的组装逻辑见 `src/edgar/explorgdb/reader/api/reader.cpp`。
+当前公开快照的字段范围见 `src/fast_gdb/reader/api/reader.h`；当前 `read_metadata()` 的组装逻辑见 `src/fast_gdb/reader/api/reader.cpp`。
 
 ### P0：无损字段和系统表读取
 
