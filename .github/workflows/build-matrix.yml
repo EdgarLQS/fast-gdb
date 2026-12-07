@@ -100,4 +100,66 @@ jobs:
             export PATH="$CONDA_PREFIX/bin:$PATH"
           fi
           ctest --test-dir build -C Release --output-on-failure \
-            -R '^(geometry|hybrid|unified|fastfilegdb|fastfilegdb-mismatch|adaptive)\.'
+            -R '^(geometry|hybrid|unified|fastfilegdb|fastfilegdb-mismatch|adaptive|adaptive-reader)\.'
+
+  # Single-shared release form: one libfast_gdb_runtime, no exported internal
+  # static libraries. Builds the same deterministic subset plus the installed
+  # unified package consumer. Linux only (the form is platform-neutral; the
+  # regular matrix already covers three platforms).
+  build-single-shared:
+    name: build-x64-linux-single-shared
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          auto-update-conda: true
+          activate-environment: fast-gdb-build
+          channels: conda-forge
+          channel-priority: strict
+          python-version: "3.12"
+
+      - name: Install GDAL and build tools
+        run: conda install -y "gdal=3.13.*" cmake ninja
+
+      - name: Configure (single shared)
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
+            -DFAST_GDB_WITH_GDAL=ON \
+            -DFAST_GDB_BUILD_UNIFIED=ON \
+            -DFAST_GDB_SINGLE_SHARED=ON \
+            -DFAST_GDB_BUILD_ADAPTIVE_READER=ON \
+            -DFAST_GDB_BUILD_FULL_TESTS=OFF \
+            -DFAST_GDB_BUILD_TOOLS=ON \
+            -DBUILD_TESTING=ON
+
+      - name: Build (all targets)
+        run: cmake --build build --parallel
+
+      - name: Test (cross-platform subset)
+        run: |
+          export PATH="$CONDA_PREFIX/bin:$PATH"
+          ctest --test-dir build --output-on-failure \
+            -R '^(geometry|hybrid|unified|fastfilegdb|fastfilegdb-mismatch|adaptive|adaptive-reader)\.'
+
+      - name: Install and consume unified package
+        run: |
+          cmake --install build --prefix "$PWD/install"
+          # Single shared form: exactly one runtime library, no static internals.
+          test -f "$PWD/install/lib/libfast_gdb_runtime.so"
+          if ls "$PWD"/install/lib/libfast_gdb_{geometry,common,internal,curve_gdal}.* 2>/dev/null; then
+            echo "single-shared form must not install internal static libraries"
+            exit 1
+          fi
+          cmake -S tests/package_consumer -B build-consumer -G Ninja \
+            -DCMAKE_PREFIX_PATH="$PWD/install;$CONDA_PREFIX" \
+            -DFAST_GDB_CONSUMER_TARGET=unified
+          cmake --build build-consumer --parallel
+          ctest --test-dir build-consumer --output-on-failure

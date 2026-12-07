@@ -478,6 +478,7 @@ if(BUILD_TESTING)
     if(FAST_GDB_BUILD_UNIFIED)
         add_executable(fast_gdb_unified_test_runner
             tests/test_runner.cpp
+            tests/edgar/explorgdb/unified/test_backend_contract.cpp
             tests/edgar/explorgdb/unified/test_routing.cpp
             tests/edgar/explorgdb/unified/test_unified_fast.cpp)
         target_include_directories(fast_gdb_unified_test_runner PRIVATE
