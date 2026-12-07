@@ -1,0 +1,12 @@
+{
+  "scenario": "wkb-first-full-feature-spatial-where-100k",
+  "timing_scope": "engine-or-dataset-open-through-last-feature",
+  "feature_count": 100000,
+  "result_count": 1000,
+  "sample_count": 5,
+  "cursor_median_ms": 0.883,
+  "record_geometry_median_ms": 0.853,
+  "gdal_median_ms": 1.06,
+  "correct": true,
+  "checksum": 2256944716996413847
+}
