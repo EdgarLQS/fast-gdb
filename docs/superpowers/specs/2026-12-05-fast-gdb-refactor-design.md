@@ -378,6 +378,12 @@ cmake --install <build-dir> --prefix <install-dir>
 python3 tools/ci/compare_oracle.py baseline/result-oracle.json <new-result.json>
 ```
 
+**CI 绿色是硬门禁**：任何提交（任意分支、任意阶段）都必须让 `build-matrix`
+工作流在 Linux x64、macOS arm64、Windows x64 三个平台全部 `success`。该工作流在每次
+push 时运行，使用跨平台子集测试（`geometry|hybrid|unified|fastfilegdb|adaptive`，
+`FAST_GDB_BUILD_FULL_TESTS=OFF`）。红灯时不得在其上继续堆叠新提交；先修复或回滚。
+规则同时记录在 `CLAUDE.md` 与 `CONTRIBUTING.md`。
+
 ### P0 — 基线 Oracle
 
 - **入口**：`Refactoring_v1` 干净工作区。

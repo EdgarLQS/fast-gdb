@@ -63,10 +63,31 @@ test GDAL-backed variants with the matching GDAL installation.
   documents when behavior or support status changes.
 - Keep historical material under `docs/archive/` clearly marked as historical.
 
+## CI must stay green
+
+Every commit must keep the `build-matrix` GitHub Actions workflow green on all
+three platforms: Linux x64, macOS arm64 and Windows x64. It runs on every push
+to every branch and on every pull request, so a change is only "done" when that
+run reports success for all three jobs.
+
+- Do not push new work on top of a failing `build-matrix` run. Fix it or revert
+  first.
+- Headers must include what they use (`<chrono>`, `<variant>`, …). Relying on a
+  header that only compiles under clang breaks the GCC (Linux) and MSVC
+  (Windows) builds.
+- The workflow runs the deterministic cross-platform test subset
+  (`geometry|hybrid|unified|fastfilegdb|adaptive`, with
+  `FAST_GDB_BUILD_FULL_TESTS=OFF`); the fixture-heavy `full.*` suite needs local
+  real-data corpora that are not in a clean checkout.
+- A workflow that fails before any step runs is infrastructure failure: re-run
+  it and still require a green build before considering the change complete.
+
 ## Pull requests
 
 A pull request should explain the problem, the scope of the change, the
-validation performed, and any skipped environment-gated tests. Include
+validation performed, and any skipped environment-gated tests. Confirm the
+`build-matrix` run for the branch is green on all three platforms before
+requesting review. Include
 reproducible commands for non-trivial changes. Do not include generated build
 directories or local benchmark output unless the change specifically requires
 reviewing an evidence artifact.

@@ -1,10 +1,12 @@
 # Cross-platform build gate.
 #
 # Runs on every commit to every branch and every pull request. Builds the
-# default unified Reader configuration (GDAL on, unified facade, tools and the
-# full test suite on) on x64 Linux, arm64 macOS and x64 Windows, then runs the
-# test suite. This is the minimum bar for merging any version: the project must
-# configure, compile and pass tests on all three platforms.
+# default unified Reader configuration on x64 Linux, arm64 macOS and x64
+# Windows, then runs the deterministic cross-platform test subset.
+#
+# RULE: this workflow must stay green on all three platforms for every commit.
+# A red run is a blocker - fix or revert before stacking more commits. See
+# CLAUDE.md "CI must stay green" and CONTRIBUTING.md "CI must stay green".
 
 name: build-matrix
 
