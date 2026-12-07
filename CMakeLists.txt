@@ -405,6 +405,7 @@ if(BUILD_TESTING)
         tests/fast_gdb/reader/format/test_corrupt_input_conformance.cpp
         tests/fast_gdb/reader/format/test_datetime_offset_before_geometry.cpp
         tests/fast_gdb/reader/format/test_field_layout.cpp
+        tests/fast_gdb/reader/format/test_file_stamp.cpp
         tests/fast_gdb/reader/format/test_full_audit.cpp
         tests/fast_gdb/reader/format/test_gdb_tablx_cache.cpp
         tests/fast_gdb/reader/format/test_gdbtable.cpp

@@ -15,6 +15,8 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 namespace {
@@ -147,5 +149,67 @@ TEST(UnifiedBackendContractTest, CoordinateWriterActiveReturnsSourceBusy) {
     EXPECT_EQ(update.token.notify_update_closed(true),
               explorgdb::CoordinationStatus::Ok);
 }
+
+#ifndef FAST_GDB_SOURCE_DIR
+// 需要源目录夹具的测试在未配置时跳过。
+#else
+/**
+ * 测试方法：验证 unified Dataset 在同尺寸、还原 mtime 的改写后过期。
+ * 输入与前置条件：把夹具复制到临时目录并打开 Dataset/Layer。
+ * 预期结果：原地翻转首字节并还原 mtime 后，读取返回 SourceChanged。
+ */
+TEST(UnifiedBackendContractTest, DatasetExpiresOnSameSizeRewrite) {
+    namespace fs = std::filesystem;
+    const auto source = fs::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    const auto target = fs::temp_directory_path() /
+        ("fast_gdb_unified_snapshot_" + std::to_string(
+            std::chrono::steady_clock::now().time_since_epoch().count()) + ".gdb");
+    struct RemoveDirectory {
+        fs::path path;
+        ~RemoveDirectory() {
+            std::error_code error;
+            fs::remove_all(path, error);
+        }
+    } cleanup{target};
+    fs::copy(source, target, fs::copy_options::recursive);
+
+    auto dataset = Dataset::open(target.string());
+    ASSERT_TRUE(dataset) << dataset.error().message;
+    auto layer = first_layer(dataset.value());
+    ASSERT_TRUE(layer) << layer.error().message;
+
+    fs::path table_path;
+    for (const auto& entry : fs::directory_iterator(target)) {
+        if (entry.is_regular_file() && entry.path().extension() == ".gdbtable") {
+            table_path = entry.path();
+            break;
+        }
+    }
+    ASSERT_FALSE(table_path.empty());
+    const auto original_mtime = fs::last_write_time(table_path);
+    {
+        std::fstream file(table_path,
+                          std::ios::binary | std::ios::in | std::ios::out);
+        ASSERT_TRUE(file.is_open());
+        char byte = 0;
+        file.read(&byte, 1);
+        ASSERT_TRUE(file.good());
+        byte = static_cast<char>(byte ^ 0x01);
+        file.seekp(0);
+        file.write(&byte, 1);
+        ASSERT_TRUE(file.good());
+    }
+    fs::last_write_time(table_path, original_mtime);
+
+    auto feature = layer.value().read_by_fid(1);
+    ASSERT_FALSE(feature);
+    EXPECT_EQ(feature.error().code, ErrorCode::SourceChanged);
+
+    auto names = dataset.value().layer_names();
+    ASSERT_FALSE(names);
+    EXPECT_EQ(names.error().code, ErrorCode::SourceChanged);
+}
+#endif
 
 }  // namespace
