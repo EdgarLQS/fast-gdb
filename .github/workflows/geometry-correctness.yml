@@ -54,7 +54,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload build diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-log-pure-${{ matrix.os }}
           path: build.log
@@ -73,7 +73,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload test diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-log-pure-${{ matrix.os }}
           path: test.log
@@ -116,7 +116,7 @@ jobs:
           cmake --build build-hybrid --target fast_gdb_geometry_test_runner fast_gdb_hybrid_test_runner --parallel --verbose 2>&1 | tee build.log
       - name: Upload build diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-log-gdal-hybrid
           path: build.log
@@ -128,7 +128,7 @@ jobs:
           ctest --test-dir build-hybrid --output-on-failure -R '^(geometry|hybrid)\.' 2>&1 | tee test.log
       - name: Upload test diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-log-gdal-hybrid
           path: test.log
@@ -156,7 +156,7 @@ jobs:
           cmake --build build-gdal-default --target fast_gdb_curve_gdal --parallel --verbose 2>&1 | tee build.log
       - name: Upload build diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-log-gdal-default
           path: build.log
@@ -190,7 +190,7 @@ jobs:
             --parallel --verbose 2>&1 | tee build.log
       - name: Upload build diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-log-sanitizer
           path: build.log
@@ -206,7 +206,7 @@ jobs:
             -R '^(geometry|full)\.' 2>&1 | tee test.log
       - name: Upload test diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-log-sanitizer
           path: test.log

@@ -331,7 +331,7 @@ jobs:
           $package = Get-ChildItem dist -Filter *.zip | Select-Object -First 1
           if (-not $package) { throw 'CPack did not produce a ZIP archive.' }
           Move-Item $package.FullName "dist/fast-gdb-$env:RELEASE_VERSION-${{ matrix.asset }}.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.asset }}
           path: dist/fast-gdb-*

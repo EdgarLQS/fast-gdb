@@ -126,7 +126,7 @@ jobs:
 
       - name: Upload regression evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: posix-spatial-regression-${{ matrix.label }}-${{ github.run_id }}
           path: artifacts/posix-spatial-regression/${{ matrix.label }}
