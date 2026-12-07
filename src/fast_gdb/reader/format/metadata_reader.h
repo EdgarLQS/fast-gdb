@@ -1,5 +1,7 @@
 // 文件说明：fast-gdb 源码实现。
-// 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
+// 实现职责：承载 GDB 系统表元数据（GDB_Items 等）的读取与 XML 解码。
+// 稳定面：Reader/Layer 的元数据访问值类型。新代码优先使用 fast_gdb::unified
+// 的 Layer::metadata()；直接使用 MetadataReader 属于线性 Reader 的扩展面。
 
 #ifndef EXPLORGDB_METADATA_READER_H
 #define EXPLORGDB_METADATA_READER_H

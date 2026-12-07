@@ -4,6 +4,16 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The fast Reader implementation is organized into focused translation units
+  (`metadata_reader_*.cpp`, `query_where_{compile,eval}.cpp`,
+  `gdb_geometry_cursor.cpp`, `gdb_table_geometry_scan_io.cpp`,
+  `curve_sampling.cpp`); no public header or symbol changes.
+- `metadata_reader.h` and `query_engine.h` now document which parts are the
+  supported linear surface (`Reader`/`Layer` metadata and `FeatureCursor`,
+  `QueryRequest`) and that new code should prefer `fast_gdb::unified`.
+
 ### Changed (breaking)
 
 - Installed package exports only unified consumer surfaces: `fast_gdb::unified`,

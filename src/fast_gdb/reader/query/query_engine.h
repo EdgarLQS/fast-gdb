@@ -1,5 +1,8 @@
 // src/fast_gdb/reader/query/query_engine.h
 // 查询引擎公开接口 — 统一 FID 查询、联合查询与 WKB-first FeatureCursor。
+// 稳定面：QueryRequest/QueryResult/FeatureCursor（Layer::open_cursor 的返回类型）。
+// 新代码优先使用 fast_gdb::unified 的 Layer::open_cursor；直接构造 QueryEngine
+// 属于线性 Reader 的扩展面。
 
 #ifndef EXPLORGDB_QUERY_ENGINE_H
 #define EXPLORGDB_QUERY_ENGINE_H
