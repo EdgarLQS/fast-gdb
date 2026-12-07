@@ -162,8 +162,10 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 # ===== Portable geometry core =====
 set(FAST_GDB_GEOMETRY_SOURCES
     src/fast_gdb/reader/geometry/curve_geometry.cpp
+    src/fast_gdb/reader/geometry/curve_sampling.cpp
     src/fast_gdb/reader/geometry/gdb_geometry.cpp
     src/fast_gdb/reader/geometry/gdb_geometry_model.cpp
+    src/fast_gdb/reader/geometry/gdb_geometry_cursor.cpp
     src/fast_gdb/reader/geometry/polygon_topology.cpp
     src/fast_gdb/reader/geometry/spatial_predicate.cpp
     src/fast_gdb/reader/geometry/wkb_reader.cpp
@@ -199,6 +201,7 @@ set(FAST_GDB_READER_FORMAT_SOURCES
     src/fast_gdb/reader/format/gdb_table_field_scan.cpp
     src/fast_gdb/reader/format/gdb_table_geometry.cpp
     src/fast_gdb/reader/format/gdb_table_geometry_scan.cpp
+    src/fast_gdb/reader/format/gdb_table_geometry_scan_io.cpp
     src/fast_gdb/reader/format/gdb_table_peek.cpp
     src/fast_gdb/reader/format/gdb_table_record.cpp
     src/fast_gdb/reader/format/gdb_table_records.cpp
@@ -225,7 +228,9 @@ set(FAST_GDB_READER_QUERY_SOURCES
     src/fast_gdb/reader/query/query_engine.cpp
     src/fast_gdb/reader/query/query_engine_combined.cpp
     src/fast_gdb/reader/query/query_engine_geometry.cpp
-    src/fast_gdb/reader/query/query_where_internal.cpp)
+    src/fast_gdb/reader/query/query_where_internal.cpp
+    src/fast_gdb/reader/query/query_where_compile.cpp
+    src/fast_gdb/reader/query/query_where_eval.cpp)
 set(FAST_GDB_READER_IO_SOURCES
     src/fast_gdb/reader/io/mapped_byte_source.cpp
     src/fast_gdb/reader/io/windows_posix_compat.cpp)

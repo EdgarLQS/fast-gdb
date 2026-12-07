@@ -2,6 +2,7 @@
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
 #include "gdb_geometry.h"
+#include "gdb_geometry_internal.h"
 #include "polygon_topology.h"
 #include "spatial_predicate.h"
 #include "wkb_writer.h"
@@ -15,356 +16,6 @@
 #include <utility>
 
 namespace explorgdb {
-namespace {
-
-constexpr uint64_t kGeneralZFlag = 0x80000000ULL;
-constexpr uint64_t kGeneralMFlag = 0x40000000ULL;
-constexpr uint64_t kGeneralCurveFlag = 0x20000000ULL;
-constexpr uint8_t kMissingMArrayMarker = 0x42;
-
-class Cursor {
-public:
-    Cursor(const uint8_t* data, size_t size)
-        : current_(data), end_(data == nullptr ? nullptr : data + size) {}
-
-    bool read_varuint(uint64_t& value) {
-        value = 0;
-        unsigned shift = 0;
-        for (unsigned count = 0; count < kMaxVarintLen; ++count) {
-            if (current_ == nullptr || current_ >= end_) return false;
-            const uint8_t byte = *current_++;
-            const uint64_t payload = byte & 0x7f;
-            if (shift >= 64 || payload >
-                (std::numeric_limits<uint64_t>::max() >> shift))
-                return false;
-            value |= payload << shift;
-            if ((byte & 0x80) == 0) return true;
-            shift += 7;
-        }
-        return false;
-    }
-
-    bool read_varint(int64_t& value) {
-        if (current_ == nullptr || current_ >= end_) return false;
-        uint8_t byte = *current_++;
-        const bool negative = (byte & 0x40) != 0;
-        uint64_t magnitude = byte & 0x3f;
-        unsigned shift = 6;
-        for (unsigned count = 1; byte & 0x80; ++count) {
-            if (count >= 10 || current_ >= end_) return false;
-            byte = *current_++;
-            const uint64_t payload = byte & 0x7f;
-            if (shift >= 63 || payload >
-                (static_cast<uint64_t>(
-                    std::numeric_limits<int64_t>::max()) >> shift))
-                return false;
-            magnitude |= payload << shift;
-            shift += 7;
-        }
-        if (magnitude > static_cast<uint64_t>(
-                std::numeric_limits<int64_t>::max()))
-            return false;
-        value = negative ? -static_cast<int64_t>(magnitude)
-                         : static_cast<int64_t>(magnitude);
-        return true;
-    }
-
-    bool read_le_u32(uint32_t& value) {
-        if (remaining() < kReadU32Bytes) return false;
-        value = static_cast<uint32_t>(current_[0]) |
-                (static_cast<uint32_t>(current_[1]) << 8) |
-                (static_cast<uint32_t>(current_[2]) << 16) |
-                (static_cast<uint32_t>(current_[3]) << 24);
-        current_ += 4;
-        return true;
-    }
-
-    bool read_le_double(double& value) {
-        if (remaining() < kReadDoubleBytes) return false;
-        uint64_t bits = 0;
-        for (unsigned index = 0; index < 8; ++index)
-            bits |= static_cast<uint64_t>(current_[index]) <<
-                    (8 * index);
-        current_ += 8;
-        std::memcpy(&value, &bits, sizeof(value));
-        return std::isfinite(value);
-    }
-
-    bool consume_byte(uint8_t expected) {
-        if (remaining() == 0 || *current_ != expected) return false;
-        ++current_;
-        return true;
-    }
-
-    size_t consumed(const uint8_t* begin) const {
-        return current_ != nullptr && begin != nullptr
-            ? static_cast<size_t>(current_ - begin) : 0;
-    }
-
-    size_t remaining() const {
-        return current_ != nullptr && end_ != nullptr && current_ <= end_
-            ? static_cast<size_t>(end_ - current_) : 0;
-    }
-
-private:
-    const uint8_t* current_;
-    const uint8_t* end_;
-};
-
-bool type_has_z(uint8_t base_type, uint64_t geom_type,
-                bool layer_has_z) {
-    if (base_type >= 50)
-        return (geom_type & kGeneralZFlag) != 0;
-    return layer_has_z || base_type == 9 || base_type == 10 ||
-           base_type == 11 || base_type == 13 || base_type == 15 ||
-           base_type == 18 || base_type == 19 || base_type == 20 ||
-           base_type == 31 || base_type == 32;
-}
-
-bool type_has_m(uint8_t base_type, uint64_t geom_type,
-                bool layer_has_m) {
-    if (base_type >= 50)
-        return (geom_type & kGeneralMFlag) != 0;
-    return layer_has_m || base_type == 11 || base_type == 13 ||
-           base_type == 15 || base_type == 18 || base_type == 21 ||
-           base_type == 23 || base_type == 25 || base_type == 28 ||
-           base_type == 31;
-}
-
-bool curve_header(uint8_t base_type, uint64_t geom_type) {
-    return (base_type == 50 || base_type == 51) &&
-           (geom_type & kGeneralCurveFlag) != 0;
-}
-
-GeometryStatus topology_geometry_status(TopologyStatus status) {
-    switch (status) {
-        case TopologyStatus::Valid: return GeometryStatus::Valid;
-        case TopologyStatus::Empty: return GeometryStatus::Empty;
-        case TopologyStatus::DegenerateRing:
-            return GeometryStatus::DegenerateRing;
-        case TopologyStatus::SelfIntersection:
-            return GeometryStatus::SelfIntersection;
-        case TopologyStatus::TouchingRings:
-            return GeometryStatus::TouchingRings;
-        case TopologyStatus::DuplicateRing:
-            return GeometryStatus::DuplicateRing;
-        case TopologyStatus::ParentCycle:
-            return GeometryStatus::InvalidTopology;
-    }
-    return GeometryStatus::InvalidTopology;
-}
-
-bool add_checked(int64_t& value, int64_t delta) {
-    if ((delta > 0 && value >
-         std::numeric_limits<int64_t>::max() - delta) ||
-        (delta < 0 && value <
-         std::numeric_limits<int64_t>::min() - delta))
-        return false;
-    value += delta;
-    return true;
-}
-
-bool read_bbox(Cursor& cursor) {
-    uint64_t ignored = 0;
-    return cursor.read_varuint(ignored) &&
-           cursor.read_varuint(ignored) &&
-           cursor.read_varuint(ignored) &&
-           cursor.read_varuint(ignored);
-}
-
-bool read_part_sizes(Cursor& cursor, uint64_t point_count,
-                     uint64_t part_count,
-                     std::vector<size_t>& part_sizes) {
-    if (part_count == 0 || part_count > point_count ||
-        point_count > std::numeric_limits<uint32_t>::max() ||
-        part_count > cursor.remaining() + 1)
-        return false;
-
-    part_sizes.assign(static_cast<size_t>(part_count), 0);
-    uint64_t assigned = 0;
-    for (uint64_t index = 0; index + 1 < part_count; ++index) {
-        uint64_t part_size = 0;
-        if (!cursor.read_varuint(part_size) || part_size == 0 ||
-            part_size > point_count - assigned)
-            return false;
-        part_sizes[static_cast<size_t>(index)] =
-            static_cast<size_t>(part_size);
-        assigned += part_size;
-    }
-    const uint64_t final_size = point_count - assigned;
-    if (final_size == 0) return false;
-    part_sizes.back() = static_cast<size_t>(final_size);
-    return true;
-}
-
-bool read_xy(Cursor& cursor, size_t count,
-             std::vector<GridPoint>& points) {
-    if (count > cursor.remaining() / 2) return false;
-    points.assign(count, {});
-    int64_t x = 0;
-    int64_t y = 0;
-    for (size_t index = 0; index < count; ++index) {
-        int64_t dx = 0;
-        int64_t dy = 0;
-        if (!cursor.read_varint(dx) || !cursor.read_varint(dy) ||
-            !add_checked(x, dx) || !add_checked(y, dy))
-            return false;
-        points[index].x = x;
-        points[index].y = y;
-    }
-    return true;
-}
-
-bool read_z_ordinates(Cursor& cursor,
-                      std::vector<GridPoint>& points,
-                      bool has_z,
-                      double z_origin, double z_scale) {
-    if (!has_z) return true;
-    int64_t value = 0;
-    for (auto& point : points) {
-        int64_t delta = 0;
-        if (!cursor.read_varint(delta) ||
-            !add_checked(value, delta))
-            return false;
-        point.z = z_scale == 0.0
-            ? z_origin
-            : static_cast<double>(value) / z_scale + z_origin;
-    }
-    return true;
-}
-
-bool read_m_ordinates(Cursor& cursor,
-                      std::vector<GridPoint>& points,
-                      bool has_m,
-                      double m_origin, double m_scale) {
-    if (!has_m) return true;
-    int64_t value = 0;
-    for (size_t index = 0; index < points.size(); ++index) {
-        int64_t encoded = 0;
-        if (!cursor.read_varint(encoded)) return false;
-        if (index == 0) value = encoded;
-        else if (!add_checked(value, encoded)) return false;
-        points[index].m = m_scale == 0.0
-            ? m_origin
-            : static_cast<double>(value) / m_scale + m_origin;
-    }
-    return true;
-}
-
-bool read_ordinates(Cursor& cursor,
-                    std::vector<GridPoint>& points,
-                    bool has_z, bool has_m,
-                    double z_origin, double z_scale,
-                    double m_origin, double m_scale) {
-    return read_z_ordinates(cursor, points, has_z,
-                            z_origin, z_scale) &&
-           read_m_ordinates(cursor, points, has_m,
-                            m_origin, m_scale);
-}
-
-bool read_curve_descriptors(
-    Cursor& cursor, uint64_t count, uint64_t point_count,
-    std::vector<CurveDescriptor>& curves) {
-    if (point_count < 2 || count > cursor.remaining() / 2 ||
-        count > std::numeric_limits<uint32_t>::max())
-        return false;
-
-    curves.clear();
-    curves.reserve(static_cast<size_t>(count));
-    uint64_t previous = 0;
-    for (uint64_t index = 0; index < count; ++index) {
-        uint64_t start = 0;
-        uint64_t type = 0;
-        if (!cursor.read_varuint(start) ||
-            !cursor.read_varuint(type) ||
-            start >= point_count - 1 ||
-            (index > 0 && start <= previous) ||
-            start > std::numeric_limits<size_t>::max())
-            return false;
-
-        CurveDescriptor descriptor;
-        descriptor.start_vertex = static_cast<size_t>(start);
-        previous = start;
-        if (type == 1) {
-            descriptor.kind = CurveSegmentKind::CircularArc;
-            if (!cursor.read_le_double(descriptor.values[0]) ||
-                !cursor.read_le_double(descriptor.values[1]) ||
-                !cursor.read_le_u32(descriptor.flags))
-                return false;
-        } else if (type == 4) {
-            descriptor.kind = CurveSegmentKind::CubicBezier;
-            for (size_t value = 0; value < 4; ++value) {
-                if (!cursor.read_le_double(descriptor.values[value]))
-                    return false;
-            }
-        } else if (type == 5) {
-            descriptor.kind = CurveSegmentKind::EllipticArc;
-            for (size_t value = 0; value < 5; ++value) {
-                if (!cursor.read_le_double(descriptor.values[value]))
-                    return false;
-            }
-            if (!cursor.read_le_u32(descriptor.flags)) return false;
-
-            // FileGDB extended-shape rotation is clockwise relative to the
-            // conventional Cartesian rotation used by the built-in sampler.
-            descriptor.values[2] = -descriptor.values[2];
-        } else {
-            return false;
-        }
-        curves.push_back(descriptor);
-    }
-    return true;
-}
-
-bool read_curve_tail(Cursor& cursor,
-                     uint64_t curve_count,
-                     uint64_t point_count,
-                     std::vector<GridPoint>& points,
-                     bool has_m,
-                     double m_origin, double m_scale,
-                     std::vector<CurveDescriptor>& curves) {
-    // Prefer the canonical encoding with one M varint per vertex. Parse on a
-    // copy so a failed attempt cannot consume native curve descriptors.
-    Cursor standard_cursor = cursor;
-    std::vector<GridPoint> standard_points = points;
-    std::vector<CurveDescriptor> standard_curves;
-    if (read_m_ordinates(standard_cursor, standard_points, has_m,
-                         m_origin, m_scale) &&
-        read_curve_descriptors(standard_cursor, curve_count,
-                               point_count, standard_curves)) {
-        cursor = standard_cursor;
-        points = std::move(standard_points);
-        curves = std::move(standard_curves);
-        return true;
-    }
-
-    if (!has_m) return false;
-
-    // ArcGIS may persist a 2D curve into an M-enabled feature class. In that
-    // case the complete M array is replaced by the single FileGDB no-M marker
-    // 0x42, immediately followed by the real curve descriptors. Accept only
-    // this exact byte and require the descriptor tail to be fully consumed so
-    // damaged ordinates cannot be reinterpreted as a valid curve.
-    Cursor missing_m_cursor = cursor;
-    if (!missing_m_cursor.consume_byte(kMissingMArrayMarker)) return false;
-
-    std::vector<GridPoint> missing_m_points = points;
-    const double missing = std::numeric_limits<double>::quiet_NaN();
-    for (auto& point : missing_m_points) point.m = missing;
-
-    std::vector<CurveDescriptor> missing_m_curves;
-    if (!read_curve_descriptors(missing_m_cursor, curve_count,
-                                point_count, missing_m_curves) ||
-        missing_m_cursor.remaining() != 0)
-        return false;
-
-    cursor = missing_m_cursor;
-    points = std::move(missing_m_points);
-    curves = std::move(missing_m_curves);
-    return true;
-}
-
-} // namespace
 
 bool MultiPatchPart::triangle_vertices(
     size_t triangle_index, std::array<size_t, 3>& indices) const {
@@ -426,7 +77,7 @@ GeometryModel GdbGeomDecoder::decode_model(
         return model;
     }
 
-    Cursor cursor(data, size);
+    geometry_detail::Cursor cursor(data, size);
     uint64_t geom_type = 0;
     if (!cursor.read_varuint(geom_type))
         return fail(GeometryStatus::InvalidEncoding,
@@ -434,8 +85,8 @@ GeometryModel GdbGeomDecoder::decode_model(
 
     const uint8_t base_type =
         static_cast<uint8_t>(geom_type & 0xff);
-    model.has_z = type_has_z(base_type, geom_type, layer_has_z_);
-    model.has_m = type_has_m(base_type, geom_type, layer_has_m_);
+    model.has_z = geometry_detail::type_has_z(base_type, geom_type, layer_has_z_);
+    model.has_m = geometry_detail::type_has_m(base_type, geom_type, layer_has_m_);
 
     if (base_type == 0) {
         model.kind = GeometryKind::Point;
@@ -502,12 +153,12 @@ GeometryModel GdbGeomDecoder::decode_model(
             return model;
         }
         if (point_count > std::numeric_limits<uint32_t>::max() ||
-            !read_bbox(cursor))
+            !geometry_detail::read_bbox(cursor))
             return fail(GeometryStatus::InvalidEncoding,
                         "invalid multipoint header");
-        if (!read_xy(cursor, static_cast<size_t>(point_count),
+        if (!geometry_detail::read_xy(cursor, static_cast<size_t>(point_count),
                      model.points) ||
-            !read_ordinates(cursor, model.points,
+            !geometry_detail::read_ordinates(cursor, model.points,
                             model.has_z, model.has_m,
                             zorig_, zscale_, morig_, mscale_))
             return fail(GeometryStatus::InvalidEncoding,
@@ -537,32 +188,32 @@ GeometryModel GdbGeomDecoder::decode_model(
         if (!cursor.read_varuint(part_count))
             return fail(GeometryStatus::InvalidEncoding,
                         "truncated multipart part count");
-        if (curve_header(base_type, geom_type)) {
+        if (geometry_detail::curve_header(base_type, geom_type)) {
             if (!cursor.read_varuint(curve_count))
                 return fail(GeometryStatus::InvalidEncoding,
                             "truncated curve count");
             model.source_was_curve = curve_count > 0;
         }
-        if (!read_bbox(cursor))
+        if (!geometry_detail::read_bbox(cursor))
             return fail(GeometryStatus::InvalidEncoding,
                         "truncated multipart bbox");
 
         std::vector<size_t> part_sizes;
-        if (!read_part_sizes(cursor, point_count,
+        if (!geometry_detail::read_part_sizes(cursor, point_count,
                              part_count, part_sizes))
             return fail(GeometryStatus::InvalidEncoding,
                         "invalid multipart sizes");
 
         std::vector<GridPoint> points;
-        if (!read_xy(cursor, static_cast<size_t>(point_count), points) ||
-            !read_z_ordinates(cursor, points, model.has_z,
+        if (!geometry_detail::read_xy(cursor, static_cast<size_t>(point_count), points) ||
+            !geometry_detail::read_z_ordinates(cursor, points, model.has_z,
                               zorig_, zscale_))
             return fail(GeometryStatus::InvalidEncoding,
                         "truncated multipart coordinate arrays");
 
         if (curve_count > 0) {
             std::vector<CurveDescriptor> curves;
-            if (!read_curve_tail(cursor, curve_count, point_count,
+            if (!geometry_detail::read_curve_tail(cursor, curve_count, point_count,
                                  points, model.has_m,
                                  morig_, mscale_, curves))
                 return fail(GeometryStatus::InvalidEncoding,
@@ -596,7 +247,7 @@ GeometryModel GdbGeomDecoder::decode_model(
             return model;
         }
 
-        if (!read_m_ordinates(cursor, points, model.has_m,
+        if (!geometry_detail::read_m_ordinates(cursor, points, model.has_m,
                               morig_, mscale_))
             return fail(GeometryStatus::InvalidEncoding,
                         "truncated multipart coordinate arrays");
@@ -619,7 +270,7 @@ GeometryModel GdbGeomDecoder::decode_model(
         auto topology =
             PolygonTopologyBuilder().build(std::move(parts));
         model.multipolygon = std::move(topology.model);
-        model.status = topology_geometry_status(topology.status);
+        model.status = geometry_detail::topology_geometry_status(topology.status);
         model.diagnostic = topology.diagnostic;
         return model;
     }
@@ -653,7 +304,7 @@ GeometryModel GdbGeomDecoder::decode_model(
         }
 
         std::vector<size_t> part_sizes;
-        if (!read_part_sizes(cursor, point_count, part_count, part_sizes))
+        if (!geometry_detail::read_part_sizes(cursor, point_count, part_count, part_sizes))
             return fail(GeometryStatus::InvalidEncoding,
                         "invalid MultiPatch part sizes");
 
@@ -679,7 +330,7 @@ GeometryModel GdbGeomDecoder::decode_model(
             int64_t dx = 0;
             int64_t dy = 0;
             if (!cursor.read_varint(dx) || !cursor.read_varint(dy) ||
-                !add_checked(x, dx) || !add_checked(y, dy))
+                !geometry_detail::add_checked(x, dx) || !geometry_detail::add_checked(y, dy))
                 return fail(GeometryStatus::InvalidEncoding,
                             "invalid MultiPatch XY coordinates");
             multipatch->vertices.push_back({
@@ -692,7 +343,7 @@ GeometryModel GdbGeomDecoder::decode_model(
             int64_t z = 0;
             for (auto& vertex : multipatch->vertices) {
                 int64_t delta = 0;
-                if (!cursor.read_varint(delta) || !add_checked(z, delta))
+                if (!cursor.read_varint(delta) || !geometry_detail::add_checked(z, delta))
                     return fail(GeometryStatus::InvalidEncoding,
                                 "invalid MultiPatch Z coordinates");
                 vertex.z = decode_delta_cumulative_coord(
@@ -703,7 +354,7 @@ GeometryModel GdbGeomDecoder::decode_model(
             int64_t m = 0;
             for (auto& vertex : multipatch->vertices) {
                 int64_t delta = 0;
-                if (!cursor.read_varint(delta) || !add_checked(m, delta))
+                if (!cursor.read_varint(delta) || !geometry_detail::add_checked(m, delta))
                     return fail(GeometryStatus::InvalidEncoding,
                                 "invalid MultiPatch M coordinates");
                 vertex.m = decode_delta_cumulative_coord(
@@ -825,7 +476,7 @@ GeometryModel GdbGeomDecoder::decode_model_from_field(
     const uint8_t* data, size_t data_size) {
     if (data == nullptr || data_size == 0)
         return decode_model(nullptr, 0);
-    Cursor cursor(data, data_size);
+    geometry_detail::Cursor cursor(data, data_size);
     uint64_t geometry_size = 0;
     if (!cursor.read_varuint(geometry_size)) {
         GeometryModel model;

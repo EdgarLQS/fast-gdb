@@ -32,7 +32,23 @@ struct IndexableWherePredicate {
     int64_t integer_value = 0;
 };
 
+namespace query_where_detail {
+template <typename T>
+const std::vector<size_t>& detail_compiled_where_fields(const T& expression);
+template <typename T>
+std::optional<IndexableWherePredicate> detail_compiled_where_indexable(
+    const T& expression);
+}  // namespace query_where_detail
+
 struct CompiledWhereImpl;
+class CompiledWhere;
+
+namespace query_where_detail {
+bool evaluate_where_impl(const CompiledWhere& expression,
+                         const FieldRef* fields, int field_count);
+bool evaluate_where_impl(const CompiledWhere& expression,
+                         const FeatureRecord& record);
+}  // namespace query_where_detail
 
 /**
  * 已完成词法、语法和字段绑定的 WHERE 表达式句柄。
@@ -71,13 +87,20 @@ private:
     friend CompiledWhere compile_where(
         const std::string& text,
         const std::vector<FieldDescriptor>& fields);
-    friend bool evaluate_where(
+    friend bool query_where_detail::evaluate_where_impl(
         const CompiledWhere& expression,
         const FieldRef* fields,
         int field_count);
-    friend bool evaluate_where(
+    friend bool query_where_detail::evaluate_where_impl(
         const CompiledWhere& expression,
         const FeatureRecord& record);
+
+    friend const std::vector<size_t>&
+    query_where_detail::detail_compiled_where_fields<CompiledWhere>(
+        const CompiledWhere& expression);
+    friend std::optional<IndexableWherePredicate>
+    query_where_detail::detail_compiled_where_indexable<CompiledWhere>(
+        const CompiledWhere& expression);
 
     std::shared_ptr<const CompiledWhereImpl> impl_;
     std::string error_;
