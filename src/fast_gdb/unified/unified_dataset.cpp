@@ -485,15 +485,9 @@ Result<Layer> Dataset::open_layer_by_path(std::string_view path) const {
                 ErrorCode::Unsupported,
                 "duplicate layer names require OpenFileGDB path resolution");
         }
-#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
-        selected->report.selected = Backend::GdalOpenFileGDB;
-        selected->report.reason = RouteReason::FastCapabilityGap;
-        selected->report.fallback_reason = FailureKind::CapabilityGap;
-#else
-        return make_error(
-            ErrorCode::BackendUnavailable,
-            "duplicate layer names require OpenFileGDB path resolution");
-#endif
+        if (auto error = select_layer_backend_for_ambiguous_path(*selected)) {
+            return error;
+        }
     }
     return Dataset::make_from(
         unified_detail_impl::impl_access<detail::DatasetState>::shared(

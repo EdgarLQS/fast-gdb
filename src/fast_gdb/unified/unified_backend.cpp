@@ -82,6 +82,32 @@ Result<FeatureCursor> open_cursor_for_state(
     return result;
 }
 
+Result<Feature> read_feature_for_state(
+        const std::shared_ptr<detail::LayerState>& state, Fid fid) {
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
+    if (state->report.selected == Backend::GdalOpenFileGDB) {
+        return read_gdal_feature_by_fid(state, fid);
+    }
+#else
+    (void)fid;
+#endif
+    return read_fast_feature_by_fid(state, fid);
+}
+
+Error select_layer_backend_for_ambiguous_path(detail::DatasetState& selected) {
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
+    selected.report.selected = Backend::GdalOpenFileGDB;
+    selected.report.reason = RouteReason::FastCapabilityGap;
+    selected.report.fallback_reason = FailureKind::CapabilityGap;
+    return {};
+#else
+    (void)selected;
+    return make_error(
+        ErrorCode::BackendUnavailable,
+        "duplicate layer names require OpenFileGDB path resolution");
+#endif
+}
+
 }  // namespace unified_detail_impl
 }  // namespace unified
 }  // namespace fast_gdb

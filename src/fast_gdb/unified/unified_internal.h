@@ -240,6 +240,11 @@ Result<FeatureCursor> open_fast_cursor(
     detail::CursorRegistration registration);
 Result<Feature> read_fast_feature_by_fid(
     const std::shared_ptr<detail::LayerState>& state, Fid fid);
+/** 按当前后端派发一次 FID 读取（fast 或 GDAL），是 FID 读取的唯一选择点。 */
+Result<Feature> read_feature_for_state(
+    const std::shared_ptr<detail::LayerState>& state, Fid fid);
+/** 为“重名图层需精确路径解析”改写选中后端；返回错误表示当前构建无法完成。 */
+Error select_layer_backend_for_ambiguous_path(detail::DatasetState& selected);
 
 // Shared field/data mapping (unified_mapping.cpp).
 CatalogObjectLookupStatus catalog_object_status(

@@ -150,16 +150,7 @@ Result<Feature> Layer::read_by_fid(Fid fid) const {
         std::move(registration_result).value();
     (void)operation_registration;
 
-#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
-    if (state_ &&
-        state->report.selected == Backend::GdalOpenFileGDB) {
-        auto feature = read_gdal_feature_by_fid(state_, fid);
-        if (!feature) return feature.error();
-        if (!source_is_current(state->dataset)) return changed_layer_error(state_);
-        return std::move(feature).value();
-    }
-#endif
-    auto feature = read_fast_feature_by_fid(state_, fid);
+    auto feature = read_feature_for_state(state_, fid);
     if (!feature) return feature.error();
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
     return std::move(feature).value();
