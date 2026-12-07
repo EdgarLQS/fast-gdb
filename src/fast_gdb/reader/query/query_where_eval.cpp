@@ -1,5 +1,5 @@
 // src/fast_gdb/reader/query/query_where_eval.cpp
-// WHERE 表达式求值、索引谓词辅助与 CompiledWhere 句柄（拆分自 query_where_internal.cpp）。
+// WHERE 表达式求值与 CompiledWhere 成员（拆分自 query_where_internal.cpp）。
 
 #include "query_where_internal.h"
 #include "query_where_ast.h"
