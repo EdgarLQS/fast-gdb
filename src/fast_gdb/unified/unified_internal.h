@@ -201,6 +201,7 @@ extern const BackendReport kEmptyBackendReport;
 extern const LayerSchema kEmptyLayerSchema;
 
 Error make_error(ErrorCode code, std::string message);
+Error reader_error(const explorgdb::ReaderError& error);
 bool dataset_expired(const std::shared_ptr<detail::DatasetState>& state) noexcept;
 Error expired_dataset_error();
 bool capture_source_snapshot(
@@ -247,23 +248,11 @@ Result<Feature> read_feature_for_state(
 Error select_layer_backend_for_ambiguous_path(detail::DatasetState& selected);
 
 // Shared field/data mapping (unified_mapping.cpp).
-CatalogObjectLookupStatus catalog_object_status(
-    explorgdb::CatalogObjectReadStatus status);
-CatalogIntegrityIssueMetadata public_catalog_integrity_issue(
-    const explorgdb::CatalogIntegrityIssue& source);
-CatalogObjectMetadata public_catalog_object(
-    const explorgdb::CatalogObject& source);
-Error populate_fast_groups(detail::DatasetState& state,
-                           explorgdb::Reader& reader);
 Result<LayerSchema> freeze_schema(
     explorgdb::Layer& layer, std::vector<std::size_t>& indices,
     explorgdb::LayerMetadataSnapshot* metadata_snapshot = nullptr);
 Error validate_query(const Query& query, const detail::LayerState& state,
                      explorgdb::QueryRequest& request);
-WorkspaceMetadataSnapshot public_workspace_metadata(
-    const explorgdb::WorkspaceMetadataSnapshot& source);
-LayerMetadataSnapshot public_layer_metadata(
-    const explorgdb::LayerMetadataSnapshot& source, std::string path);
 bool same_fast_field_schema(
     const std::vector<explorgdb::FieldDescriptor>& frozen,
     const std::vector<explorgdb::FieldDescriptor>& current);
@@ -271,6 +260,35 @@ Error changed_layer_error(const std::shared_ptr<detail::LayerState>& state);
 Result<Feature> map_feature(const explorgdb::QueryFeature& source,
                             const detail::LayerState& state,
                             const explorgdb::Layer& layer);
+
+// Metadata/catalog views (unified_mapping_metadata.cpp).
+CatalogObjectLookupStatus catalog_object_status(
+    explorgdb::CatalogObjectReadStatus status);
+CatalogIntegrityIssueMetadata public_catalog_integrity_issue(
+    const explorgdb::CatalogIntegrityIssue& source);
+CatalogObjectMetadata public_catalog_object(
+    const explorgdb::CatalogObject& source);
+WorkspaceMetadataSnapshot public_workspace_metadata(
+    const explorgdb::WorkspaceMetadataSnapshot& source);
+LayerMetadataSnapshot public_layer_metadata(
+    const explorgdb::LayerMetadataSnapshot& source, std::string path);
+
+// Group indexing and path helpers (unified_mapping_metadata.cpp).
+Error populate_fast_groups(detail::DatasetState& state,
+                           explorgdb::Reader& reader);
+
+// GDAL schema/metadata mapping (unified_gdal_schema.cpp).
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
+void ensure_gdal_initialized();
+LayerSchema freeze_gdal_schema(OGRLayer& layer);
+Error load_gdal_layer_schema(const std::shared_ptr<detail::LayerState>& state,
+                             FailureKind reason);
+LayerMetadataSnapshot public_gdal_layer_metadata(
+    GDALDataset& dataset, OGRLayer& layer, const detail::LayerState& state);
+WorkspaceMetadataSnapshot public_gdal_workspace_metadata(
+    GDALDataset& dataset, const detail::DatasetState& state);
+bool schemas_compatible(const LayerSchema& frozen, const LayerSchema& current);
+#endif
 
 // GDAL-coupled fast helpers (unified_gdal.cpp).
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)
@@ -285,13 +303,6 @@ Result<std::shared_ptr<detail::LayerState>> make_gdal_fallback_state(
     bool allow_unverified_concurrent_read = false);
 OGRLayer* open_gdal_layer_by_path(GDALDataset& dataset, std::string_view path,
                                   std::string_view fallback_name);
-Error load_gdal_layer_schema(const std::shared_ptr<detail::LayerState>& state,
-                             FailureKind reason);
-LayerMetadataSnapshot public_gdal_layer_metadata(
-    GDALDataset& dataset, OGRLayer& layer, const detail::LayerState& state);
-WorkspaceMetadataSnapshot public_gdal_workspace_metadata(
-    GDALDataset& dataset, const detail::DatasetState& state);
-bool schemas_compatible(const LayerSchema& frozen, const LayerSchema& current);
 Result<Feature> read_gdal_feature_by_fid(
     const std::shared_ptr<detail::LayerState>& state, Fid fid);
 Result<std::optional<Feature>> next_gdal(detail::CursorState& state);
