@@ -205,6 +205,11 @@ set(FAST_GDB_READER_FORMAT_SOURCES
     src/fast_gdb/reader/format/gdb_tablx.cpp
     src/fast_gdb/reader/format/gdb_tablx_cache.cpp
     src/fast_gdb/reader/format/metadata_reader.cpp
+    src/fast_gdb/reader/format/metadata_reader_xml_helpers.cpp
+    src/fast_gdb/reader/format/metadata_reader_spatial_layer.cpp
+    src/fast_gdb/reader/format/metadata_reader_inspection.cpp
+    src/fast_gdb/reader/format/metadata_reader_relationships.cpp
+    src/fast_gdb/reader/format/metadata_reader_catalog.cpp
     src/fast_gdb/reader/format/file_stamp.cpp)
 set(FAST_GDB_READER_INDEX_SOURCES
     src/fast_gdb/reader/index/gdb_attribute_index.cpp
