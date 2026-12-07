@@ -351,8 +351,12 @@ if(FAST_GDB_BUILD_ADAPTIVE_READER)
         fast_gdb_internal ${FAST_GDB_GDAL_TARGET} Threads::Threads)
     if(FAST_GDB_BUILD_UNIFIED AND NOT FAST_GDB_SINGLE_SHARED)
         # O5 contract: fold the adaptive implementation into the shared runtime
-        # so the package ships one runtime library. The static library stays
+        # so the package ships one runtime library. Static libraries are not
+        # PIC by default, so the objects must be position independent before
+        # they are linked into the shared runtime. The static library stays
         # installed for source compatibility and is left out of the export set.
+        set_target_properties(fast_gdb_adaptive PROPERTIES
+            POSITION_INDEPENDENT_CODE ON)
         target_sources(fast_gdb_runtime PRIVATE
             $<TARGET_OBJECTS:fast_gdb_adaptive>)
         set(FAST_GDB_ADAPTIVE_EXPORTED FALSE)
