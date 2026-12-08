@@ -228,6 +228,8 @@ set(FAST_GDB_READER_INDEX_SOURCES
 set(FAST_GDB_READER_QUERY_SOURCES
     src/fast_gdb/reader/query/query_engine.cpp
     src/fast_gdb/reader/query/query_engine_combined.cpp
+    src/fast_gdb/reader/query/query_engine_attributes.cpp
+    src/fast_gdb/reader/query/query_engine_scan.cpp
     src/fast_gdb/reader/query/query_engine_geometry.cpp
     src/fast_gdb/reader/query/query_where_internal.cpp
     src/fast_gdb/reader/query/query_where_compile.cpp
