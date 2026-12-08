@@ -328,13 +328,8 @@ if(FAST_GDB_BUILD_UNIFIED)
             ${FAST_GDB_GDAL_TARGET})
     endif()
     if(APPLE)
-        # Do not embed the build machine's absolute GDAL path in the package:
-        # the link is rewritten to @rpath/libgdal.dylib at install time, and
-        # these entries let dyld find the host's libgdal.dylib next to the
-        # runtime, next to the loading executable, or in the package's
-        # versioned gdalplugins directory.
         set_target_properties(fast_gdb_runtime PROPERTIES
-            INSTALL_RPATH "@loader_path;@loader_path/../lib;@loader_path/../gdalplugins/3.13;@executable_path/../lib")
+            INSTALL_RPATH "@loader_path;@loader_path/../lib")
     endif()
     # Design §9.3: only FAST_GDB_RUNTIME_API declarations are exported. POSIX
     # defaults to default visibility; Windows exports via dllexport already.

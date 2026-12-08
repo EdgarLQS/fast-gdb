@@ -1,12 +1,16 @@
-# macOS 安装后处理：把运行时与 GDAL 插件对 GDAL 的绝对链接改写为
-# @rpath/libgdal.dylib，使安装包不绑定构建机的 GDAL 路径。
-# 由 FastGdbInstall.cmake 以 install(SCRIPT) 方式执行。
+# macOS 打包前处理：在 CPack 暂存目录内，把运行时与 GDAL 插件对 GDAL 的
+# 绝对链接改写为 @rpath/libgdal.dylib，并给出 @loader_path 搜索项，使安装包
+# 不绑定构建机的 GDAL 路径。直接 `cmake --install`（构建树、测试、adaptive
+# 契约）不受影响。由 FastGdbInstall.cmake 以 CPACK_PRE_BUILD_SCRIPTS 执行。
 
 file(GLOB _trees
-     "${CMAKE_INSTALL_PREFIX}/lib/*.dylib"
-     "${CMAKE_INSTALL_PREFIX}/lib/gdalplugins/*/*.so")
+     "${CPACK_TEMPORARY_DIRECTORY}/**/*.dylib"
+     "${CPACK_TEMPORARY_DIRECTORY}/**/gdalplugins/*/*.so")
 
 foreach(_target IN LISTS _trees)
+    if(IS_SYMLINK "${_target}")
+        continue()
+    endif()
     execute_process(COMMAND "@FAST_GDB_OTOOL@" -L "${_target}"
                     OUTPUT_VARIABLE _links RESULT_VARIABLE _rc)
     if(NOT _rc EQUAL 0)
@@ -14,8 +18,8 @@ foreach(_target IN LISTS _trees)
     endif()
     string(REPLACE "\n" ";" _lines "${_links}")
     foreach(_line IN LISTS _lines)
-        string(REGEX MATCH "/[^ ]*libgdal[.][^ ]*" _installed "${_line}")
-        if(_installed)
+        if(_line MATCHES "(^|[ \t])(/[^ ]*libgdal[.][^ ]*)")
+            set(_installed "${CMAKE_MATCH_2}")
             execute_process(
                 COMMAND "@FAST_GDB_INSTALL_NAME_TOOL@" -change
                         "${_installed}" "@rpath/libgdal.dylib"

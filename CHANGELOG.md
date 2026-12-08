@@ -6,10 +6,12 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Fixed
 
-- The macOS package no longer embeds the build machine's GDAL path: the runtime
-  and GDAL plugin record `@rpath/libgdal.dylib`, and the install step rewrites
-  the link. Place the host `libgdal.dylib` in the install tree's `lib/` (or a
-  standard loader path) to load it.
+- The macOS **package** no longer embeds the build machine's GDAL path: CPack
+  rewrites the runtime and plugin GDAL link to `@rpath/libgdal.dylib` when
+  staging the archive. Direct `cmake --install` trees (build tree, tests, the
+  adaptive package contract) keep their normal link. Place the host
+  `libgdal.dylib` in the packaged `lib/` (or a standard loader path) to load
+  the package.
 
 ### Changed
 
