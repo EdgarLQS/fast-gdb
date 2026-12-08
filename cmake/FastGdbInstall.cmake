@@ -217,6 +217,22 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/fast_gdbConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fast_gdb)
 
+# macOS: replace the build machine's absolute GDAL link with @rpath so the
+# packaged runtime/plugin load whatever GDAL the host provides (@loader_path
+# rpaths are set on the runtime and plugin targets). Other platforms keep
+# their linker behaviour; Linux consumers use LD_LIBRARY_PATH/ldconfig.
+if(APPLE AND FAST_GDB_WITH_GDAL)
+    find_program(FAST_GDB_OTOOL otool REQUIRED)
+    find_program(FAST_GDB_INSTALL_NAME_TOOL install_name_tool REQUIRED)
+    if(FAST_GDB_OTOOL AND FAST_GDB_INSTALL_NAME_TOOL)
+        configure_file(
+            ${CMAKE_CURRENT_LIST_DIR}/FastGdbRelinkGdal.cmake.in
+            ${CMAKE_CURRENT_BINARY_DIR}/FastGdbRelinkGdal.cmake
+            @ONLY)
+        install(SCRIPT ${CMAKE_CURRENT_BINARY_DIR}/FastGdbRelinkGdal.cmake)
+    endif()
+endif()
+
 install(FILES README.md README.en.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fast_gdb)
 install(FILES
