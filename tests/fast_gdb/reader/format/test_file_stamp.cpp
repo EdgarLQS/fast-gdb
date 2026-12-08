@@ -97,12 +97,9 @@ TEST(FileStampTest, PathStampDetectsRewrite) {
  * 预期结果：改写字节并还原 mtime 后，路径判定仍不匹配。
  */
 TEST(FileStampTest, SameSizeRewriteWithRestoredMtimeIsDetected) {
-#if defined(_WIN32)
-    // ChangeTime granularity and the LFN mtime round-trip make the restored
-    // timestamp indistinguishable on Windows; the ctime heuristic is only
-    // asserted on POSIX file systems.
-    GTEST_SKIP() << "restored-mtime heuristic is not reliable on Windows";
-#endif
+    // FileStamp now captures POSIX-equivalent seconds+nanoseconds on Windows
+    // (FILETIME/ChangeTime converted), so the restored-mtime case is asserted
+    // on every platform.
     TempDirectory directory;
     const auto path = directory.file("data.gdbtable");
     write_file(path, "aaaaaa");

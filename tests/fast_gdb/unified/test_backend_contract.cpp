@@ -159,11 +159,6 @@ TEST(UnifiedBackendContractTest, CoordinateWriterActiveReturnsSourceBusy) {
  * 预期结果：原地翻转首字节并还原 mtime 后，读取返回 SourceChanged。
  */
 TEST(UnifiedBackendContractTest, DatasetExpiresOnSameSizeRewrite) {
-#if defined(_WIN32)
-    // POSIX ctime-based detection; Windows ChangeTime granularity cannot
-    // observe a same-size rewrite whose mtime was restored.
-    GTEST_SKIP() << "restored-mtime heuristic is not reliable on Windows";
-#endif
     namespace fs = std::filesystem;
     const auto source = fs::path(FAST_GDB_SOURCE_DIR) /
         "test_data/gdb/acceptance_metadata.gdb";

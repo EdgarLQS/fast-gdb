@@ -33,13 +33,26 @@ bool capture_file_stamp(int file_descriptor, FileStamp& stamp) noexcept {
     stamp.inode = (static_cast<std::uint64_t>(info.nFileIndexHigh) << 32U) |
                   info.nFileIndexLow;
     stamp.file_size = static_cast<std::uint64_t>(st.st_size);
-    stamp.mtime = static_cast<std::int64_t>(
+    // 与 POSIX 字段同单位：mtime/ctime 为 Unix 纪元秒，*_nsec 为纳秒余数。
+    // FILETIME 为 1601 纪元的 100ns 计数；ChangeTime 也是 100ns 计数。
+    constexpr std::int64_t kFileTimeEpochOffsetSeconds = 11644473600LL;
+    constexpr std::int64_t kFileTimeTicksPerSecond = 10000000LL;
+    const auto to_unix_seconds = [](std::int64_t ticks) {
+        return ticks / kFileTimeTicksPerSecond -
+               kFileTimeEpochOffsetSeconds;
+    };
+    const auto to_nanoseconds = [](std::int64_t ticks) {
+        return (ticks % kFileTimeTicksPerSecond) * 100LL;
+    };
+    const auto last_write = static_cast<std::int64_t>(
         (static_cast<std::uint64_t>(info.ftLastWriteTime.dwHighDateTime)
          << 32U) |
         info.ftLastWriteTime.dwLowDateTime);
-    stamp.mtime_nsec = 0;
-    stamp.ctime = basic_info.ChangeTime.QuadPart;
-    stamp.ctime_nsec = 0;
+    stamp.mtime = to_unix_seconds(last_write);
+    stamp.mtime_nsec = to_nanoseconds(last_write);
+    const std::int64_t change_ticks = basic_info.ChangeTime.QuadPart;
+    stamp.ctime = to_unix_seconds(change_ticks);
+    stamp.ctime_nsec = to_nanoseconds(change_ticks);
 #else
     stamp.device = static_cast<std::uint64_t>(st.st_dev);
     stamp.inode = static_cast<std::uint64_t>(st.st_ino);

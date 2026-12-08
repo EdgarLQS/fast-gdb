@@ -14,6 +14,8 @@ namespace explorgdb {
 
 /** 文件系统身份 + 元数据；文件变更使其自动失效。 */
 struct FileStamp {
+    // 各平台统一单位：秒为 Unix 纪元秒，*_nsec 为 [0, 1e9) 纳秒余数。
+    // Windows 的 FILETIME/ChangeTime（1601 纪元 100ns 计数）在采集时换算。
     std::uint64_t device = 0;     // st_dev
     std::uint64_t inode = 0;      // st_ino
     std::uint64_t file_size = 0;  // st_size
