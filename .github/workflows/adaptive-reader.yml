@@ -154,8 +154,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cmake --build build-adaptive \
-            --target fast_gdb_adaptive fast_gdb_curve_gdal --parallel \
+          # The install set includes the runtime and the GDAL plugin, so build
+          # everything the package installs before installing it.
+          cmake --build build-adaptive --parallel \
             2>&1 | tee build-adaptive-package.log
           cmake --install build-adaptive --prefix "$PWD/adaptive-install" \
             2>&1 | tee install-adaptive.log
