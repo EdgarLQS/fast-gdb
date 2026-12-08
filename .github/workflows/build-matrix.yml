@@ -149,6 +149,31 @@ jobs:
           ctest --test-dir build --output-on-failure \
             -R '^(geometry|hybrid|unified|fastfilegdb|fastfilegdb-mismatch|adaptive|adaptive-reader)\.'
 
+      - name: Verify the standalone linear package configures
+        run: |
+          # Release ships a macOS/Windows "linear" package built with
+          # FAST_GDB_BUILD_UNIFIED=OFF; make sure that form stays configurable
+          # and installable (it exports the static Reader libraries).
+          cmake -S . -B build-linear -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
+            -DFAST_GDB_WITH_GDAL=OFF \
+            -DFAST_GDB_BUILD_UNIFIED=OFF \
+            -DFAST_GDB_BUILD_GDAL_DRIVER=OFF \
+            -DFAST_GDB_BUILD_ADAPTIVE_READER=OFF \
+            -DFAST_GDB_BUILD_FULL_TESTS=OFF \
+            -DFAST_GDB_BUILD_TOOLS=OFF \
+            -DFAST_GDB_PACKAGE_VARIANT=linear \
+            -DBUILD_TESTING=OFF
+          cmake --build build-linear --parallel
+          cmake --install build-linear --prefix "$PWD/linear-install"
+          grep -q 'fast_gdb::linear' \
+            "$PWD/linear-install/lib/cmake/fast_gdb/fast_gdbTargets.cmake"
+          cmake -S tests/package_consumer -B build-linear-consumer -G Ninja \
+            -DCMAKE_PREFIX_PATH="$PWD/linear-install" \
+            -DFAST_GDB_CONSUMER_TARGET=linear
+          cmake --build build-linear-consumer --parallel
+          ./build-linear-consumer/fast_gdb_package_consumer
+
       - name: Install and consume unified package
         run: |
           cmake --install build --prefix "$PWD/install"

@@ -6,6 +6,11 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Fixed
 
+- The standalone `linear` package (`FAST_GDB_BUILD_UNIFIED=OFF`) configures and
+  installs again; the O5 runtime-only install narrowing had left
+  `fast_gdb::linear` depending on an unexported `fast_gdb_internal`, which
+  broke the macOS/Windows release packages. `build-matrix` now builds, installs
+  and consumes this form on every commit.
 - `FileStamp` now captures identical units on every platform: seconds since the
   Unix epoch plus nanoseconds. Windows previously stored raw 1601-epoch 100ns
   ticks with zero nanoseconds, so main/ctime fields were inconsistent with the
