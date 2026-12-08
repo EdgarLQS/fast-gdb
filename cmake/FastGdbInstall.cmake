@@ -94,20 +94,36 @@ if(FAST_GDB_WITH_GDAL)
         target_include_directories(fast_gdb_hybrid INTERFACE
             "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/curve_gdal>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
     endif()
-    # O5 contract: the hybrid surface links the shared runtime; the curve
-    # implementation is folded into it and the static library is not exported.
-    if(NOT TARGET fast_gdb_runtime)
-        message(FATAL_ERROR
-            "fast_gdb_hybrid requires fast_gdb_runtime (FAST_GDB_BUILD_UNIFIED=ON)")
-    endif()
-    if(NOT (FAST_GDB_SINGLE_SHARED AND TARGET fast_gdb_runtime))
-        target_sources(fast_gdb_runtime PRIVATE
-            src/fast_gdb/curve_gdal/gdal_curve_backend.cpp)
-        target_include_directories(fast_gdb_runtime PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal)
+    if(TARGET fast_gdb_runtime)
+        # O5 contract: the hybrid surface links the shared runtime; the curve
+        # implementation is folded into it and the static library is not
+        # exported.
+        if(NOT (FAST_GDB_SINGLE_SHARED AND TARGET fast_gdb_runtime))
+            target_sources(fast_gdb_runtime PRIVATE
+                src/fast_gdb/curve_gdal/gdal_curve_backend.cpp)
+            target_include_directories(fast_gdb_runtime PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal)
+        endif()
+        set(FAST_GDB_HYBRID_LINK fast_gdb_runtime)
+    else()
+        # GDAL-only package (FAST_GDB_BUILD_UNIFIED=OFF): no runtime is built,
+        # so the hybrid surface is the static curve backend on top of the
+        # installed Reader libraries.
+        set(FAST_GDB_INSTALL_TARGETS
+            fast_gdb_geometry
+            fast_gdb_common
+            fast_gdb_internal
+            fast_gdb_linear
+            fast_gdb_curve_gdal)
+        # Readers include each other by bare name, which the flattened
+        # install layout keeps resolvable from the reader/common roots.
+        target_include_directories(fast_gdb_curve_gdal INTERFACE
+            "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>"
+            "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
+        set(FAST_GDB_HYBRID_LINK fast_gdb_curve_gdal)
     endif()
     set_target_properties(fast_gdb_hybrid PROPERTIES
-        INTERFACE_LINK_LIBRARIES fast_gdb_runtime
+        INTERFACE_LINK_LIBRARIES ${FAST_GDB_HYBRID_LINK}
         INTERFACE_INCLUDE_DIRECTORIES
             "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/curve_gdal>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
     list(APPEND FAST_GDB_INSTALL_TARGETS fast_gdb_hybrid)
