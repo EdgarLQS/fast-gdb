@@ -300,6 +300,7 @@ if(FAST_GDB_BUILD_UNIFIED)
         src/fast_gdb/unified/unified_helpers.cpp
         src/fast_gdb/unified/unified_mapping.cpp
         src/fast_gdb/unified/unified_mapping_metadata.cpp
+        src/fast_gdb/unified/unified_mapping_schema.cpp
         src/fast_gdb/unified/unified_gdal.cpp
         src/fast_gdb/unified/unified_gdal_schema.cpp
         src/fast_gdb/unified/unified_backend.cpp

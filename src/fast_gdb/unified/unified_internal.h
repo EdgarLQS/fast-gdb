@@ -12,6 +12,7 @@
 #include "gdb_tablx_cache.h"
 #include "ole_date.h"
 #include "reader.h"
+#include "metadata_reader.h"
 
 #include <algorithm>
 #include <cctype>
@@ -248,6 +249,11 @@ Result<Feature> read_feature_for_state(
 Error select_layer_backend_for_ambiguous_path(detail::DatasetState& selected);
 
 // Shared field/data mapping (unified_mapping.cpp).
+explorgdb::LayerDefinitionDefaults parse_layer_definition_defaults(
+    const std::optional<explorgdb::LayerMetadata>& metadata);
+std::optional<std::string> public_default_value(
+    const explorgdb::FieldDescriptor& descriptor,
+    const explorgdb::LayerDefinitionDefaults& defaults);
 Result<LayerSchema> freeze_schema(
     explorgdb::Layer& layer, std::vector<std::size_t>& indices,
     explorgdb::LayerMetadataSnapshot* metadata_snapshot = nullptr);
