@@ -45,10 +45,18 @@ if(FAST_GDB_SINGLE_SHARED AND TARGET fast_gdb_runtime)
     # Single shared library form: internal static libraries are linked into the
     # runtime privately and are not installed or exported to consumers.
     set(FAST_GDB_INSTALL_TARGETS fast_gdb_linear)
-else()
+elseif(TARGET fast_gdb_runtime)
     # O5 contract: internal static libraries are private implementation
     # details linked into the runtime; they are never installed or exported.
     set(FAST_GDB_INSTALL_TARGETS fast_gdb_linear)
+else()
+    # Standalone linear package (FAST_GDB_BUILD_UNIFIED=OFF): no runtime
+    # exists, so the static Reader libraries are the linear surface.
+    set(FAST_GDB_INSTALL_TARGETS
+        fast_gdb_geometry
+        fast_gdb_common
+        fast_gdb_internal
+        fast_gdb_linear)
 endif()
 
 if(TARGET fast_gdb_runtime)
