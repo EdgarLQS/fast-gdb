@@ -6,6 +6,19 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Fixed
 
+- The macOS package no longer embeds the build machine's GDAL path: the runtime
+  and GDAL plugin record `@rpath/libgdal.dylib`, and the install step rewrites
+  the link. Place the host `libgdal.dylib` in the install tree's `lib/` (or a
+  standard loader path) to load it.
+
+### Changed
+
+- Reader cache/index implementation symbols are no longer exported from the
+  shared runtime; only the documented `fast_gdb::unified`/`fast_gdb::adaptive`
+  surface remains in the dynamic symbol table.
+
+### Fixed
+
 - The standalone `linear` package (`FAST_GDB_BUILD_UNIFIED=OFF`) configures and
   installs again; the O5 runtime-only install narrowing had left
   `fast_gdb::linear` depending on an unexported `fast_gdb_internal`, which
