@@ -2,6 +2,75 @@
 
 All notable changes to fast-gdb are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- The macOS package no longer embeds the build machine's GDAL path: the runtime
+  and GDAL plugin record `@rpath/libgdal.dylib`, and the install step rewrites
+  the link. Place the host `libgdal.dylib` in the install tree's `lib/` (or a
+  standard loader path) to load it.
+
+### Changed
+
+- Reader cache/index implementation symbols are no longer exported from the
+  shared runtime; only the documented `fast_gdb::unified`/`fast_gdb::adaptive`
+  surface remains in the dynamic symbol table.
+
+### Fixed
+
+- The standalone `linear` package (`FAST_GDB_BUILD_UNIFIED=OFF`) configures and
+  installs again; the O5 runtime-only install narrowing had left
+  `fast_gdb::linear` depending on an unexported `fast_gdb_internal`, which
+  broke the macOS/Windows release packages. `build-matrix` now builds, installs
+  and consumes this form on every commit.
+- `FileStamp` now captures identical units on every platform: seconds since the
+  Unix epoch plus nanoseconds. Windows previously stored raw 1601-epoch 100ns
+  ticks with zero nanoseconds, so main/ctime fields were inconsistent with the
+  POSIX path and with values returned by `std::filesystem`.
+
+### Changed
+
+- The fast Reader implementation is organized into focused translation units
+  (`metadata_reader_*.cpp`, `query_where_{compile,eval}.cpp`,
+  `gdb_geometry_cursor.cpp`, `gdb_table_geometry_scan_io.cpp`,
+  `curve_sampling.cpp`); no public header or symbol changes.
+- `metadata_reader.h` and `query_engine.h` now document which parts are the
+  supported linear surface (`Reader`/`Layer` metadata and `FeatureCursor`,
+  `QueryRequest`) and that new code should prefer `fast_gdb::unified`.
+
+### Changed (breaking)
+
+- Installed package exports only unified consumer surfaces: `fast_gdb::unified`,
+  `fast_gdb::linear`, `fast_gdb::hybrid` and `fast_gdb::adaptive`. The internal
+  static libraries are no longer installed or exported, so
+  `fast_gdb::geometry_core`, `fast_gdb::common`, `fast_gdb::reader` and
+  `fast_gdb::curve_gdal` targets no longer exist for consumers.
+- Every exported surface links the shared `fast_gdb_runtime`; the default build
+  now installs a single dynamic library, matching `FAST_GDB_SINGLE_SHARED=ON`.
+
+### Changed
+
+- Staleness detection for the Reader, unified `Dataset`, table/tablx parsers,
+  spatial index and query engine is unified on `FileStamp` in `file_stamp.h`;
+  directory snapshots now also include `ctime`, so a same-size rewrite within
+  one timestamp tick is detected more reliably.
+- Backend selection is converged: `unified_backend.cpp` is the single dispatch
+  point for FID reads and ambiguous-path layer selection.
+
+- Installed adaptive headers narrowed to the public `adaptive_reader.h`;
+  backend/session headers are internal. The adaptive implementation is folded
+  into `fast_gdb_runtime` in the default build as well.
+- `README`-facing docs, learning lessons and `tests/package_consumer` point at
+  the post-P1.5 `src/fast_gdb` paths and installed header layout.
+
+### Added
+
+- `unified/test_backend_contract.cpp` locks the four dispatch paths (FastOnly
+  rejection, Auto capability-gap fallback, SourceBusy, GdalUnverified fallback).
+- `build-matrix` runs the `adaptive-reader` subset and a Linux single-shared job
+  that installs and consumes the unified package.
+
 ## [0.2.0] - 2026-07-31
 
 ### Changed

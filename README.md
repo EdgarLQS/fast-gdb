@@ -4,7 +4,7 @@
 
 fast-gdb 是用于读取 ESRI FileGDB 的 C++17 只读库。它支持本地矢量要素读取、按 FID 查询、顺序扫描、空间与属性过滤，以及 WKB 几何输出。C++ 应用可使用 Unified 接口访问数据。启用 GDAL 后可使用复杂几何回退、GDAL 后端路由和 `FastFileGDB` 只读插件。
 
-当前开发版本为 **v0.2.0**。各项能力和验收范围见[功能矩阵](docs/gdal/01_GDAL功能对比矩阵.md)。
+当前开发版本为 **v0.3.0**。各项能力和验收范围见[功能矩阵](docs/gdal/01_GDAL功能对比矩阵.md)。
 
 编辑 FileGDB 时，先关闭所有 Reader，再用 GDAL/OpenFileGDB 编辑并关闭 Dataset，最后重新打开 Reader。
 

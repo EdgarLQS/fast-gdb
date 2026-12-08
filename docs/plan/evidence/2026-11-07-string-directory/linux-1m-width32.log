@@ -5,7 +5,7 @@ Note: Google Test filter = SpatialWhereUnicodeTest.ValidatedDirectoryPrunesMulti
 [ RUN      ] SpatialWhereUnicodeTest.ValidatedDirectoryPrunesMultiPageQueriesAndRefreshesSnapshots
 ERROR 6: More values in spatial index than can be handled
 ERROR 3: Write error during /tmp/fast_gdb_string_directory_scale_ValidatedDirectoryPrunesMultiPageQueriesAndRefreshesSnapshots.gdb/a00000009.name_idx.atx generation
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:260: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:260: Failure
 Value of: sql(writer.get(), "CREATE INDEX name_idx ON strings(name)")
   Actual: false
 Expected: true

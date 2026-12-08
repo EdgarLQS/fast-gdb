@@ -3,7 +3,7 @@ Note: Google Test filter = RealDataReleaseContractTest.HistoricalAttributeIndexe
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.HistoricalAttributeIndexesMatchIndependentRecordScan
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -11,10 +11,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=0 probe=-13/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -22,10 +22,10 @@ Expected equality of these values:
     Which is: {}
 op=5 probe=-13/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -33,10 +33,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=2 probe=-13/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -44,10 +44,10 @@ Expected equality of these values:
     Which is: {}
 op=3 probe=-13/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -55,10 +55,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=1 probe=-12/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -66,10 +66,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=2 probe=-12/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -77,10 +77,10 @@ Expected equality of these values:
     Which is: {}
 op=3 probe=-12/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -88,10 +88,10 @@ Expected equality of these values:
     Which is: {}
 op=4 probe=-12/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -99,10 +99,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=1 probe=-1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -110,10 +110,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=2 probe=-1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -121,10 +121,10 @@ Expected equality of these values:
     Which is: {}
 op=3 probe=-1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -132,10 +132,10 @@ Expected equality of these values:
     Which is: {}
 op=4 probe=-1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -143,10 +143,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=1 probe=0/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -154,10 +154,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=2 probe=0/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -165,10 +165,10 @@ Expected equality of these values:
     Which is: {}
 op=3 probe=0/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -176,10 +176,10 @@ Expected equality of these values:
     Which is: {}
 op=4 probe=0/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -187,10 +187,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=1 probe=1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -198,10 +198,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=2 probe=1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -209,10 +209,10 @@ Expected equality of these values:
     Which is: {}
 op=3 probe=1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -220,10 +220,10 @@ Expected equality of these values:
     Which is: {}
 op=4 probe=1/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_smallint/smallint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -231,10 +231,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=0 probe=1.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -242,10 +242,10 @@ Expected equality of these values:
     Which is: {}
 op=5 probe=1.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -253,10 +253,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=2 probe=1.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -264,10 +264,10 @@ Expected equality of these values:
     Which is: {}
 op=3 probe=1.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -275,10 +275,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=1 probe=2.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -286,10 +286,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=2 probe=2.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -297,10 +297,10 @@ Expected equality of these values:
     Which is: {}
 op=3 probe=2.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -308,10 +308,10 @@ Expected equality of these values:
     Which is: {}
 op=4 probe=2.5/
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_float/float
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -319,10 +319,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -330,10 +330,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -341,10 +341,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -352,10 +352,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -363,10 +363,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -374,10 +374,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -385,10 +385,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -396,10 +396,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -407,10 +407,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -418,10 +418,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -429,10 +429,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -440,10 +440,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -451,10 +451,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -462,10 +462,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=0 probe=0/{12345678-9ABC-DEF0-1234-567890ABCDEF}
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -473,10 +473,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -484,10 +484,10 @@ Expected equality of these values:
     Which is: {}
 op=5 probe=0/{12345678-9ABC-DEF0-1234-567890ABCDEF}
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -495,10 +495,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: { 0, 1, 2, 3, 4 }
@@ -506,10 +506,10 @@ Expected equality of these values:
     Which is: {}
 op=1 probe=0/{12345678-9ABC-DEF0-1234-567890ABCDEF}
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -517,10 +517,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -528,10 +528,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1385: Failure
 Expected equality of these values:
   result.execution_path
     Which is: "attribute:sequential"
@@ -539,10 +539,10 @@ Expected equality of these values:
     Which is: "attribute:atx"
 attribute index could not be parsed; sequential scan used
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1390: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -550,8 +550,8 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 op=4 probe=0/{12345678-9ABC-DEF0-1234-567890ABCDEF}
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1325: idx_guid/guid
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1310: point
 
 [  FAILED  ] RealDataReleaseContractTest.HistoricalAttributeIndexesMatchIndependentRecordScan (16 ms)
 [----------] 1 test from RealDataReleaseContractTest (16 ms total)

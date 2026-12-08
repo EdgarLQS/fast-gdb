@@ -33,8 +33,9 @@ python3 -m unittest discover -s tests/learning -v
 File:
 
 ```text
-tests/edgar/explorgdb/unified/test_unified_fast.cpp
-tests/edgar/explorgdb/unified/test_routing.cpp
+tests/fast_gdb/unified/test_backend_contract.cpp
+tests/fast_gdb/unified/test_unified_fast.cpp
+tests/fast_gdb/unified/test_routing.cpp
 ```
 
 Tests:
@@ -64,8 +65,8 @@ ctest --test-dir build-unified --output-on-failure \
 File:
 
 ```text
-tests/edgar/explorgdb/gdal_driver/test_fastfilegdb_driver.cpp
-tests/edgar/explorgdb/gdal_driver/test_build_id_mismatch.cpp
+tests/fast_gdb/gdal_driver/test_fastfilegdb_driver.cpp
+tests/fast_gdb/gdal_driver/test_build_id_mismatch.cpp
 ```
 
 Tests:
@@ -80,7 +81,7 @@ Tests:
 File:
 
 ```text
-tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/test_gdal_write_fast_reader_visibility.cpp
+tests/fast_gdb/boundary/gdal_reader_lifecycle/test_gdal_write_fast_reader_visibility.cpp
 ```
 
 Tests:

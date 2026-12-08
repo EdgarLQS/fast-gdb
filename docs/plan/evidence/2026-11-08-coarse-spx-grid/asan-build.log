@@ -27,16 +27,16 @@ In file included from /src/src/edgar/explorgdb/reader/index/gdb_spatial_index.cp
 /src/src/edgar/explorgdb/unified/unified.cpp:270:21: note: remove ‘std::move’ call
 [15/29] Linking CXX shared library libfast_gdb_runtime.so.0.2.0
 [16/29] Creating library symlink libfast_gdb_runtime.so.0 libfast_gdb_runtime.so
-[17/29] Building CXX object CMakeFiles/fast_gdb_unified_test_runner.dir/tests/edgar/explorgdb/unified/test_unified_fast.cpp.o
-[18/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/api/test_feature_cursor.cpp.o
-[19/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/api/test_reader.cpp.o
-[20/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/format/test_corrupt_input_conformance.cpp.o
-[21/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_attribute_index.cpp.o
-[22/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp.o
-[23/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_attribute_value_cache.cpp.o
-[24/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp.o
-[25/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index_merge.cpp.o
-[26/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/query/test_query_engine.cpp.o
-[27/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp.o
+[17/29] Building CXX object CMakeFiles/fast_gdb_unified_test_runner.dir/tests/fast_gdb/unified/test_unified_fast.cpp.o
+[18/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/api/test_feature_cursor.cpp.o
+[19/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/api/test_reader.cpp.o
+[20/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/format/test_corrupt_input_conformance.cpp.o
+[21/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_attribute_index.cpp.o
+[22/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_attribute_index_safety.cpp.o
+[23/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_attribute_value_cache.cpp.o
+[24/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp.o
+[25/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_spatial_index_merge.cpp.o
+[26/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/query/test_query_engine.cpp.o
+[27/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/query/test_query_where_internal.cpp.o
 [28/29] Linking CXX executable bin/fast_gdb_unified_test_runner
 [29/29] Linking CXX executable bin/gdb_tutorial_test_runner

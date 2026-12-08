@@ -12,7 +12,7 @@
 [12/16] Linking CXX executable bin/fast_gdb_adaptive_reader_test_runner
 [13/16] Linking CXX executable bin/verify_arcgis_indexes
 [14/16] Linking CXX executable bin/verify_gdal_indexes
-[15/16] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_spatial_source_index.cpp.o
+[15/16] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_spatial_source_index.cpp.o
 [16/16] Linking CXX executable bin/gdb_tutorial_test_runner
 Note: Google Test filter = SpatialSourceCacheTest.*:SpatialSourceIndexTest.*:SpatialSourceTableTest.*:SpatialSourceDirectoryTest.*:SpatialWhereIndexFallbackTest.CanonicalTableBoundsMatchNativeEnvelopesAndPreserveNullEmpty
 [==========] Running 23 tests from 5 test suites.

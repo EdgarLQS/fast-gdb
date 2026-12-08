@@ -11,7 +11,7 @@ Note: Google Test filter = RealDataReleaseContractTest.Historical*
 [ RUN      ] RealDataReleaseContractTest.HistoricalUuidPredicatesMatchIndependentRecordScan
 [       OK ] RealDataReleaseContractTest.HistoricalUuidPredicatesMatchIndependentRecordScan (30 ms)
 [ RUN      ] RealDataReleaseContractTest.HistoricalUnknownIndexMetadataReturnsUnsupported
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1798: Skipped
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1798: Skipped
 dataset has no ATX with unparsed metadata
 
 [  SKIPPED ] RealDataReleaseContractTest.HistoricalUnknownIndexMetadataReturnsUnsupported (2 ms)

@@ -3,7 +3,7 @@ Note: Google Test filter = SpatialWhere*.*:RealDataReleaseContractTest.SuppliedG
 [----------] Global test environment set-up.
 [----------] 1 test from SpatialWhereBenchmarkTest
 [ RUN      ] SpatialWhereBenchmarkTest.Point100KSchemaV2Evidence
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp:222: Skipped
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp:222: Skipped
 set FAST_GDB_RUN_SPATIAL_WHERE_BENCHMARKS=1
 
 [  SKIPPED ] SpatialWhereBenchmarkTest.Point100KSchemaV2Evidence (33 ms)

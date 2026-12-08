@@ -1,7 +1,8 @@
 #include <type_traits>
 
+// Installed reader headers live under include/fast_gdb/reader (P1.5 layout).
 #ifndef FAST_GDB_CONSUMER_UNIFIED
-#include <reader.h>
+#include <fast_gdb/reader/reader.h>
 
 static_assert(!std::is_copy_constructible<explorgdb::Reader>::value,
               "installed Reader must be move-only");
@@ -27,11 +28,15 @@ int main() {
         ? 0 : 1;
 }
 #elif defined(FAST_GDB_CONSUMER_HYBRID)
-#include <hybrid_geometry_reader.h>
+#include <gdal_curve_backend.h>
 
 int main() {
-    explorgdb::HybridGeometryOptions options;
-    return options.gdal_fid_offset == 1 ? 0 : 1;
+    explorgdb::GdalCurveRequest request;
+    request.gdb_path = "consumer.gdb";
+    request.layer_name = "consumer";
+    explorgdb::GdalCurveBackendBridge bridge;
+    (void)bridge;
+    return request.fid == -1 ? 0 : 1;
 }
 #elif defined(FAST_GDB_CONSUMER_ADAPTIVE)
 #include <adaptive_reader.h>

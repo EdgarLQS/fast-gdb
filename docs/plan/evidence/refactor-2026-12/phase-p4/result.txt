@@ -1,0 +1,6 @@
+hybrid parallelism removed: HybridGeometryReader/HybridQueryEngine deleted; gdal_curve_backend kept; fast_gdb_hybrid target + consumer kept (curve contract)
+test renamed test_hybrid_geometry_reader.cpp -> test_gdal_curve_backend.cpp (3 tests)
+single-shared: FAST_GDB_SINGLE_SHARED=ON builds/installs exactly one dylib (libfast_gdb_runtime) with no static libs; unified/linear/hybrid consumers run against it
+default build: release 652/652 (2 fewer tests than baseline after removing the hybrid map_fid test), no-gdal 475/475, gdal+adaptive 693/693, tsan 474/474
+consumer: linear unified hybrid adaptive OK
+oracle unchanged

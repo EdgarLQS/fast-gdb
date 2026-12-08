@@ -110,3 +110,21 @@ For Reader changes, prefer:
 Reference-only `usegdal` source is not considered release-validated unless a future standalone component explicitly adds its own gates.
 
 A GitHub Actions job that terminates before steps execute is infrastructure failure, not test evidence.
+
+## CI must stay green
+
+Every commit must keep the `build-matrix` workflow green on all three
+platforms: **Linux x64**, **macOS arm64** and **Windows x64**. This is the
+minimum merge bar for any change, on any branch, at any version.
+
+- Before claiming a change is done, confirm the `build-matrix` run for the
+  pushed commit reports `completed / success` for every platform job.
+- Do not stop at a local build. A change that compiles with one compiler can
+  fail with GCC or MSVC: headers must include what they use, do not rely on
+  transitive includes, and keep the cross-platform test subset
+  (`geometry|hybrid|unified|fastfilegdb|adaptive`) passing with
+  `FAST_GDB_BUILD_FULL_TESTS=OFF`.
+- A red `build-matrix` run is a blocker, not a note. Fix it or revert before
+  moving on to further work; never stack new commits on a failing CI.
+- If a workflow fails before any step runs, treat it as infrastructure
+  failure, re-run it, and still require a green build before completion.

@@ -3,10 +3,10 @@ name: reader-only-surface-and-gdal-boundary
 on:
   pull_request:
     paths:
-      - 'src/edgar/explorgdb/reader/**'
-      - 'src/edgar/explorgdb/curve_gdal/**'
-      - 'tests/edgar/explorgdb/integration/gdal_parity/**'
-      - 'tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/**'
+      - 'src/fast_gdb/reader/**'
+      - 'src/fast_gdb/curve_gdal/**'
+      - 'tests/fast_gdb/integration/gdal_parity/**'
+      - 'tests/fast_gdb/boundary/gdal_reader_lifecycle/**'
       - 'tests/package_consumer/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
@@ -14,10 +14,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/edgar/explorgdb/reader/**'
-      - 'src/edgar/explorgdb/curve_gdal/**'
-      - 'tests/edgar/explorgdb/integration/gdal_parity/**'
-      - 'tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/**'
+      - 'src/fast_gdb/reader/**'
+      - 'src/fast_gdb/curve_gdal/**'
+      - 'tests/fast_gdb/integration/gdal_parity/**'
+      - 'tests/fast_gdb/boundary/gdal_reader_lifecycle/**'
       - 'tests/package_consumer/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
@@ -65,6 +65,12 @@ jobs:
           exported="${{ github.workspace }}/install/lib/cmake/fast_gdb"
           if grep -R -E 'fast_gdb::writer|versioned_gdb|writer_legacy' "$exported"; then
             echo "Writer symbols must not be exported"
+            exit 1
+          fi
+          # O5 contract: only unified consumer surfaces are exported; internal
+          # static libraries must not appear as consumer targets.
+          if grep -R -E 'fast_gdb::(geometry_core|common|reader|curve_gdal)([^a-z_]|$)' "$exported"; then
+            echo "Internal libraries must not be exported as consumer targets"
             exit 1
           fi
 

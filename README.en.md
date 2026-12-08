@@ -4,7 +4,7 @@
 
 fast-gdb is a read-only C++17 library for ESRI FileGDB. It reads local vector features, supports FID lookup, sequential scans, spatial and attribute filters, and returns WKB geometry. C++ applications can use the Unified API to read data. Enabling GDAL adds complex geometry fallback, GDAL backend routing, and the read-only `FastFileGDB` plugin.
 
-The current development version is **v0.2.0**. See the [capability matrix](docs/gdal/01_GDAL功能对比矩阵.md) for feature and validation coverage.
+The current development version is **v0.3.0**. See the [capability matrix](docs/gdal/01_GDAL功能对比矩阵.md) for feature and validation coverage.
 
 To edit a FileGDB, close all readers first, edit it with GDAL/OpenFileGDB, close the GDAL dataset, and reopen the readers.
 

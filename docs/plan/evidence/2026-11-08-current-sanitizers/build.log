@@ -25,19 +25,19 @@ FAST_GDB_CURVE_BACKEND-STRINGS:INTERNAL=REJECT;BUILTIN;GDAL
 /src/src/edgar/explorgdb/unified/unified.cpp:270:21: note: remove ‘std::move’ call
 [16/29] Linking CXX shared library libfast_gdb_runtime.so.0.2.0
 [17/29] Creating library symlink libfast_gdb_runtime.so.0 libfast_gdb_runtime.so
-[18/29] Building CXX object CMakeFiles/fast_gdb_unified_test_runner.dir/tests/edgar/explorgdb/unified/test_unified_fast.cpp.o
-[19/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/api/test_feature_cursor.cpp.o
-[20/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/api/test_reader.cpp.o
-[21/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/format/test_corrupt_input_conformance.cpp.o
-[22/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/format/test_datetime_offset_before_geometry.cpp.o
-/src/tests/edgar/explorgdb/reader/format/test_datetime_offset_before_geometry.cpp: In lambda function:
-/src/tests/edgar/explorgdb/reader/format/test_datetime_offset_before_geometry.cpp:127:16: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
+[18/29] Building CXX object CMakeFiles/fast_gdb_unified_test_runner.dir/tests/fast_gdb/unified/test_unified_fast.cpp.o
+[19/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/api/test_feature_cursor.cpp.o
+[20/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/api/test_reader.cpp.o
+[21/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/format/test_corrupt_input_conformance.cpp.o
+[22/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/format/test_datetime_offset_before_geometry.cpp.o
+/src/tests/fast_gdb/reader/format/test_datetime_offset_before_geometry.cpp: In lambda function:
+/src/tests/fast_gdb/reader/format/test_datetime_offset_before_geometry.cpp:127:16: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
   127 |             if (fields[2].data != nullptr) EXPECT_EQ(fields[2].data[0], 0x00);
       |                ^
-[23/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_attribute_index.cpp.o
-[24/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_attribute_index_safety.cpp.o
-[25/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_attribute_value_cache.cpp.o
-[26/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/query/test_query_engine.cpp.o
-[27/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/query/test_query_where_internal.cpp.o
+[23/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_attribute_index.cpp.o
+[24/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_attribute_index_safety.cpp.o
+[25/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_attribute_value_cache.cpp.o
+[26/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/query/test_query_engine.cpp.o
+[27/29] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/query/test_query_where_internal.cpp.o
 [28/29] Linking CXX executable bin/fast_gdb_unified_test_runner
 [29/29] Linking CXX executable bin/gdb_tutorial_test_runner

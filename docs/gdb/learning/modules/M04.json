@@ -45,7 +45,7 @@
       "sources": [{"label": "课程一手资料审计", "href": "research/primary-sources.md"}]
     }
   ],
-  "labs": [{"id": "M04-L01", "kind": "evidence-report", "title": "追踪真实 Catalog、层级和物理系统表", "inputs": [{"scope": "repo", "path": "test_data/gdb/acceptance_metadata/dataset-hierarchy.csv", "mode": "csv"}, {"scope": "repo", "path": "test_data/gdb/acceptance_metadata/relationship-expected.csv", "mode": "csv"}, {"scope": "fixture", "path": "a00000004.gdbtable", "mode": "binary", "prefix_bytes": 64}, {"scope": "repo", "path": "src/edgar/explorgdb/reader/format/catalog_resolver.cpp", "mode": "text"}]}],
+  "labs": [{"id": "M04-L01", "kind": "evidence-report", "title": "追踪真实 Catalog、层级和物理系统表", "inputs": [{"scope": "repo", "path": "test_data/gdb/acceptance_metadata/dataset-hierarchy.csv", "mode": "csv"}, {"scope": "repo", "path": "test_data/gdb/acceptance_metadata/relationship-expected.csv", "mode": "csv"}, {"scope": "fixture", "path": "a00000004.gdbtable", "mode": "binary", "prefix_bytes": 64}, {"scope": "repo", "path": "src/fast_gdb/reader/format/catalog_resolver.cpp", "mode": "text"}]}],
   "evidence_task": {"id": "M04-E01", "prompt": "分别说明系统表的 EsriConfirmed 职责、fast-gdb 当前 FastGdbConfirmed 映射，以及 Unknown 私有字段不能证明什么。", "required_levels": ["EsriConfirmed", "FastGdbConfirmed", "Unknown"]},
   "oral_review": {"id": "M04-O01", "focus": ["系统表关系", "UUID 连接", "逻辑到物理映射", "证据边界"]},
   "review_days": [2, 7, 21],

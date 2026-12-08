@@ -1,0 +1,5 @@
+release: 654/654; no-gdal: 475/475; gdal+adaptive: 695/695
+consumer: linear unified hybrid adaptive OK
+src moved: src/edgar/explorgdb -> src/fast_gdb (git mv)
+targets: explorgdb_reader_lib->fast_gdb_internal, explorgdb_common_lib->fast_gdb_common, fast_gdb_geometry_core->fast_gdb_geometry
+install surface unchanged (include/fast_gdb/*)

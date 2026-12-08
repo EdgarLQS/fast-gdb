@@ -1,0 +1,16 @@
+{
+  "generated_by": "tools/ci/collect_refactor_baseline.py",
+  "platform": "macOS-27.0-arm64-arm-64bit-Mach-O",
+  "python": "3.13.13",
+  "build_dir": "build-s4-release",
+  "config": "Release",
+  "fixtures": [
+    "test_data/gdb/acceptance_metadata.gdb",
+    "test_data/gdb/dltb_999999.gdb/dltb_999999.gdb",
+    "test_data/gdb/testcurve.gdb",
+    "test_data/gdb/synthetic_v4_dense_gdal_reference.gdb",
+    "test_data/benchmark/wide_50_gdal.gdb"
+  ],
+  "oracle_sha256": "4ebf38d24c41d78b960291467cb9bdb96ed770d75b91c62df1fc15f2c3e509ca",
+  "test_count": 654
+}

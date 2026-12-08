@@ -50,53 +50,53 @@ In file included from /src/src/edgar/explorgdb/reader/index/gdb_spatial_source_i
 [18/70] Linking CXX shared library libfast_gdb_runtime.so.0.2.0
 [19/70] Creating library symlink libfast_gdb_runtime.so.0 libfast_gdb_runtime.so
 [20/70] Linking CXX static library libfast_gdb_adaptive.a
-[21/70] Building CXX object CMakeFiles/fast_gdb_unified_test_runner.dir/tests/edgar/explorgdb/unified/test_unified_fast.cpp.o
-[22/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/edgar/explorgdb/adaptive/test_adaptive_gdal_open_failure.cpp.o
-[23/70] Building CXX object CMakeFiles/fast_gdb_hybrid_test_runner.dir/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp.o
-[24/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/edgar/explorgdb/adaptive/test_adaptive_official_backends.cpp.o
-[25/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/edgar/explorgdb/adaptive/test_adaptive_reader.cpp.o
-[26/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/edgar/explorgdb/adaptive/test_adaptive_reader_recovery.cpp.o
-[27/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/edgar/explorgdb/adaptive/test_adaptive_reader_gdal_integration.cpp.o
-[28/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/api/test_feature_cursor.cpp.o
-[29/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/edgar/explorgdb/adaptive/test_adaptive_review_regressions.cpp.o
-[30/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/format/test_corrupt_input_conformance.cpp.o
-[31/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index.cpp.o
-[32/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/api/test_reader.cpp.o
-[33/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_spatial_source_index.cpp.o
-[34/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/index/test_gdb_spatial_index_merge.cpp.o
-[35/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/query/test_query_engine.cpp.o
-[36/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/reader/query/test_query_engine_integration.cpp.o
-[37/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp.o
-[38/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp.o
-[39/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp.o
-/src/tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp: In member function ‘std::string SpatialWhereBenchmarkTest::createFixture()’:
-/src/tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp:192:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
+[21/70] Building CXX object CMakeFiles/fast_gdb_unified_test_runner.dir/tests/fast_gdb/unified/test_unified_fast.cpp.o
+[22/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/fast_gdb/adaptive/test_adaptive_gdal_open_failure.cpp.o
+[23/70] Building CXX object CMakeFiles/fast_gdb_hybrid_test_runner.dir/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp.o
+[24/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/fast_gdb/adaptive/test_adaptive_official_backends.cpp.o
+[25/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/fast_gdb/adaptive/test_adaptive_reader.cpp.o
+[26/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/fast_gdb/adaptive/test_adaptive_reader_recovery.cpp.o
+[27/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/fast_gdb/adaptive/test_adaptive_reader_gdal_integration.cpp.o
+[28/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/api/test_feature_cursor.cpp.o
+[29/70] Building CXX object CMakeFiles/fast_gdb_adaptive_reader_test_runner.dir/tests/fast_gdb/adaptive/test_adaptive_review_regressions.cpp.o
+[30/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/format/test_corrupt_input_conformance.cpp.o
+[31/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_spatial_index.cpp.o
+[32/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/api/test_reader.cpp.o
+[33/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_spatial_source_index.cpp.o
+[34/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/index/test_gdb_spatial_index_merge.cpp.o
+[35/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/query/test_query_engine.cpp.o
+[36/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/reader/query/test_query_engine_integration.cpp.o
+[37/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/benchmark/test_feature_cursor_benchmark.cpp.o
+[38/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp.o
+[39/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp.o
+/src/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp: In member function ‘std::string SpatialWhereBenchmarkTest::createFixture()’:
+/src/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_where_benchmark.cpp:192:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
   192 |         if (transaction_started)
       |            ^
-[40/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_empty_geometry.cpp.o
-[41/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/benchmark/test_runtime_benchmark.cpp.o
-[42/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_gdal.cpp.o
-[43/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass.cpp.o
-[44/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_reopen.cpp.o
-[45/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/feature_cursor/test_feature_cursor_zero_length.cpp.o
-[46/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_adaptive.cpp.o
-[47/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_dimensions.cpp.o
-[48/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_functional_index.cpp.o
-[49/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp.o
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp: In member function ‘void SpatialWhereFusedGeometryTest::run_case({anonymous}::GeometryCase, const std::string&, const std::string&)’:
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp:144:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
+[40/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_empty_geometry.cpp.o
+[41/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/benchmark/test_runtime_benchmark.cpp.o
+[42/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_gdal.cpp.o
+[43/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_one_pass.cpp.o
+[44/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_reopen.cpp.o
+[45/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/feature_cursor/test_feature_cursor_zero_length.cpp.o
+[46/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_adaptive.cpp.o
+[47/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_dimensions.cpp.o
+[48/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_functional_index.cpp.o
+[49/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp.o
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp: In member function ‘void SpatialWhereFusedGeometryTest::run_case({anonymous}::GeometryCase, const std::string&, const std::string&)’:
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_fused_geometry.cpp:144:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
   144 |         if (transaction_started)
       |            ^
-[50/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_geometry.cpp.o
-[51/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_integration.cpp.o
-[52/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp.o
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp: In member function ‘virtual void SpatialWhereIndexFallbackTest_UnsupportedGeometryCannotBecomeSuccessfulPartialResult_Test::TestBody()’:
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:859:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
+[50/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_geometry.cpp.o
+[51/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_integration.cpp.o
+[52/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp.o
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp: In member function ‘virtual void SpatialWhereIndexFallbackTest_UnsupportedGeometryCannotBecomeSuccessfulPartialResult_Test::TestBody()’:
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_index_fallback.cpp:859:12: warning: suggest explicit braces to avoid ambiguous ‘else’ [-Wdangling-else]
   859 |         if (narrow && kind == QueryKind::SpatialWhere)
       |            ^
-[53/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_null.cpp.o
-[54/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_uuid.cpp.o
-[55/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp.o
+[53/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_null.cpp.o
+[54/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_uuid.cpp.o
+[55/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp.o
 [56/70] Building CXX object CMakeFiles/verify_arcgis_indexes.dir/tests/tools/verify_arcgis_indexes.cpp.o
 [57/70] Building CXX object CMakeFiles/verify_gdal_indexes.dir/tests/tools/verify_gdal_indexes.cpp.o
 [58/70] Linking CXX shared module gdal_FastFileGDB.so
@@ -109,7 +109,7 @@ In file included from /src/src/edgar/explorgdb/reader/index/gdb_spatial_source_i
 [65/70] Linking CXX executable bin/fast_gdb_adaptive_reader_test_runner
 [66/70] Linking CXX executable bin/verify_arcgis_indexes
 [67/70] Linking CXX executable bin/verify_gdal_indexes
-[68/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp.o
+[68/70] Building CXX object CMakeFiles/gdb_tutorial_test_runner.dir/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp.o
 [69/70] Linking CXX executable bin/gdb_tutorial_test_runner
 Internal ctest changing into directory: /tmp/fast-gdb-linux-s52
 Test project /tmp/fast-gdb-linux-s52

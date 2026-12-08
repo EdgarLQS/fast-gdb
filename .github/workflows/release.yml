@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-v0.2.0-${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 env:
-  RELEASE_VERSION: 0.2.0
-  RELEASE_TAG: v0.2.0
+  RELEASE_VERSION: 0.3.0
+  RELEASE_TAG: v0.3.0
 
 jobs:
   verify:
@@ -338,7 +338,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: publish-v0.2.0
+    name: publish-v0.3.0
     needs:
       - verify
       - unified-matrix
@@ -372,5 +372,5 @@ jobs:
           git push origin "$RELEASE_TAG"
           gh release create "$RELEASE_TAG" release-assets/* \
             --title "fast-gdb $RELEASE_TAG" \
-            --notes-file docs/governance/releases/v0.2.0.md \
+            --notes-file docs/governance/releases/v0.3.0.md \
             --verify-tag

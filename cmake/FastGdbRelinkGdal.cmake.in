@@ -1,0 +1,29 @@
+# macOS 安装后处理：把运行时与 GDAL 插件对 GDAL 的绝对链接改写为
+# @rpath/libgdal.dylib，使安装包不绑定构建机的 GDAL 路径。
+# 由 FastGdbInstall.cmake 以 install(SCRIPT) 方式执行。
+
+file(GLOB _trees
+     "${CMAKE_INSTALL_PREFIX}/lib/*.dylib"
+     "${CMAKE_INSTALL_PREFIX}/lib/gdalplugins/*/*.so")
+
+foreach(_target IN LISTS _trees)
+    execute_process(COMMAND "@FAST_GDB_OTOOL@" -L "${_target}"
+                    OUTPUT_VARIABLE _links RESULT_VARIABLE _rc)
+    if(NOT _rc EQUAL 0)
+        continue()
+    endif()
+    string(REPLACE "\n" ";" _lines "${_links}")
+    foreach(_line IN LISTS _lines)
+        string(REGEX MATCH "/[^ ]*libgdal[.][^ ]*" _installed "${_line}")
+        if(_installed)
+            execute_process(
+                COMMAND "@FAST_GDB_INSTALL_NAME_TOOL@" -change
+                        "${_installed}" "@rpath/libgdal.dylib"
+                        "${_target}" RESULT_VARIABLE _result)
+            if(NOT _result EQUAL 0)
+                message(FATAL_ERROR
+                    "failed to rewrite GDAL reference in ${_target}")
+            endif()
+        endif()
+    endforeach()
+endforeach()

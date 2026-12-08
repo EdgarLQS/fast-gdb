@@ -14,25 +14,50 @@ if(NOT FAST_GDB_PACKAGE_VARIANT)
     endif()
 endif()
 
-set_target_properties(fast_gdb_geometry_core PROPERTIES
+set_target_properties(fast_gdb_geometry PROPERTIES
     EXPORT_NAME geometry_core
     INTERFACE_INCLUDE_DIRECTORIES
-        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/geometry>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>")
-set_target_properties(explorgdb_common_lib PROPERTIES
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>")
+set_target_properties(fast_gdb_common PROPERTIES
     EXPORT_NAME common
     INTERFACE_INCLUDE_DIRECTORIES
-        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/common>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
-set_target_properties(explorgdb_reader_lib PROPERTIES
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/common>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
+set_target_properties(fast_gdb_internal PROPERTIES
     EXPORT_NAME reader
     INTERFACE_INCLUDE_DIRECTORIES
-        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>")
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
 set_target_properties(fast_gdb_linear PROPERTIES EXPORT_NAME linear)
+if(TARGET fast_gdb_runtime)
+    # Unified consumer contract: every exported surface links the shared
+    # runtime, which already contains the fast Reader implementation.
+    set_target_properties(fast_gdb_linear PROPERTIES
+        INTERFACE_LINK_LIBRARIES fast_gdb_runtime
+        INTERFACE_INCLUDE_DIRECTORIES
+            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
+endif()
+if(FAST_GDB_SINGLE_SHARED AND TARGET fast_gdb_runtime)
+    # Reader headers remain installed; the linear surface resolves to the runtime.
+    target_include_directories(fast_gdb_linear INTERFACE
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
+endif()
 
-set(FAST_GDB_INSTALL_TARGETS
-    fast_gdb_geometry_core
-    explorgdb_common_lib
-    explorgdb_reader_lib
-    fast_gdb_linear)
+if(FAST_GDB_SINGLE_SHARED AND TARGET fast_gdb_runtime)
+    # Single shared library form: internal static libraries are linked into the
+    # runtime privately and are not installed or exported to consumers.
+    set(FAST_GDB_INSTALL_TARGETS fast_gdb_linear)
+elseif(TARGET fast_gdb_runtime)
+    # O5 contract: internal static libraries are private implementation
+    # details linked into the runtime; they are never installed or exported.
+    set(FAST_GDB_INSTALL_TARGETS fast_gdb_linear)
+else()
+    # Standalone linear package (FAST_GDB_BUILD_UNIFIED=OFF): no runtime
+    # exists, so the static Reader libraries are the linear surface.
+    set(FAST_GDB_INSTALL_TARGETS
+        fast_gdb_geometry
+        fast_gdb_common
+        fast_gdb_internal
+        fast_gdb_linear)
+endif()
 
 if(TARGET fast_gdb_runtime)
     set_target_properties(fast_gdb_runtime PROPERTIES
@@ -40,7 +65,7 @@ if(TARGET fast_gdb_runtime)
         VERSION ${PROJECT_VERSION}
         SOVERSION ${PROJECT_VERSION_MAJOR}
         INTERFACE_INCLUDE_DIRECTORIES
-            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/unified>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/unified>")
+            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/unified>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/unified>")
     set_target_properties(fast_gdb_unified PROPERTIES EXPORT_NAME unified)
     list(APPEND FAST_GDB_INSTALL_TARGETS
          fast_gdb_runtime fast_gdb_unified)
@@ -63,23 +88,54 @@ if(FAST_GDB_WITH_GDAL)
     set_target_properties(fast_gdb_curve_gdal PROPERTIES
         EXPORT_NAME curve_gdal
         INTERFACE_INCLUDE_DIRECTORIES
-            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/curve_gdal>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/curve_gdal>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>")
+            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/curve_gdal>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
     set_target_properties(fast_gdb_hybrid PROPERTIES EXPORT_NAME hybrid)
-    list(APPEND FAST_GDB_INSTALL_TARGETS fast_gdb_curve_gdal fast_gdb_hybrid)
+    if(FAST_GDB_SINGLE_SHARED AND TARGET fast_gdb_runtime)
+        target_include_directories(fast_gdb_hybrid INTERFACE
+            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/curve_gdal>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
+    endif()
+    # O5 contract: the hybrid surface links the shared runtime; the curve
+    # implementation is folded into it and the static library is not exported.
+    if(NOT TARGET fast_gdb_runtime)
+        message(FATAL_ERROR
+            "fast_gdb_hybrid requires fast_gdb_runtime (FAST_GDB_BUILD_UNIFIED=ON)")
+    endif()
+    if(NOT (FAST_GDB_SINGLE_SHARED AND TARGET fast_gdb_runtime))
+        target_sources(fast_gdb_runtime PRIVATE
+            src/fast_gdb/curve_gdal/gdal_curve_backend.cpp)
+        target_include_directories(fast_gdb_runtime PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal)
+    endif()
+    set_target_properties(fast_gdb_hybrid PROPERTIES
+        INTERFACE_LINK_LIBRARIES fast_gdb_runtime
+        INTERFACE_INCLUDE_DIRECTORIES
+            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/curve_gdal>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/curve_gdal>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
+    list(APPEND FAST_GDB_INSTALL_TARGETS fast_gdb_hybrid)
 endif()
 
 if(TARGET fast_gdb_adaptive)
-    set_target_properties(fast_gdb_adaptive PROPERTIES
-        EXPORT_NAME adaptive
-        INTERFACE_INCLUDE_DIRECTORIES
-            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/adaptive>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/api>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/format>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/index>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/query>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/edgar/explorgdb/reader/io>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/adaptive>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>")
-    list(APPEND FAST_GDB_INSTALL_TARGETS fast_gdb_adaptive)
+    # Exported surface: headers (installed under include/fast_gdb/adaptive)
+    # plus the shared runtime, which contains the adaptive implementation.
+    add_library(fast_gdb_adaptive_export INTERFACE)
+    # The adaptive implementation lives in the shared runtime; this interface
+    # target exports the headers and the runtime's link/include requirements.
+    set_target_properties(fast_gdb_adaptive_export PROPERTIES
+        EXPORT_NAME adaptive)
+    target_link_libraries(fast_gdb_adaptive_export INTERFACE fast_gdb_runtime)
+    # The reader headers under include/fast_gdb/reader include each other by
+    # bare name, so exported targets also carry the reader/common roots.
+    target_include_directories(fast_gdb_adaptive_export INTERFACE
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/adaptive>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
+    list(APPEND FAST_GDB_INSTALL_TARGETS fast_gdb_adaptive_export)
 endif()
 
 if(TARGET fast_gdb_runtime)
-    install(DIRECTORY src/edgar/explorgdb/unified/
+    install(DIRECTORY src/fast_gdb/unified/
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/unified
-        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp"
+        PATTERN "unified_internal.h" EXCLUDE)
 endif()
 
 install(TARGETS ${FAST_GDB_INSTALL_TARGETS}
@@ -89,52 +145,56 @@ install(TARGETS ${FAST_GDB_INSTALL_TARGETS}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
-install(DIRECTORY src/edgar/explorgdb/common/
+install(DIRECTORY src/fast_gdb/common/
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common
     FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp"
     PATTERN "explorgdb_constants.h" EXCLUDE)
 install(FILES
-    src/edgar/explorgdb/reader/api/capability_report.h
-    src/edgar/explorgdb/reader/api/reader.h
-    src/edgar/explorgdb/reader/format/catalog_resolver.h
-    src/edgar/explorgdb/reader/format/field_layout.h
-    src/edgar/explorgdb/reader/format/gdb_catalog.h
-    src/edgar/explorgdb/reader/format/gdb_table.h
-    src/edgar/explorgdb/reader/format/gdb_tablx.h
-    src/edgar/explorgdb/reader/format/gdb_tablx_cache.h
-    src/edgar/explorgdb/reader/format/metadata_reader.h
-    src/edgar/explorgdb/reader/geometry/curve_geometry.h
-    src/edgar/explorgdb/reader/geometry/gdb_geometry.h
-    src/edgar/explorgdb/reader/geometry/geometry_model.h
-    src/edgar/explorgdb/reader/geometry/polygon_topology.h
-    src/edgar/explorgdb/reader/geometry/spatial_predicate.h
-    src/edgar/explorgdb/reader/geometry/wkb_writer.h
-    src/edgar/explorgdb/reader/geometry/wkt_writer.h
-    src/edgar/explorgdb/reader/index/gdb_attribute_index.h
-    src/edgar/explorgdb/reader/index/gdb_indexes.h
-    src/edgar/explorgdb/reader/index/gdb_spatial_index.h
-    src/edgar/explorgdb/reader/io/unistd.h
-    src/edgar/explorgdb/reader/io/windows_posix_compat.h
-    src/edgar/explorgdb/reader/io/windows_sliding_map.h
-    src/edgar/explorgdb/reader/query/query_engine.h
+    src/fast_gdb/reader/api/capability_report.h
+    src/fast_gdb/reader/api/reader.h
+    src/fast_gdb/reader/format/catalog_resolver.h
+    src/fast_gdb/reader/format/field_layout.h
+    src/fast_gdb/reader/format/gdb_catalog.h
+    src/fast_gdb/reader/format/gdb_table.h
+    src/fast_gdb/reader/format/gdb_tablx.h
+    src/fast_gdb/reader/format/gdb_tablx_cache.h
+    src/fast_gdb/reader/format/file_stamp.h
+    src/fast_gdb/reader/format/reader_visibility.h
+    src/fast_gdb/reader/format/reader_visibility_end.h
+    src/fast_gdb/reader/io/mapped_byte_source.h
+    src/fast_gdb/reader/format/metadata_reader.h
+    src/fast_gdb/reader/geometry/curve_geometry.h
+    src/fast_gdb/reader/geometry/gdb_geometry.h
+    src/fast_gdb/reader/geometry/geometry_model.h
+    src/fast_gdb/reader/geometry/polygon_topology.h
+    src/fast_gdb/reader/geometry/spatial_predicate.h
+    src/fast_gdb/reader/geometry/wkb_writer.h
+    src/fast_gdb/reader/geometry/wkt_writer.h
+    src/fast_gdb/reader/index/gdb_attribute_index.h
+    src/fast_gdb/reader/index/gdb_indexes.h
+    src/fast_gdb/reader/index/gdb_spatial_index.h
+    src/fast_gdb/reader/io/unistd.h
+    src/fast_gdb/reader/io/windows_posix_compat.h
+    src/fast_gdb/reader/io/windows_sliding_map.h
+    src/fast_gdb/reader/query/query_engine.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader)
 install(FILES
-    src/edgar/explorgdb/reader/io/sys/mman.h
+    src/fast_gdb/reader/io/sys/mman.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader/sys)
 install(FILES
-    src/edgar/explorgdb/reader/geometry/geometry_model.h
+    src/fast_gdb/reader/geometry/geometry_model.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader/geometry)
 
 if(FAST_GDB_WITH_GDAL)
-    install(DIRECTORY src/edgar/explorgdb/curve_gdal/
+    install(DIRECTORY src/fast_gdb/curve_gdal/
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/curve_gdal
         FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
 endif()
 
 if(TARGET fast_gdb_adaptive)
-    install(DIRECTORY src/edgar/explorgdb/adaptive/
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/adaptive
-        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+    install(FILES
+        src/fast_gdb/adaptive/adaptive_reader.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/adaptive)
 endif()
 
 set(FAST_GDB_CONFIG_WITH_GDAL ${FAST_GDB_WITH_GDAL})
@@ -157,10 +217,26 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/fast_gdbConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fast_gdb)
 
+# macOS: replace the build machine's absolute GDAL link with @rpath so the
+# packaged runtime/plugin load whatever GDAL the host provides (@loader_path
+# rpaths are set on the runtime and plugin targets). Other platforms keep
+# their linker behaviour; Linux consumers use LD_LIBRARY_PATH/ldconfig.
+if(APPLE AND FAST_GDB_WITH_GDAL)
+    find_program(FAST_GDB_OTOOL otool REQUIRED)
+    find_program(FAST_GDB_INSTALL_NAME_TOOL install_name_tool REQUIRED)
+    if(FAST_GDB_OTOOL AND FAST_GDB_INSTALL_NAME_TOOL)
+        configure_file(
+            ${CMAKE_CURRENT_LIST_DIR}/FastGdbRelinkGdal.cmake.in
+            ${CMAKE_CURRENT_BINARY_DIR}/FastGdbRelinkGdal.cmake
+            @ONLY)
+        install(SCRIPT ${CMAKE_CURRENT_BINARY_DIR}/FastGdbRelinkGdal.cmake)
+    endif()
+endif()
+
 install(FILES README.md README.en.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fast_gdb)
 install(FILES
-    docs/governance/releases/v0.2.0.md
+    docs/governance/releases/v0.3.0.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fast_gdb
     RENAME release-notes.md)
 

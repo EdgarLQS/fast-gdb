@@ -41,7 +41,7 @@ For the supported lifecycle contract, see:
 
 - `docs/governance/adr/ADR-007-reader-only-gdal-edit-boundary.md`;
 - `docs/quality/03_GDAL边界与读写测试.md`;
-- `tests/edgar/explorgdb/boundary/gdal_reader_lifecycle/test_gdal_write_fast_reader_visibility.cpp`.
+- `tests/fast_gdb/boundary/gdal_reader_lifecycle/test_gdal_write_fast_reader_visibility.cpp`.
 
 ## Maintenance rule
 

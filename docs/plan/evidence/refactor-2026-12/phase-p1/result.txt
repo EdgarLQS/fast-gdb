@@ -1,0 +1,3 @@
+release: 654/654; no-gdal: 475/475; gdal+adaptive: 695/695
+consumer: linear unified hybrid adaptive OK
+oracle sha256 unchanged: 4ebf38d24c41d78b960291467cb9bdb96ed770d75b91c62df1fc15f2c3e509ca

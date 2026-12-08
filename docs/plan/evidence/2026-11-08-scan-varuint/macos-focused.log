@@ -53,7 +53,7 @@ Failed to parse table header: BinaryReader: read past end
 [ RUN      ] NullableBitmapCompatTest.WideCurrentBitmapsKeepOriginalValuesAndNullNewFields
 [       OK ] NullableBitmapCompatTest.WideCurrentBitmapsKeepOriginalValuesAndNullNewFields (0 ms)
 [ RUN      ] NullableBitmapCompatTest.LargeCurrentBitmapReadBenchmark
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/format/test_nullable_bitmap_compat.cpp:489: Skipped
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/format/test_nullable_bitmap_compat.cpp:489: Skipped
 Set FAST_GDB_RUN_NULLABLE_BITMAP_BENCHMARK=1 to run
 
 [  SKIPPED ] NullableBitmapCompatTest.LargeCurrentBitmapReadBenchmark (0 ms)

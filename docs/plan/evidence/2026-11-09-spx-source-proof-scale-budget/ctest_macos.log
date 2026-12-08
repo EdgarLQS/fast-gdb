@@ -354,7 +354,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedGdbEveryFeatureRo
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedGdbEveryFeatureRowAndAttributeMatchesGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:914: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:914: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -376,7 +376,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedGdbEveryNonCurveG
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedGdbEveryNonCurveGeometryMatchesGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1097: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1097: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -410,7 +410,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedGdbSpatialWindows
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedGdbSpatialWindowsReturnSameFidsAsGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1947: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1947: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -442,7 +442,7 @@ Note: Google Test filter = RealDataReleaseContractTest.CurveFileGdbUsesBuiltinWk
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.CurveFileGdbUsesBuiltinWkbFirstPath
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2439: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2439: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -464,7 +464,7 @@ Note: Google Test filter = RealDataReleaseContractTest.CurvePolylineMMatchesGdal
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.CurvePolylineMMatchesGdalWithoutHybridFallback
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2588: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2588: Failure
 Value of: std::filesystem::is_directory(dataset_path)
   Actual: false
 Expected: true
@@ -488,7 +488,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedCurvesPreserveSou
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedCurvesPreserveSourceAndCompareLinearizationsToGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2716: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2716: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -510,7 +510,7 @@ Note: Google Test filter = RealDataReleaseContractTest.Sparse32BitFidsMatchGdalF
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.Sparse32BitFidsMatchGdalFeatureRows
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2956: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2956: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -532,7 +532,7 @@ Note: Google Test filter = RealDataReleaseContractTest.MillionPointRowsAndGeomet
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.MillionPointRowsAndGeometryMatchGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:3041: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:3041: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -554,7 +554,7 @@ Note: Google Test filter = RealDataReleaseContractTest.RealBadPolygonTopologyIsR
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.RealBadPolygonTopologyIsReportedInsteadOfSilentlyRepaired
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:3148: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:3148: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -576,7 +576,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SpatialReferenceNamesAndE
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SpatialReferenceNamesAndEllipsoidsMatchGdalForSuppliedCrsLayers
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:3217: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:3217: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -760,7 +760,7 @@ Note: Google Test filter = ReaderConcurrencyTest.IndependentReadersReturnIdentic
 [----------] Global test environment set-up.
 [----------] 1 test from ReaderConcurrencyTest
 [ RUN      ] ReaderConcurrencyTest.IndependentReadersReturnIdenticalFeatureDigests
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/reader/api/test_reader.cpp:1086: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/reader/api/test_reader.cpp:1086: Failure
 Value of: supplied_reader.has_value()
   Actual: false
 Expected: true
@@ -1476,7 +1476,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedGdbEveryFeatureRo
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedGdbEveryFeatureRowAndAttributeMatchesGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:914: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:914: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1498,7 +1498,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedGdbEveryNonCurveG
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedGdbEveryNonCurveGeometryMatchesGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1097: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1097: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1532,7 +1532,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedGdbSpatialWindows
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedGdbSpatialWindowsReturnSameFidsAsGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1947: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1947: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1564,7 +1564,7 @@ Note: Google Test filter = RealDataReleaseContractTest.CurveFileGdbUsesBuiltinWk
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.CurveFileGdbUsesBuiltinWkbFirstPath
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2439: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2439: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1586,7 +1586,7 @@ Note: Google Test filter = RealDataReleaseContractTest.CurvePolylineMMatchesGdal
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.CurvePolylineMMatchesGdalWithoutHybridFallback
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2588: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2588: Failure
 Value of: std::filesystem::is_directory(dataset_path)
   Actual: false
 Expected: true
@@ -1610,7 +1610,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SuppliedCurvesPreserveSou
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SuppliedCurvesPreserveSourceAndCompareLinearizationsToGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2716: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2716: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1632,7 +1632,7 @@ Note: Google Test filter = RealDataReleaseContractTest.Sparse32BitFidsMatchGdalF
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.Sparse32BitFidsMatchGdalFeatureRows
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:2956: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:2956: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1654,7 +1654,7 @@ Note: Google Test filter = RealDataReleaseContractTest.MillionPointRowsAndGeomet
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.MillionPointRowsAndGeometryMatchGdal
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:3041: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:3041: Failure
 Expected: (dataset) != (nullptr), actual: (nullptr) vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1676,7 +1676,7 @@ Note: Google Test filter = RealDataReleaseContractTest.RealBadPolygonTopologyIsR
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.RealBadPolygonTopologyIsReportedInsteadOfSilentlyRepaired
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:3148: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:3148: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 
@@ -1698,7 +1698,7 @@ Note: Google Test filter = RealDataReleaseContractTest.SpatialReferenceNamesAndE
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.SpatialReferenceNamesAndEllipsoidsMatchGdalForSuppliedCrsLayers
-/Users/edgarlqs/Downloads/fast-gdb/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:3217: Failure
+/Users/edgarlqs/Downloads/fast-gdb/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:3217: Failure
 Expected: (dataset) != (nullptr), actual: NULL vs (nullptr)
 /Users/edgarlqs/Downloads/testcurve.gdb
 

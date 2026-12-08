@@ -1263,18 +1263,18 @@ Note: Google Test filter = SpatialWhereUnicodeTest.ChangedIndexWithWrongKeysFall
 [----------] Global test environment set-up.
 [----------] 1 test from SpatialWhereUnicodeTest
 [ RUN      ] SpatialWhereUnicodeTest.ChangedIndexWithWrongKeysFallsBackAndCachesFailedProof
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:417: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:417: Failure
 Expected equality of these values:
   first.execution_path
     Which is: "attribute:atx"
   "attribute:sequential"
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:419: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:419: Failure
 Value of: first.attribute_index_metrics.string_directory_hit
   Actual: true
 Expected: false
 
-/src/tests/edgar/explorgdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:421: Failure
+/src/tests/fast_gdb/integration/gdal_parity/spatial_where/test_spatial_where_unicode.cpp:421: Failure
 Expected equality of these values:
   again.execution_path
     Which is: "attribute:atx"

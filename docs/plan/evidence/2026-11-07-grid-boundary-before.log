@@ -3,7 +3,7 @@ Note: Google Test filter = RealDataReleaseContractTest.HistoricalSpatialQueriesM
 [----------] Global test environment set-up.
 [----------] 1 test from RealDataReleaseContractTest
 [ RUN      ] RealDataReleaseContractTest.HistoricalSpatialQueriesMatchIndependentGeometryScan
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -11,10 +11,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 bbox:model:spx-candidates /  candidates=5 bbox_rejected=0 exact=5
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1339: 1.0000000000000568,2.0000000000000568 to 2.0000000000000568,3.0000000000000568
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1299: multipoint
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1339: 1.0000000000000568,2.0000000000000568 to 2.0000000000000568,3.0000000000000568
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1299: multipoint
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -22,10 +22,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 bbox:model:spx-candidates /  candidates=5 bbox_rejected=0 exact=5
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1299: linestring
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1299: linestring
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -33,10 +33,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 bbox:model:spx-candidates /  candidates=5 bbox_rejected=0 exact=5
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1299: multilinestring
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1299: multilinestring
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -44,10 +44,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 bbox:model:spx-candidates /  candidates=5 bbox_rejected=0 exact=5
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1339: 1.0000000000000568,2.0000000000000568 to 2.0000000000000568,3.0000000000000568
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1299: multipoint25D
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1339: 1.0000000000000568,2.0000000000000568 to 2.0000000000000568,3.0000000000000568
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1299: multipoint25D
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -55,10 +55,10 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 bbox:model:spx-candidates /  candidates=5 bbox_rejected=0 exact=5
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1299: linestring25D
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1299: linestring25D
 
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1377: Failure
 Expected equality of these values:
   observed
     Which is: {}
@@ -66,8 +66,8 @@ Expected equality of these values:
     Which is: { 0, 1, 2, 3, 4 }
 bbox:model:spx-candidates /  candidates=5 bbox_rejected=0 exact=5
 Google Test trace:
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
-/src/tests/edgar/explorgdb/integration/real_data/test_real_data_release_contract.cpp:1299: multilinestring25D
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1339: 2.0000000000000568,2.0000000000000568 to 3.0000000000000568,3.0000000000000568
+/src/tests/fast_gdb/integration/real_data/test_real_data_release_contract.cpp:1299: multilinestring25D
 
 [  FAILED  ] RealDataReleaseContractTest.HistoricalSpatialQueriesMatchIndependentGeometryScan (58 ms)
 [----------] 1 test from RealDataReleaseContractTest (58 ms total)

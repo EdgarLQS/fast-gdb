@@ -194,24 +194,18 @@ if (table.read_geometry_model(fid, model)) {
 -DFAST_GDB_CURVE_BACKEND=GDAL
 ```
 
-底层 blob Decoder 不打开 GDAL 数据源，因为它没有 GDB 路径、图层和 FID 上下文。正式 Hybrid API 是：
+底层 blob Decoder 不打开 GDAL 数据源，因为它没有 GDB 路径、图层和 FID 上下文。P4 之后旧的 `HybridGeometryReader`/`HybridQueryEngine` 已删除，公开入口是 `fast_gdb::unified`：
+
+- Auto 选择 fast 后端，并按 `.spx`/属性索引执行空间与属性查询；
+- 遇到 fast 后端不支持的能力（如 `LIKE`/`IS NULL` 谓词）时，`unified_backend.cpp` 回退到 GDAL 的 OpenFileGDB 游标并报告 `FastCapabilityGap`；
+- 曲线几何失败时由 `src/fast_gdb/curve_gdal/gdal_curve_backend.cpp` 的线程本地桥接按 FID 重读。
 
 ```cpp
-HybridGeometryOptions options;
-options.gdal_fid_offset = 1;
-options.prefer_gdal_for_curves = false;
-options.fallback_on_topology_error = true;
-
-HybridGeometryReader reader(table, gdb_path, layer_name, options);
-GeometryValue value = reader.read_geometry(fast_fid);
-```
-
-完整 Hybrid 空间查询：
-
-```cpp
-HybridQueryEngine query(catalog, resolved_table, options);
-query.open();
-auto result = query.query_bbox(xmin, ymin, xmax, ymax);
+auto dataset = fast_gdb::unified::Dataset::open("data.gdb");
+auto layer = dataset.value().open_layer("roads");
+fast_gdb::unified::Query query;
+query.attribute_filter = "NAME IS NOT NULL";   // fast 能力缺口 -> GDAL 回退
+auto cursor = layer.value().open_cursor(query);
 ```
 
 执行路径：
