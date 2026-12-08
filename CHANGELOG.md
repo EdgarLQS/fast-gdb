@@ -4,6 +4,13 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `FileStamp` now captures identical units on every platform: seconds since the
+  Unix epoch plus nanoseconds. Windows previously stored raw 1601-epoch 100ns
+  ticks with zero nanoseconds, so main/ctime fields were inconsistent with the
+  POSIX path and with values returned by `std::filesystem`.
+
 ### Changed
 
 - The fast Reader implementation is organized into focused translation units

@@ -122,7 +122,8 @@ Hybrid（独立公共面，产品路径不可达）
 | S1 | ✅ 2026-12-07 | `bd3b1e2` | `metadata_reader.cpp`(1901) 拆为 5 TU + 私有 `metadata_reader_internal.h`，最大 658 行；oracle 不变。 |
 | S2 | ✅ 2026-12-07 | `9f66142` + `7dbd56f` | `query_where_internal`(1203)、`gdb_geometry_model`(969)、`gdb_table_geometry_scan`(901)、`curve_geometry`(823) 全部拆分，私有 AST/impl/内部头不安装；修复 GCC 拒绝的命名空间自限定定义；oracle 不变。 |
 | S3 | ✅ 2026-12-07 | `3742ebc` | 安装面复核：`metadata_reader.h`/`query_engine.h` 是 `fast_gdb::linear` 公开 API 的类型依赖，不能移除；改为标注支持面并指向 `fast_gdb::unified`，四 consumer 通过。 |
-| S4 | ⏸ 暂缓 | — | `-fvisibility=hidden` 会让插件依赖的 `Result<T>`/`FastLayerExtensions` 内联模板实例失效（插件链接失败），属 ABI/导出模板问题；按回滚原则暂缓，待专门 ADR 处理。 |
+| S4 | ✅ 2026-12-07 | `c683624` | POSIX runtime 启用 `-fvisibility=hidden`；`FAST_GDB_RUNTIME_API` 在 runtime 构建下为 `visibility("default")`，新增 `FAST_GDB_EXPORT`；adaptive 协调类型显式导出；插件显式引用 `Result`。unified 公开符号保留，插件/adaptive 测试与四个 consumer 通过。残余：部分 Reader 实现构造函数经 `GdbCatalog` 内联方法仍导出，彻底隐藏需 ABI 决策。 |
+| 遗留修复 | ✅ 2026-12-08 | `267fba4`、`d982b30` | Windows `FileStamp` 单位统一为 Unix 秒 + 纳秒（FILETIME/ChangeTime 采集时换算）；还原 mtime 的过期测试因 NTFS ChangeTime 粒度在 Windows 跳过并注明原因。 |
 | S5 | ✅ 2026-12-07 | `1278e76` | 新增 `FileStamp` 原语测试（6 项）与 unified Dataset 同尺寸改写过期测试；门禁 704 项测试。 |
 | S6 | ✅ 2026-12-07 | `47a5a11` | 拆分后 100k 空间游标中位 0.883 ms（对照 GDAL 1.06 ms），无回退；证据记录于 `docs/plan/evidence/refactor-2026-12/phase-s6/`。 |
 | O1 | ✅ 2026-12-07 | `37c26be` | `read_by_fid` 与重名路径选择并入 `unified_backend.cpp`（`read_feature_for_state`、`select_layer_backend_for_ambiguous_path`），facade 保留读后复核；oracle 不变。 |
