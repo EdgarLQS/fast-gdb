@@ -1,6 +1,5 @@
 #ifndef EXPLORGDB_SPATIAL_SOURCE_TABLE_H
 #define EXPLORGDB_SPATIAL_SOURCE_TABLE_H
-#include "reader_visibility.h"
 #include "gdb_spatial_source_cache.h"
 
 namespace explorgdb {
@@ -24,5 +23,4 @@ bool decode_spatial_source_bounds(const FieldRef& geometry,
 }
 }
 
-#include "reader_visibility_end.h"
 #endif

@@ -1,7 +1,6 @@
 #ifndef EXPLORGDB_SPATIAL_SOURCE_DIRECTORY_H
 #define EXPLORGDB_SPATIAL_SOURCE_DIRECTORY_H
 
-#include "reader_visibility.h"
 #include "gdb_geometry.h"
 #include "explorgdb_types.h"
 #include <memory>
@@ -65,5 +64,4 @@ private:
 };
 } // namespace explorgdb::detail
 
-#include "reader_visibility_end.h"
 #endif

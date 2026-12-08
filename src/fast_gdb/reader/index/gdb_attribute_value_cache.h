@@ -1,7 +1,6 @@
 #ifndef EXPLORGDB_ATTRIBUTE_VALUE_CACHE_H
 #define EXPLORGDB_ATTRIBUTE_VALUE_CACHE_H
 
-#include "reader_visibility.h"
 #include "gdb_attribute_index.h"
 #include "gdb_tablx_cache.h"
 #include "gdb_attribute_value_key.h"
@@ -126,5 +125,4 @@ private:
 };
 } // namespace explorgdb::detail
 
-#include "reader_visibility_end.h"
 #endif
