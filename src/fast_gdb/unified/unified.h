@@ -335,7 +335,7 @@ struct GroupState;
 struct CursorState;
 }  // namespace detail
 
-class FAST_GDB_RUNTIME_API FeatureCursor {
+struct FAST_GDB_EXPORT FeatureCursor {
 public:
     /** 创建空游标。 */
     FeatureCursor();
@@ -368,7 +368,7 @@ private:
 
 };
 
-class FAST_GDB_RUNTIME_API Layer {
+struct FAST_GDB_EXPORT Layer {
 public:
     Layer() = default;
 
@@ -407,7 +407,7 @@ private:
 
 };
 
-class FAST_GDB_RUNTIME_API Group {
+struct FAST_GDB_EXPORT Group {
 public:
     /** 枚举子分组。 */
     Result<std::vector<GroupInfo>> groups() const;
@@ -427,7 +427,7 @@ private:
 
 };
 
-class FAST_GDB_RUNTIME_API Dataset {
+struct FAST_GDB_EXPORT Dataset {
 public:
     /** 按 GDAL 风格 URI 打开数据源并选择后端。 */
     static Result<Dataset> open(std::string uri,

@@ -310,6 +310,13 @@ if(FAST_GDB_BUILD_UNIFIED)
         target_link_libraries(fast_gdb_runtime PRIVATE
             ${FAST_GDB_GDAL_TARGET})
     endif()
+    # Design §9.3: only FAST_GDB_RUNTIME_API declarations are exported. POSIX
+    # defaults to default visibility; Windows exports via dllexport already.
+    if(NOT WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        set_target_properties(fast_gdb_runtime PROPERTIES
+            CXX_VISIBILITY_PRESET hidden
+            VISIBILITY_INLINES_HIDDEN ON)
+    endif()
     fast_gdb_enable_warnings(fast_gdb_runtime)
 
     add_library(fast_gdb_unified INTERFACE)

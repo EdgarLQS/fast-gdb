@@ -20,6 +20,8 @@
 
 namespace {
 
+using fast_gdb::unified::Result;
+
 namespace unified = fast_gdb::unified;
 
 const char* backend(unified::Backend value) {

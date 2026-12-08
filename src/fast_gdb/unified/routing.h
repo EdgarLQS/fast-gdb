@@ -13,8 +13,23 @@
 #  else
 #    define FAST_GDB_RUNTIME_API __declspec(dllimport)
 #  endif
+#elif defined(FAST_GDB_RUNTIME_BUILD)
+// POSIX builds compile the runtime with -fvisibility=hidden; only visibility
+// attributes reach the dynamic symbol table.
+#  define FAST_GDB_RUNTIME_API __attribute__((visibility("default")))
 #else
 #  define FAST_GDB_RUNTIME_API
+#endif
+
+/** 显式导出标注（Windows 为 dllexport，POSIX 为 default visibility）。 */
+#define FAST_GDB_EXPORT FAST_GDB_RUNTIME_API
+
+/** 显式隐藏标注：POSIX 构建 runtime 时把不需要导出的 Reader 实现类从动态
+ * 符号表中移除；其他构建（静态库、Windows dllexport 语义）为空。 */
+#if !defined(_WIN32) && defined(FAST_GDB_RUNTIME_BUILD)
+#  define FAST_GDB_HIDDEN __attribute__((visibility("hidden")))
+#else
+#  define FAST_GDB_HIDDEN
 #endif
 
 namespace fast_gdb {
