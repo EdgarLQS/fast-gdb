@@ -1,6 +1,7 @@
 #ifndef EXPLORGDB_SPATIAL_SOURCE_CACHE_H
 #define EXPLORGDB_SPATIAL_SOURCE_CACHE_H
 
+#include "reader_visibility.h"
 #include "gdb_spatial_source_index.h"
 #include <array>
 #include <mutex>
@@ -47,4 +48,6 @@ private:
     std::unordered_map<SpatialSourceKey, Entry, SpatialSourceKeyHash> entries_;
 };
 } // namespace explorgdb::detail
+
+#include "reader_visibility_end.h"
 #endif

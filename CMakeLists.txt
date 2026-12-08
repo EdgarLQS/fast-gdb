@@ -194,6 +194,7 @@ set(FAST_GDB_READER_API_SOURCES
 set(FAST_GDB_READER_FORMAT_SOURCES
     third_party/pugixml/src/pugixml.cpp
     src/fast_gdb/reader/format/catalog_resolver.cpp
+    src/fast_gdb/reader/format/reader_visibility.cpp
     src/fast_gdb/reader/format/gdb_catalog.cpp
     src/fast_gdb/reader/format/gdb_table.cpp
     src/fast_gdb/reader/format/gdb_table_feature.cpp
@@ -263,6 +264,16 @@ target_link_libraries(fast_gdb_internal PUBLIC
     fast_gdb_common fast_gdb_geometry)
 target_compile_features(fast_gdb_internal PUBLIC cxx_std_17)
 fast_gdb_enable_warnings(fast_gdb_internal)
+if(NOT WIN32 AND FAST_GDB_BUILD_UNIFIED)
+    # Reader TUs carry header-library visibility attributes and are folded into
+    # the hidden-visibility runtime: compile them hidden too, otherwise the
+    # linker may bind those symbols from a default-visibility copy
+    # (e.g. GdbCatalog::scan's cache constructions). The standalone linear
+    # package (FAST_GDB_BUILD_UNIFIED=OFF) keeps the defaults.
+    set_target_properties(fast_gdb_internal PROPERTIES
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON)
+endif()
 
 # These static libraries are linked into the shared runtime and GDAL module.
 set_target_properties(

@@ -26,6 +26,8 @@ fast_gdb/reader/metadata_reader.h
 fast_gdb/reader/polygon_topology.h
 fast_gdb/reader/query_engine.h
 fast_gdb/reader/reader.h
+fast_gdb/reader/reader_visibility.h
+fast_gdb/reader/reader_visibility_end.h
 fast_gdb/reader/spatial_predicate.h
 fast_gdb/reader/sys/mman.h
 fast_gdb/reader/unistd.h

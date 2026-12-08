@@ -17,6 +17,7 @@
 #ifndef EXPLORGDB_GDB_ATTRIBUTE_INDEX_H
 #define EXPLORGDB_GDB_ATTRIBUTE_INDEX_H
 
+#include "reader_visibility.h"
 #include "explorgdb_types.h"
 #include <cstddef>
 #include <cstdint>
@@ -219,4 +220,6 @@ private:
 
 } // namespace explorgdb
 
+
+#include "reader_visibility_end.h"
 #endif // EXPLORGDB_GDB_ATTRIBUTE_INDEX_H

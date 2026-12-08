@@ -1,6 +1,7 @@
 #ifndef EXPLORGDB_SPATIAL_SOURCE_DIRECTORY_H
 #define EXPLORGDB_SPATIAL_SOURCE_DIRECTORY_H
 
+#include "reader_visibility.h"
 #include "gdb_geometry.h"
 #include "explorgdb_types.h"
 #include <memory>
@@ -63,4 +64,6 @@ private:
     std::shared_ptr<SpatialSourceDirectory> directory_;
 };
 } // namespace explorgdb::detail
+
+#include "reader_visibility_end.h"
 #endif
