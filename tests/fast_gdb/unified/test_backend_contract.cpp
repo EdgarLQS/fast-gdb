@@ -63,7 +63,13 @@ TEST(UnifiedBackendContractTest, FastOnlyRejectsCapabilityGap) {
     ASSERT_TRUE(layer) << layer.error().message;
     auto cursor = layer.value().open_cursor(capability_gap_query());
     ASSERT_FALSE(cursor);
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
     EXPECT_EQ(cursor.error().code, ErrorCode::Unsupported);
+#else
+    // Without the GDAL adapter there is no fallback to reject the gap against;
+    // the backend reports that it is unavailable instead.
+    EXPECT_EQ(cursor.error().code, ErrorCode::BackendUnavailable);
+#endif
 }
 
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)
