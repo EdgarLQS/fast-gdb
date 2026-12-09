@@ -128,3 +128,9 @@ minimum merge bar for any change, on any branch, at any version.
   moving on to further work; never stack new commits on a failing CI.
 - If a workflow fails before any step runs, treat it as infrastructure
   failure, re-run it, and still require a green build before completion.
+
+## Release validation
+
+Use the [release checklist](docs/governance/releases/checklist.md) on the
+candidate PR before merging. Record the CI and package-consumer results, then
+verify the final commit, tag and downloadable assets on GitHub.

@@ -1,10 +1,20 @@
 # v0.3.0 release: post-squash CI failures and fixes
 
-The v0.3.0 changes were squashed onto `main` as `8a96782` (tree identical to
-`Refactoring_v1`). `build-matrix` stayed green on every follow-up commit, but
-several workflows that only run on `main` (or only when `cmake/`,
-`CMakeLists.txt` or `tests/package_consumer/` change) went red. This file
-records each failure, its cause and the fix.
+The v0.3.0 changes were squashed onto `main` as `8a96782`. Eleven follow-up
+commits led to the published `57769d5` tag target. The early build matrix
+passed while separate package, sanitizer and installed-consumer jobs failed.
+Later follow-ups also exposed failures in the build matrix itself. The
+[release checklist](../../../governance/releases/checklist.md) carries the
+checks forward to the next release.
+
+## Before the first package and sanitizer fixes
+
+| Commit | Confirmed failure and fix |
+|---|---|
+| `e6c1032` | The macOS install-time GDAL rewrite broke loading for the adaptive consumer. Moving the rewrite to CPack staging preserved ordinary installs and allowed the archive to carry a relocatable GDAL reference. |
+| `a9c36a6` | Hiding Reader implementation symbols broke links for installed linear/adaptive consumers. Restored the visibility used by those consumers. |
+| `f0e01a3` | The backend contract test expected `Unsupported` in a GDAL-disabled configuration that returned `BackendUnavailable`. Updated the expectation to cover both configurations. |
+| `d2c2c9e` | The Adaptive job installed a runtime and plugin it had not built. Changed the job to build the complete configuration before install. |
 
 ## 1. GDAL-only hybrid package failed to configure
 
@@ -52,8 +62,8 @@ geometry workflows for the same commit before creating the version tag.
 
 In the same run, conda-forge returned HTTP 403 for Windows repository
 metadata during environment creation. The separate Windows release
-version-matrix job successfully installed GDAL and passed. A fresh run is
-needed to confirm the dependency service responds.
+version-matrix job successfully installed GDAL and passed. The final
+unified-routing run passed all seven jobs.
 
 ## 5. Linux installed Unified consumer with Conda GDAL
 
@@ -91,3 +101,29 @@ The final publish step uses a GitHub Actions tagger identity for the
 annotated tag. If an earlier attempt pushed the tag and stopped before
 creating the Release, a retry can reuse it when it points to the same
 commit.
+
+## Lessons for the next release
+
+- Run the release matrix on the candidate PR. A passing build matrix
+  missed faults in package variants, Windows linking, clean-checkout
+  tests and the release shell steps.
+- Read the first concrete error in the runner log before assigning a
+  cause. CTest exit 8 was initially treated as a possible leak. The Linux
+  log showed absent fixtures. The Windows package failed to find GDAL at
+  configure time, while the Windows Linear consumer failed at link time
+  with LNK2019. These failures needed separate reproductions and fixes.
+- Make real runtime calls in the package consumer from the first
+  candidate. The strengthened Unified consumer exposed the missing
+  Conda GDAL library path. Run it again from the archive produced by CPack,
+  since ordinary installs and packaged copies use different macOS GDAL
+  linkage.
+- Read the full result for the current candidate before replacing it. The
+  `d142dae` release run completed packaging, but the next push had
+  cancelled its build matrix. The same-commit publishing gate correctly
+  rejected that run.
+
+The final [build matrix](https://github.com/EdgarLQS/fast-gdb/actions/runs/48215763240)
+passed 4/4 jobs, [geometry correctness](https://github.com/EdgarLQS/fast-gdb/actions/runs/48215762811)
+passed 6/6, and [release](https://github.com/EdgarLQS/fast-gdb/actions/runs/48215763068)
+passed 17/17. The [published v0.3.0 release](https://github.com/EdgarLQS/fast-gdb/releases/tag/v0.3.0)
+contains seven archives and `SHA256SUMS.txt`.
