@@ -8,10 +8,18 @@
 #include <string>
 
 #if defined(_WIN32)
+// The runtime API is compiled twice: once inside fast_gdb_runtime (FAST_GDB_RUNTIME_BUILD
+// → dllexport) and once as static members of fast_gdb_internal. The installed
+// reader surface is static, so it is always compiled without FAST_GDB_RUNTIME_BUILD
+// and would otherwise inherit __declspec(dllimport): MSVC then rejects
+// definitions inside class bodies and rejects inline std::string members such
+// as Result<Dataset> ("definition of dllimport function not allowed").
+// Consumers link the runtime's import library, so the declarations resolve the
+// same way; only the annotation is dropped on the consumer side.
 #  if defined(FAST_GDB_RUNTIME_BUILD)
 #    define FAST_GDB_RUNTIME_API __declspec(dllexport)
 #  else
-#    define FAST_GDB_RUNTIME_API __declspec(dllimport)
+#    define FAST_GDB_RUNTIME_API
 #  endif
 #elif defined(FAST_GDB_RUNTIME_BUILD)
 // POSIX builds compile the runtime with -fvisibility=hidden; only visibility

@@ -20,6 +20,14 @@ static_assert(!std::is_copy_constructible<
                   fast_gdb::unified::FeatureCursor>::value,
               "installed unified cursor must be move-only");
 
+// Smoke probe for the Windows unified consumer contract: windows-latest failed
+// to compile a unified consumer after the runtime API became shared-only, so
+// the installed headers must keep their inline Result/Dataset templates usable.
+inline fast_gdb::unified::Result<fast_gdb::unified::Dataset>
+fast_gdb_consumer_probe(fast_gdb::unified::Dataset dataset) {
+    return fast_gdb::unified::Dataset(std::move(dataset));
+}
+
 int main() {
     fast_gdb::unified::OpenOptions options;
     fast_gdb::unified::ReadAllOptions limits;
