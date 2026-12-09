@@ -63,3 +63,17 @@ The stronger consumer links and calls the installed runtime. In the
 Conda environment. The Linux Conda consumer steps now add the active
 environment's lib directory to `LD_LIBRARY_PATH` for linking and testing.
 The package keeps the runtime search path independent of the build host.
+
+## 6. MSVC test links and Windows CMake prefix lists
+
+The Windows install boundary passed on `24def56`. The GDAL-enabled build
+subsequently reported LNK2005 in two in-tree test executables. They link
+private Reader code from static libraries and also need the runtime
+import library. The tests now resolve Reader symbols from the static
+libraries first, before the runtime import library.
+
+The Windows unified release package built and installed
+`fast_gdbConfig.cmake` on `24def56`, but its consumer could not find that
+file. The CMake prefix lists now use native Windows paths produced with
+`cygpath -m`, with MSYS argument conversion disabled for the
+`-DCMAKE_PREFIX_PATH` option so the semicolon-separated list reaches CMake.

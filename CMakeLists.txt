@@ -543,8 +543,11 @@ if(BUILD_TESTING)
             src/fast_gdb/unified)
         target_compile_definitions(fast_gdb_unified_test_runner PRIVATE
             FAST_GDB_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+        # This in-tree test calls private Reader code through the static
+        # libraries. Resolve Reader references before the DLL import library.
         target_link_libraries(fast_gdb_unified_test_runner PRIVATE
-            GTest::gtest fast_gdb_runtime fast_gdb_internal)
+            GTest::gtest fast_gdb_internal fast_gdb_geometry fast_gdb_common
+            fast_gdb_runtime)
         if(FAST_GDB_WITH_GDAL)
             target_link_libraries(fast_gdb_unified_test_runner PRIVATE
                 ${FAST_GDB_GDAL_TARGET})
@@ -666,7 +669,8 @@ if(BUILD_TESTING)
             ${FAST_GDB_READER_INCLUDE_DIRS}
             src/fast_gdb/adaptive)
         target_link_libraries(fast_gdb_adaptive_reader_test_runner PRIVATE
-            GTest::gtest fast_gdb_adaptive fast_gdb_runtime Threads::Threads)
+            GTest::gtest fast_gdb_adaptive fast_gdb_internal fast_gdb_geometry
+            fast_gdb_common fast_gdb_runtime Threads::Threads)
         fast_gdb_enable_warnings(fast_gdb_adaptive_reader_test_runner)
         gtest_discover_tests(fast_gdb_adaptive_reader_test_runner
                              TEST_PREFIX "adaptive-reader.")

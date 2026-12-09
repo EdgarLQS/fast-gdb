@@ -125,12 +125,16 @@ jobs:
             -o -name 'gdal_FastFileGDB.dylib' \) -print -quit)
           test -n "$plugin"
           consumer_args=(-G Ninja -DCMAKE_BUILD_TYPE=Release)
+          cmake_prefix="$PWD/install-unified;$CONDA_PREFIX"
           case "$RUNNER_OS" in
             Linux)
               export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
               ;;
             Windows)
               consumer_args=(-A x64)
+              conda_prefix=$(cygpath -m "$CONDA_PREFIX")
+              cmake_prefix="$(cygpath -m "$PWD/install-unified");$conda_prefix/Library;$conda_prefix"
+              export MSYS2_ARG_CONV_EXCL='-DCMAKE_PREFIX_PATH='
               export PATH="$PWD/install-unified/bin:$PATH"
               ;;
             macOS)
@@ -140,7 +144,7 @@ jobs:
           GDAL_DRIVER_PATH="$(dirname "$plugin")" \
             ogrinfo --formats | grep -q FastFileGDB
           cmake -S tests/package_consumer -B build-consumer "${consumer_args[@]}" \
-            -DCMAKE_PREFIX_PATH="$PWD/install-unified;$CONDA_PREFIX" \
+            "-DCMAKE_PREFIX_PATH=$cmake_prefix" \
             -DFAST_GDB_CONSUMER_TARGET=unified
           cmake --build build-consumer --config Release --parallel
           ctest --test-dir build-consumer -C Release --output-on-failure
@@ -253,9 +257,11 @@ jobs:
           prefix_args=()
           if [[ '${{ matrix.with_gdal }}' == 'ON' ]]; then
             : "${CONDA_PREFIX:?The GDAL environment must be active}"
-            prefix_args+=("-DCMAKE_PREFIX_PATH=$CONDA_PREFIX/Library;$CONDA_PREFIX")
+            conda_prefix=$(cygpath -m "$CONDA_PREFIX")
+            prefix_args+=("-DCMAKE_PREFIX_PATH=$conda_prefix/Library;$conda_prefix")
           fi
-          cmake -S . -B build-package -A x64 "${prefix_args[@]}" \
+          MSYS2_ARG_CONV_EXCL='-DCMAKE_PREFIX_PATH=' \
+            cmake -S . -B build-package -A x64 "${prefix_args[@]}" \
             -DFAST_GDB_WITH_GDAL=${{ matrix.with_gdal }} \
             -DFAST_GDB_BUILD_UNIFIED=${{ matrix.build_unified }} \
             -DFAST_GDB_BUILD_GDAL_DRIVER=${{ matrix.build_driver }} \
@@ -289,12 +295,14 @@ jobs:
           for file in LICENSE THIRD_PARTY_NOTICES.md README.md README.en.md CHANGELOG.md; do
             test -f "$install_prefix/share/fast_gdb/$file"
           done
-          cmake_prefix="$install_prefix"
+          cmake_prefix=$(cygpath -m "$install_prefix")
           if [[ '${{ matrix.with_gdal }}' == 'ON' ]]; then
             : "${CONDA_PREFIX:?The GDAL environment must be active}"
-            cmake_prefix+=";$CONDA_PREFIX/Library;$CONDA_PREFIX"
+            conda_prefix=$(cygpath -m "$CONDA_PREFIX")
+            cmake_prefix+=";$conda_prefix/Library;$conda_prefix"
           fi
-          cmake -S tests/package_consumer -B build-consumer -A x64 \
+          MSYS2_ARG_CONV_EXCL='-DCMAKE_PREFIX_PATH=' \
+            cmake -S tests/package_consumer -B build-consumer -A x64 \
             "-DCMAKE_PREFIX_PATH=$cmake_prefix" \
             -DFAST_GDB_CONSUMER_TARGET=${{ matrix.variant }}
           cmake --build build-consumer --config Release --parallel
