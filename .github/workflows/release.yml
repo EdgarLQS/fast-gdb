@@ -410,8 +410,18 @@ jobs:
             echo "Release $RELEASE_TAG already exists; nothing to publish."
             exit 0
           fi
-          git tag -a "$RELEASE_TAG" "$GITHUB_SHA" -m "fast-gdb $RELEASE_TAG"
-          git push origin "$RELEASE_TAG"
+          tag_ref="refs/tags/$RELEASE_TAG"
+          if git show-ref --verify --quiet "$tag_ref"; then
+            if [[ "$(git rev-parse "$tag_ref^{}")" != "$GITHUB_SHA" ]]; then
+              echo "::error::$RELEASE_TAG points to a different commit"
+              exit 1
+            fi
+          else
+            git -c 'user.name=github-actions[bot]' \
+              -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' \
+              tag -a "$RELEASE_TAG" "$GITHUB_SHA" -m "fast-gdb $RELEASE_TAG"
+            git push origin "$tag_ref"
+          fi
           gh release create "$RELEASE_TAG" release-assets/* \
             --title "fast-gdb $RELEASE_TAG" \
             --notes-file docs/governance/releases/v0.3.0.md \

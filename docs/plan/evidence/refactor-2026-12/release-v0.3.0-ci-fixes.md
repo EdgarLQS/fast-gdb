@@ -86,3 +86,8 @@ a TGZ on `9f490cd`. The following notice check failed with
 pipe after the first match while tar is still writing. The check now
 reads the full archive listing once, then checks both entries. The
 plugin format check likewise reads the complete output before matching.
+
+The final publish step uses a GitHub Actions tagger identity for the
+annotated tag. If an earlier attempt pushed the tag and stopped before
+creating the Release, a retry can reuse it when it points to the same
+commit.
