@@ -104,6 +104,7 @@ std::string build_v2_high_object_id_spx() {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, ParseValidSmall) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kSmallSpx);
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
     EXPECT_EQ(parser.trailer().value_size, 8);
@@ -119,6 +120,7 @@ TEST(SpatialIndexTest, ParseValidSmall) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, ParseValidLarge) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kLargeSpx);
     GdbSpatialIndexParser parser(kLargeSpx);
     ASSERT_TRUE(parser.parse());
     EXPECT_EQ(parser.trailer().value_size, 8);
@@ -211,6 +213,7 @@ TEST(SpatialIndexTest, RejectsPageWithTooManyEntries) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, QuerySmallBbox) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kLargeSpx);
     // 使用大数据集（1M），参数确定有效
     GdbSpatialIndexParser parser(kLargeSpx);
     ASSERT_TRUE(parser.parse());
@@ -234,6 +237,7 @@ TEST(SpatialIndexTest, QuerySmallBbox) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, QueryEmptyBbox) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kSmallSpx);
     // 查询数据范围外的 bbox → 应返回空
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
@@ -255,6 +259,7 @@ TEST(SpatialIndexTest, QueryEmptyBbox) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, QueryLargeBbox) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kSmallSpx);
     // 查询覆盖全部数据范围 → 应返回最多结果
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
@@ -276,6 +281,7 @@ TEST(SpatialIndexTest, QueryLargeBbox) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, QueryEmptyGridResolutions) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kSmallSpx);
     // grid_resolutions 为空 → 应返回空
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
@@ -293,6 +299,7 @@ TEST(SpatialIndexTest, QueryEmptyGridResolutions) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, RejectsInvalidQueryInputs) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kSmallSpx);
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
 
@@ -324,6 +331,7 @@ TEST(SpatialIndexTest, RejectsLayerExtentsOutsideLevelZeroCellRange) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexTest, ResultsAreSorted) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kSmallSpx);
     GdbSpatialIndexParser parser(kSmallSpx);
     ASSERT_TRUE(parser.parse());
 

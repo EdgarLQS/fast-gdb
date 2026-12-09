@@ -20,6 +20,7 @@ static const auto SPX_GDB_PATH =
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, ScanSpxGdb) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -46,6 +47,7 @@ TEST(GdbCatalogTest, InvalidPath) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, MagicValid) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -56,6 +58,7 @@ TEST(GdbCatalogTest, MagicValid) {
 TEST(GdbCatalogTest, ReadsVersionAndMagicHeaderVariant) {
     const auto path = explorgdb_test_paths::test_data_path(
         "test_data/large/large_test.gdb");
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(path);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(path.string()));
 
@@ -70,6 +73,8 @@ TEST(GdbCatalogTest, RescanningVersionOnlyHeaderClearsPreviousMagicWord) {
     const auto four_byte_path = explorgdb_test_paths::test_data_path(
         "test_data/gdb/test_spatial_gdb.gdb/test_spatial_gdb.gdb");
 
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(eight_byte_path);
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(four_byte_path);
     ASSERT_TRUE(catalog.scan(eight_byte_path.string()));
     ASSERT_EQ(catalog.magic().magic, 0xEFBEADDEu);
     ASSERT_TRUE(catalog.scan(four_byte_path.string()));
@@ -86,6 +91,7 @@ TEST(GdbCatalogTest, RescanningVersionOnlyHeaderClearsPreviousMagicWord) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, FindByExtension) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -109,6 +115,7 @@ TEST(GdbCatalogTest, FindByExtension) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, FindById) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -129,6 +136,7 @@ TEST(GdbCatalogTest, FindById) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, FindNonExistent) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -144,6 +152,7 @@ TEST(GdbCatalogTest, FindNonExistent) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, FindSpx) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -168,6 +177,7 @@ TEST(GdbCatalogTest, FindSpx) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, FindIndexes) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -187,6 +197,7 @@ TEST(GdbCatalogTest, FindIndexes) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, FindAtx) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -209,6 +220,7 @@ TEST(GdbCatalogTest, FindAtx) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, FindAllAtx) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -233,6 +245,7 @@ TEST(GdbCatalogTest, FindAllAtx) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogTest, EntryInfo) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 

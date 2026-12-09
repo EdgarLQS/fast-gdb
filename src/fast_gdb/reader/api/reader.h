@@ -1,6 +1,7 @@
 #ifndef EXPLORGDB_READER_H
 #define EXPLORGDB_READER_H
 
+#include "reader_exports.h"
 #include "metadata_reader.h"
 #include "query_engine.h"
 
@@ -116,7 +117,7 @@ namespace detail {
 struct ReaderState;
 }
 
-class Layer {
+class FAST_GDB_READER_API Layer {
 public:
     /** 移动构造图层句柄并转移查询资源。
      * @param other 被移动的图层；移动后不再拥有资源。
@@ -210,7 +211,7 @@ private:
     friend class Reader;
 };
 
-class Reader {
+class FAST_GDB_READER_API Reader {
 public:
     Reader() = default;
     Reader(Reader&&) noexcept = default;

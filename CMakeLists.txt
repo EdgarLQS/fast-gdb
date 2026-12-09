@@ -176,8 +176,7 @@ set(FAST_GDB_GEOMETRY_SOURCES
     src/fast_gdb/reader/geometry/wkt_writer.cpp)
 add_library(fast_gdb_geometry STATIC ${FAST_GDB_GEOMETRY_SOURCES})
 target_include_directories(fast_gdb_geometry PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry)
-target_include_directories(fast_gdb_geometry PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry
     ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/common)
 target_compile_features(fast_gdb_geometry PUBLIC cxx_std_17)
 fast_gdb_apply_geometry_configuration(fast_gdb_geometry)
@@ -304,6 +303,15 @@ if(FAST_GDB_BUILD_UNIFIED)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/adaptive)
     target_link_libraries(fast_gdb_runtime PRIVATE fast_gdb_internal)
     target_link_libraries(fast_gdb_runtime PRIVATE Threads::Threads)
+    if(MSVC)
+        target_compile_definitions(fast_gdb_internal PRIVATE FAST_GDB_EXPORT_READER)
+        target_compile_definitions(fast_gdb_geometry PRIVATE FAST_GDB_EXPORT_READER)
+        # Load the annotated objects even when only external Reader consumers
+        # reference their functions.
+        target_link_options(fast_gdb_runtime PRIVATE
+            "/WHOLEARCHIVE:$<TARGET_FILE:fast_gdb_internal>"
+            "/WHOLEARCHIVE:$<TARGET_FILE:fast_gdb_geometry>")
+    endif()
     target_compile_features(fast_gdb_runtime PUBLIC cxx_std_17)
     target_compile_definitions(fast_gdb_runtime PRIVATE
         FAST_GDB_RUNTIME_BUILD=1

@@ -24,6 +24,7 @@ static const auto SPX_GDB_PATH =
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, AllFileTypesPresent) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -51,6 +52,7 @@ TEST(FullAuditTest, AllFileTypesPresent) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, DirectoryMagicValid) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -65,6 +67,7 @@ TEST(FullAuditTest, DirectoryMagicValid) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, TimestampsLoaded) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -82,6 +85,7 @@ TEST(FullAuditTest, TimestampsLoaded) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, TableTablxPairing) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -110,6 +114,7 @@ TEST(FullAuditTest, TableTablxPairing) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, AllTableHeadersParse) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -142,6 +147,7 @@ TEST(FullAuditTest, AllTableHeadersParse) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, AllTableFieldsParse) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -171,6 +177,7 @@ TEST(FullAuditTest, AllTableFieldsParse) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, FeatureTablesHaveGeometryField) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 
@@ -209,6 +216,7 @@ TEST(FullAuditTest, FeatureTablesHaveGeometryField) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, AllTablxParse) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -238,6 +246,7 @@ TEST(FullAuditTest, AllTablxParse) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, AllIndexesParse) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -267,6 +276,7 @@ TEST(FullAuditTest, AllIndexesParse) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, SystemCatalogRecordsEndToEnd) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
 
@@ -317,6 +327,7 @@ TEST(FullAuditTest, SystemCatalogRecordsEndToEnd) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(FullAuditTest, SummaryStatistics) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPX_GDB_PATH.string()));
 

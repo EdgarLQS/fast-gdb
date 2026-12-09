@@ -245,19 +245,23 @@ jobs:
           -DBUILD_TESTING=OFF
       - name: Configure Windows
         if: runner.os == 'Windows'
-        shell: pwsh
-        run: >-
-          cmake -S . -B build-package -A x64
-          -DFAST_GDB_WITH_GDAL=${{ matrix.with_gdal }}
-          -DFAST_GDB_BUILD_UNIFIED=${{ matrix.build_unified }}
-          -DFAST_GDB_BUILD_GDAL_DRIVER=${{ matrix.build_driver }}
-          -DCMAKE_PREFIX_PATH="$env:CONDA_PREFIX"
-          -DFAST_GDB_CURVE_BACKEND=BUILTIN
-          -DFAST_GDB_GEOMETRY_OUTPUT=STANDARD_WKB
-          -DFAST_GDB_BUILD_TOOLS=OFF
-          -DFAST_GDB_BUILD_FULL_TESTS=OFF
-          -DFAST_GDB_PACKAGE_VARIANT=${{ matrix.variant }}
-          -DBUILD_TESTING=OFF
+        shell: bash -el {0}
+        run: |
+          prefix_args=()
+          if [[ '${{ matrix.with_gdal }}' == 'ON' ]]; then
+            : "${CONDA_PREFIX:?The GDAL environment must be active}"
+            prefix_args+=("-DCMAKE_PREFIX_PATH=$CONDA_PREFIX/Library;$CONDA_PREFIX")
+          fi
+          cmake -S . -B build-package -A x64 "${prefix_args[@]}" \
+            -DFAST_GDB_WITH_GDAL=${{ matrix.with_gdal }} \
+            -DFAST_GDB_BUILD_UNIFIED=${{ matrix.build_unified }} \
+            -DFAST_GDB_BUILD_GDAL_DRIVER=${{ matrix.build_driver }} \
+            -DFAST_GDB_CURVE_BACKEND=BUILTIN \
+            -DFAST_GDB_GEOMETRY_OUTPUT=STANDARD_WKB \
+            -DFAST_GDB_BUILD_TOOLS=OFF \
+            -DFAST_GDB_BUILD_FULL_TESTS=OFF \
+            -DFAST_GDB_PACKAGE_VARIANT=${{ matrix.variant }} \
+            -DBUILD_TESTING=OFF
       - name: Build package targets
         run: cmake --build build-package --config Release --parallel
       - name: Install and consume package (POSIX)
@@ -275,27 +279,24 @@ jobs:
           ./build-consumer/fast_gdb_package_consumer
       - name: Install and consume package (Windows)
         if: runner.os == 'Windows'
-        shell: pwsh
+        shell: bash -el {0}
         run: |
-          cmake --install build-package --prefix "$env:GITHUB_WORKSPACE/install-package" --config Release
-          foreach ($file in @('LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README.en.md', 'CHANGELOG.md')) {
-            if (-not (Test-Path "$env:GITHUB_WORKSPACE/install-package/share/fast_gdb/$file")) {
-              throw "Installed package is missing $file"
-            }
-          }
-          cmake -S tests/package_consumer -B build-consumer -A x64 `
-            -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE/install-package" `
+          install_prefix="$PWD/install-package"
+          cmake --install build-package --prefix "$install_prefix" --config Release
+          for file in LICENSE THIRD_PARTY_NOTICES.md README.md README.en.md CHANGELOG.md; do
+            test -f "$install_prefix/share/fast_gdb/$file"
+          done
+          cmake_prefix="$install_prefix"
+          if [[ '${{ matrix.with_gdal }}' == 'ON' ]]; then
+            : "${CONDA_PREFIX:?The GDAL environment must be active}"
+            cmake_prefix+=";$CONDA_PREFIX/Library;$CONDA_PREFIX"
+          fi
+          cmake -S tests/package_consumer -B build-consumer -A x64 \
+            "-DCMAKE_PREFIX_PATH=$cmake_prefix" \
             -DFAST_GDB_CONSUMER_TARGET=${{ matrix.variant }}
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build-consumer --config Release --parallel
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $runtimePaths = "$env:GITHUB_WORKSPACE/install-package/bin"
-          if ($env:CONDA_PREFIX) {
-            $runtimePaths += ";$env:CONDA_PREFIX;$env:CONDA_PREFIX\Library\bin"
-          }
-          $env:PATH = "$runtimePaths;$env:PATH"
-          & .\build-consumer\Release\fast_gdb_package_consumer.exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          PATH="$install_prefix/bin:$PATH" ctest --test-dir build-consumer \
+            -C Release --output-on-failure
       - name: Package
         run: cpack --config build-package/CPackConfig.cmake -C Release -G ${{ matrix.generator }} -B dist
       - name: Verify package notices (POSIX)
@@ -346,8 +347,37 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
+      - name: Verify build and geometry CI for this commit
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          for workflow in build-matrix.yml geometry-correctness.yml; do
+            run_id=$(gh run list --workflow "$workflow" \
+              --branch main --commit "$GITHUB_SHA" --event push \
+              --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            if [[ -z "$run_id" ]]; then
+              echo "::error::$workflow has no push run for $GITHUB_SHA"
+              exit 1
+            fi
+            while true; do
+              result=$(gh run view "$run_id" --json status,conclusion \
+                --jq 'if .status == "completed" then .conclusion else "pending" end')
+              case "$result" in
+                success) break ;;
+                pending) sleep 15 ;;
+                *)
+                  echo "::error::$workflow run $run_id concluded: $result"
+                  exit 1
+                  ;;
+              esac
+            done
+          done
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

@@ -17,7 +17,7 @@ endif()
 set_target_properties(fast_gdb_geometry PROPERTIES
     EXPORT_NAME geometry_core
     INTERFACE_INCLUDE_DIRECTORIES
-        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>")
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/reader/geometry>;$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/common>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/reader>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/common>")
 set_target_properties(fast_gdb_common PROPERTIES
     EXPORT_NAME common
     INTERFACE_INCLUDE_DIRECTORIES

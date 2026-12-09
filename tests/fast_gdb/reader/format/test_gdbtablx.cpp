@@ -30,6 +30,7 @@ static const auto V4_DENSE_GDB_PATH =
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, HeaderVersion) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
 
@@ -138,6 +139,7 @@ TEST(GdbTablxTest, OpenSnapshotRejectsInPlaceRewrite) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, OffsetCount) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
 
@@ -162,6 +164,7 @@ TEST(GdbTablxTest, OffsetCount) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, GetOffset) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
 
@@ -183,6 +186,7 @@ TEST(GdbTablxTest, GetOffset) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, HasNonNullOffsets) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
 
@@ -206,6 +210,7 @@ TEST(GdbTablxTest, HasNonNullOffsets) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, BitmapConsistency) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
 
@@ -235,6 +240,7 @@ TEST(GdbTablxTest, BitmapConsistency) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, IsBlockActive) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
 
@@ -261,6 +267,7 @@ TEST(GdbTablxTest, IsBlockActive) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, VariableOffsetWidth) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -297,6 +304,7 @@ TEST(GdbTablxTest, VariableOffsetWidth) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTablxTest, ValidFids) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string tablx_path = SPX_GDB_PATH.string();
     tablx_path += "/a00000001.gdbtablx";
 
@@ -450,8 +458,9 @@ TEST(GdbTablxTest, V3CompressedBlockMapResolvesLogicalRows) {
     EXPECT_EQ(parser.valid_fids(),
               (std::vector<RowSlot>{0, 1023, 2048, 2049}));
 
-    GdbTableParser table(
-        (SPX_GDB_PATH / "a00000001.gdbtable").string());
+    const auto table_path = explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb/a00000001.gdbtable");
+    GdbTableParser table(table_path.string());
     ASSERT_TRUE(table.load_tablx(path));
     EXPECT_EQ(table.feature_count(), 2050u);
     EXPECT_EQ(table.active_feature_count(), 4u);
@@ -464,8 +473,7 @@ TEST(GdbTablxTest, V3CompressedBlockMapResolvesLogicalRows) {
     EXPECT_EQ(table.feature_offset(2048), 300u);
     EXPECT_TRUE(table.has_feature(2049));
 
-    GdbTableParser cached_table(
-        (SPX_GDB_PATH / "a00000001.gdbtable").string());
+    GdbTableParser cached_table(table_path.string());
     ASSERT_TRUE(cached_table.load_tablx(path));
     EXPECT_EQ(cached_table.feature_offset(2048), 300u);
     fs::remove(path);

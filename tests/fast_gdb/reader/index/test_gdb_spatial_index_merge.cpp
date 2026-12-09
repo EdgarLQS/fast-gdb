@@ -26,6 +26,7 @@ const std::string kLargeSpx =
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(SpatialIndexMergeTest, FullHeightMergedRangeContainsStandardCandidates) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kLargeSpx);
     GdbSpatialIndexParser parser(kLargeSpx);
     ASSERT_TRUE(parser.parse());
 

@@ -4,6 +4,7 @@
 #ifndef EXPLORGDB_GDB_TABLE_H
 #define EXPLORGDB_GDB_TABLE_H
 
+#include "reader_exports.h"
 #include "explorgdb_types.h"
 #include "binary_reader.h"
 #include "gdb_geometry.h"
@@ -47,7 +48,7 @@ public:
     explicit GdbTableParser(const std::string& file_path);
     const TablxCacheKey& source_identity() const noexcept { return source_identity_; }
 
-    ~GdbTableParser();
+    FAST_GDB_READER_API ~GdbTableParser();
 
     /** 打开并映射表文件。
      * @return 打开成功时返回 true。

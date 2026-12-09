@@ -21,6 +21,7 @@ static const auto SPX_GDB_PATH =
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbIndexesTest, SystemCatalogIndexes) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string idx_path = SPX_GDB_PATH.string();
     idx_path += "/a00000001.gdbindexes";
 
@@ -51,6 +52,7 @@ TEST(GdbIndexesTest, InvalidFile) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbIndexesTest, IndexCount) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -78,6 +80,7 @@ TEST(GdbIndexesTest, IndexCount) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbIndexesTest, IndexNamesNotEmpty) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -104,6 +107,7 @@ TEST(GdbIndexesTest, IndexNamesNotEmpty) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbIndexesTest, KnownMagicTuples) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -136,6 +140,7 @@ TEST(GdbIndexesTest, KnownMagicTuples) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbIndexesTest, Magic5Present) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -164,6 +169,7 @@ TEST(GdbIndexesTest, Magic5Present) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbIndexesTest, SomeColumnNamesPresent) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -196,6 +202,7 @@ TEST(GdbIndexesTest, SomeColumnNamesPresent) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbIndexesTest, AllIndexesParseWithoutCrash) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 

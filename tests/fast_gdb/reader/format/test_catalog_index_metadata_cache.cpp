@@ -35,6 +35,7 @@ static_assert(std::is_move_assignable_v<GdbCatalog>);
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbCatalogIndexMetadataCacheTest, CacheIsBoundToScanSnapshot) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(kSourceGdb);
     GdbCatalog source;
     ASSERT_TRUE(source.scan(kSourceGdb.string()));
     const CatalogEntry* source_indexes = source.find_indexes(1U);

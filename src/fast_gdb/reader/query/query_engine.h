@@ -7,6 +7,7 @@
 #ifndef EXPLORGDB_QUERY_ENGINE_H
 #define EXPLORGDB_QUERY_ENGINE_H
 
+#include "reader_exports.h"
 #include "capability_report.h"
 #include "gdb_attribute_index.h"
 #include "gdb_spatial_index.h"
@@ -192,7 +193,7 @@ class QueryEngine;
  * 游标可移动但不可复制；其生命周期占用 QueryEngine 的独占游标租约，避免
  * reopen 或另一个游标改变底层映射状态。
  */
-class FeatureCursor {
+class FAST_GDB_READER_API FeatureCursor {
 public:
     /** 创建空游标。
      * @return 未绑定查询结果的游标。
@@ -261,7 +262,7 @@ public:
      * @param catalog 已完成扫描的目录对象。
      * @param table 解析得到的目标表描述。
      */
-    QueryEngine(
+    FAST_GDB_READER_API QueryEngine(
         const GdbCatalog& catalog,
         const ResolvedTable& table,
         std::shared_ptr<detail::QueryPreparationCache>
@@ -281,12 +282,13 @@ public:
      */
     QueryResult query(const QueryRequest& request);
     // Exact Int64 index predicate, with the same status/source/cursor guards as query().
-    QueryResult query_attribute_int64(const std::string& index_name, int64_t value, AttrOp op);
+    FAST_GDB_READER_API QueryResult query_attribute_int64(
+        const std::string& index_name, int64_t value, AttrOp op);
     /** 创建单活动游标以流式读取查询结果。
      * @param request 查询类型、过滤条件和结果限制。
      * @return 查询游标；请求无效或引擎未打开时返回失败游标。
      */
-    FeatureCursor open_cursor(const QueryRequest& request);
+    FAST_GDB_READER_API FeatureCursor open_cursor(const QueryRequest& request);
     /** 按 FID 读取单条记录。
      * @param fid 要读取的零基 FID。
      * @param record 接收属性字段的输出对象。

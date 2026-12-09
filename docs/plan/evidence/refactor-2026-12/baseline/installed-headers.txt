@@ -2,6 +2,7 @@ fast_gdb/adaptive/adaptive_reader.h
 fast_gdb/common/binary_reader.h
 fast_gdb/common/explorgdb_types.h
 fast_gdb/common/ole_date.h
+fast_gdb/common/reader_exports.h
 fast_gdb/common/utf16.h
 fast_gdb/common/uuid_value.h
 fast_gdb/common/varint.h

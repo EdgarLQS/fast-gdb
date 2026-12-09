@@ -4,6 +4,7 @@
 #ifndef EXPLORGDB_GEOMETRY_MODEL_H
 #define EXPLORGDB_GEOMETRY_MODEL_H
 
+#include "reader_exports.h"
 #include <cstddef>
 #include <cstdint>
 #include <array>
@@ -380,7 +381,7 @@ struct GeometryValue {
      *
      * @return 合法 WKT（包括 `... EMPTY`），失败时返回 std::nullopt。
      */
-    std::optional<std::string> to_wkt() const;
+    FAST_GDB_READER_API std::optional<std::string> to_wkt() const;
 };
 
 } // namespace explorgdb

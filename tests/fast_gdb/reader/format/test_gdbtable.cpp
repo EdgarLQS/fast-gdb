@@ -28,6 +28,7 @@ static const auto V4_DENSE_GDB_PATH =
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, HeaderVersion) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     // GDB_SystemCatalog 表 (id=1)
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -108,6 +109,7 @@ TEST(GdbTableTest, InvalidFile) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, SystemCatalogFields) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
 
@@ -139,6 +141,7 @@ TEST(GdbTableTest, SystemCatalogFields) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, GeometryFieldWKT) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     // 找一个包含几何字段的表（如 Line 层，id 可能不是 1）
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
@@ -175,6 +178,7 @@ TEST(GdbTableTest, GeometryFieldWKT) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, GeometryOriginAlwaysPresent) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     GdbCatalog catalog;
     catalog.scan(SPX_GDB_PATH.string());
 
@@ -209,6 +213,7 @@ TEST(GdbTableTest, GeometryOriginAlwaysPresent) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, FirstSystemCatalogRecord) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
 
@@ -253,6 +258,7 @@ TEST(GdbTableTest, FirstSystemCatalogRecord) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, ObjectIdIsImplicit) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
 
@@ -295,6 +301,7 @@ TEST(GdbTableTest, ObjectIdIsImplicit) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, RecordsWithoutTablxFails) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
 
@@ -313,6 +320,7 @@ TEST(GdbTableTest, RecordsWithoutTablxFails) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, StringFieldProperties) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
 
@@ -340,6 +348,7 @@ TEST(GdbTableTest, StringFieldProperties) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, ReadRecordByFid_Basic) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
     std::string tablx_path = SPX_GDB_PATH.string();
@@ -364,6 +373,7 @@ TEST(GdbTableTest, ReadRecordByFid_Basic) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, ReadRecordByFid_MultipleFids) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
     std::string tablx_path = SPX_GDB_PATH.string();
@@ -391,6 +401,7 @@ TEST(GdbTableTest, ReadRecordByFid_MultipleFids) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, ReadRecordByFid_InvalidFid) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
     std::string tablx_path = SPX_GDB_PATH.string();
@@ -412,6 +423,7 @@ TEST(GdbTableTest, ReadRecordByFid_InvalidFid) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, ReadRecordByFid_NoTablx) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPX_GDB_PATH);
     std::string table_path = SPX_GDB_PATH.string();
     table_path += "/a00000001.gdbtable";
 
@@ -437,6 +449,7 @@ static const uint32_t SPATIAL_TABLE_ID = 0xC;
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, PeekGeometryBlob_Valid) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPATIAL_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));
 
@@ -474,6 +487,7 @@ TEST(GdbTableTest, PeekGeometryBlob_Valid) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, PeekGeometryBlob_AllFids) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPATIAL_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));
 
@@ -510,6 +524,7 @@ TEST(GdbTableTest, PeekGeometryBlob_AllFids) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, PeekGeometryBlob_InvalidFid) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPATIAL_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));
 
@@ -537,6 +552,7 @@ TEST(GdbTableTest, PeekGeometryBlob_InvalidFid) {
  * 预期结果：断言全部通过；测试方法无返回值。
  */
 TEST(GdbTableTest, ReadRecordByFid_SpatialData) {
+    FAST_GDB_REQUIRE_LOCAL_FIXTURE(SPATIAL_GDB_PATH);
     GdbCatalog catalog;
     ASSERT_TRUE(catalog.scan(SPATIAL_GDB_PATH.string()));
 

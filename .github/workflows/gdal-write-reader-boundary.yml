@@ -88,6 +88,7 @@ jobs:
         shell: bash
         run: |
           if [[ "${{ runner.os }}" == "Windows" ]]; then
+            export PATH="${{ github.workspace }}/install/bin:$PATH"
             ./consumer-build/Release/fast_gdb_package_consumer.exe
           else
             ./consumer-build/fast_gdb_package_consumer

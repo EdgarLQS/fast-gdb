@@ -8,6 +8,18 @@
 #include <string>
 #include <system_error>
 
+#include <gtest/gtest.h>
+
+// Local datasets are optional in a clean checkout. Keep the fixture-dependent
+// tests registered so CTest reports missing data as skipped.
+#define FAST_GDB_REQUIRE_LOCAL_FIXTURE(fixture_path)                    \
+    do {                                                                \
+        if (!std::filesystem::exists(fixture_path)) {                   \
+            GTEST_SKIP() << "Local FileGDB fixture missing: "           \
+                         << std::filesystem::path(fixture_path).string();\
+        }                                                               \
+    } while (false)
+
 namespace explorgdb_test_paths {
 /**
  * 测试辅助方法：构造 fixture、写入测试数据或生成测试路径。

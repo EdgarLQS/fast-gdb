@@ -32,7 +32,8 @@ int main() {
     fast_gdb::unified::OpenOptions options;
     fast_gdb::unified::ReadAllOptions limits;
     return options.backend == fast_gdb::unified::BackendPreference::Auto &&
-                   limits.max_features == 1'000'000
+                   limits.max_features == 1'000'000 &&
+                   *fast_gdb::unified::runtime_build_id() != '\0'
         ? 0 : 1;
 }
 #elif defined(FAST_GDB_CONSUMER_HYBRID)
@@ -75,6 +76,10 @@ static_assert(!std::is_move_assignable<explorgdb::QueryEngine>::value,
               "installed QueryEngine must not be move-assignable");
 
 int main() {
+    explorgdb::ReaderError open_error;
+    if (explorgdb::Reader::open("", {}, &open_error).has_value() ||
+        open_error.status != explorgdb::ReaderStatus::InvalidArgument) return 1;
+
     explorgdb::GeometryModel geometry;
     if (!geometry.is_empty()) return 1;
 
