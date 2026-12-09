@@ -54,3 +54,12 @@ In the same run, conda-forge returned HTTP 403 for Windows repository
 metadata during environment creation. The separate Windows release
 version-matrix job successfully installed GDAL and passed. A fresh run is
 needed to confirm the dependency service responds.
+
+## 5. Linux installed Unified consumer with Conda GDAL
+
+The stronger consumer links and calls the installed runtime. In the
+`24def56` run, GNU ld found that runtime but could not find its
+`libgdal.so.37` dependency, even though CMake had found GDAL in the
+Conda environment. The Linux Conda consumer steps now add the active
+environment's lib directory to `LD_LIBRARY_PATH` for linking and testing.
+The package keeps the runtime search path independent of the build host.

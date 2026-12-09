@@ -176,6 +176,8 @@ jobs:
 
       - name: Install and consume unified package
         run: |
+          # The installed runtime resolves GDAL from the active SDK.
+          export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           cmake --install build --prefix "$PWD/install"
           # Single shared form: exactly one runtime library, no static internals.
           test -f "$PWD/install/lib/libfast_gdb_runtime.so"

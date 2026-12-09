@@ -126,6 +126,9 @@ jobs:
           test -n "$plugin"
           consumer_args=(-G Ninja -DCMAKE_BUILD_TYPE=Release)
           case "$RUNNER_OS" in
+            Linux)
+              export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+              ;;
             Windows)
               consumer_args=(-A x64)
               export PATH="$PWD/install-unified/bin:$PATH"

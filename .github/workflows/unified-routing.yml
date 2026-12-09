@@ -61,6 +61,8 @@ jobs:
           -R '^(unified|fastfilegdb|fastfilegdb-mismatch)\.'
       - name: Install and consume unified package
         run: |
+          # The installed runtime resolves GDAL from the active SDK.
+          export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           cmake --install build-unified --prefix "$PWD/install-unified"
           cmake -S tests/package_consumer -B build-consumer -G Ninja \
             -DCMAKE_PREFIX_PATH="$PWD/install-unified;$CONDA_PREFIX" \
