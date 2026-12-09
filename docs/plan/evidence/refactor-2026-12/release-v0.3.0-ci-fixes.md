@@ -77,3 +77,12 @@ The Windows unified release package built and installed
 file. The CMake prefix lists now use native Windows paths produced with
 `cygpath -m`, with MSYS argument conversion disabled for the
 `-DCMAKE_PREFIX_PATH` option so the semicolon-separated list reaches CMake.
+
+## 7. POSIX notice check failed after successful packaging
+
+The Linux hybrid package built, installed, ran its consumer and created
+a TGZ on `9f490cd`. The following notice check failed with
+`tar: stdout: write error`. Under Bash pipefail, `grep -q` can close the
+pipe after the first match while tar is still writing. The check now
+reads the full archive listing once, then checks both entries. The
+plugin format check likewise reads the complete output before matching.

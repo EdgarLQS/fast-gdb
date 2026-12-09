@@ -141,8 +141,8 @@ jobs:
               consumer_args+=("-DCMAKE_BUILD_RPATH=$CONDA_PREFIX/lib")
               ;;
           esac
-          GDAL_DRIVER_PATH="$(dirname "$plugin")" \
-            ogrinfo --formats | grep -q FastFileGDB
+          formats=$(GDAL_DRIVER_PATH="$(dirname "$plugin")" ogrinfo --formats)
+          grep -q FastFileGDB <<< "$formats"
           cmake -S tests/package_consumer -B build-consumer "${consumer_args[@]}" \
             "-DCMAKE_PREFIX_PATH=$cmake_prefix" \
             -DFAST_GDB_CONSUMER_TARGET=unified
@@ -316,8 +316,9 @@ jobs:
         run: |
           package=$(find dist -maxdepth 1 -type f -name '*.tar.gz' -print -quit)
           test -n "$package"
-          tar -tzf "$package" | grep -q '/LICENSE$'
-          tar -tzf "$package" | grep -q '/THIRD_PARTY_NOTICES.md$'
+          entries=$(tar -tzf "$package")
+          grep -q '/LICENSE$' <<< "$entries"
+          grep -q '/THIRD_PARTY_NOTICES.md$' <<< "$entries"
       - name: Verify package notices (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
