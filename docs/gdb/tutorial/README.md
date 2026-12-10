@@ -1,5 +1,7 @@
 # FileGDB 格式结构教程
 
+读完文件布局后，可以用同一份样本跟踪每一步对应的 C++ 函数，并从代码回查格式规则。 [FileGDB Reader 源码导读](../source-guide/README.md)
+
 这篇教程从零讲 FileGDB 的内部结构。你可以把一个点想成表格中的一行：有名称、高程等属性，也有表示位置的坐标。我们要回答的是，打开 `.gdb` 目录之后，读取器怎样一步步找到这一行，并把磁盘字节解释成你在 GIS 里看到的内容。
 
 正文以仓库自带的 ArcGIS Pro 样本 `acceptance_metadata.gdb` 为主线。先跟着图和计算读完第 1–4 章，再学索引、复杂对象和版本。你可以先跳过代码。读完后用 [GDAL 建库示例](#附录-a用-gdal-创建最小样本)换一个样本验证理解，最后做[独立验收题](#附录-b独立验收)。 [样本来源说明](../../../test_data/gdb/acceptance_metadata/source-notes.md)
