@@ -1,4 +1,4 @@
-> 状态：第一阶段已通过本地验收，第二至四阶段待实施
+> 状态：四阶段文档已交付并完成本地验证，独立学习评分待记录
 > 日期：2026-12-10
 
 # FileGDB Reader 源码导读实施计划
@@ -9,7 +9,7 @@
 
 - 在现有 [Reader 源码导读](../gdb/source-guide/README.md) 内按阅读顺序维护正文、短代码、运行命令和自测。保留 GDB 文档首页和格式教程中的入口。
 - 使用仓库已有样本和测试。每章说明输入、关键调用、读取规则、可观察结果和所用证据。查询阶段引用现有 [查询流程说明](../gdb/09_Reader查询流程与WKB输出.md)。
-- 第一批实施阶段 1，后续阶段按下表推进。此次范围为文档和示例，不涉及 Reader 产品代码。
+- 第一批实施阶段 1，已提交为 `95cb9df`。后续阶段在同一导读中完成。本计划覆盖文档和示例。
 
 ## 实施顺序与验收
 
@@ -26,3 +26,10 @@
 - ObjectID 1 对应零基行槽 0、表偏移 608，结果为 `Tiananmen`、高程 `44`、`POINT (116.4 39.9)`。ObjectID 4 对应零基行槽 3、表偏移 758，结果为 `EmptyPoint`、高程和 Shape 均为 NULL。字段和几何与 GDAL 一致。
 - 在启用测试的独立构建中运行导读引用的三项测试。`GdbTablxTest.GetOffset`、`NullableBitmapCompatTest.ReadRecordTreatsMissingAddedNullableFieldsAsNull` 和 `GeometryTest.Point2D` 均通过。
 - 已核对样本字节、源码调用点、文档链接和导读锚点。运行验收覆盖本机 macOS，Linux 命令未实测。
+
+## 第二至四阶段执行记录
+
+- 阶段 2 用现有测试演示 7 个旧可空字段如何对齐到 9 个字段，再用 `roads` 的 ObjectID 1 讲解单部件线的差分字节。Reader 输出 66 字节 WKB，三个坐标与 GDAL 3.13.0 在 `1e-10` 度容差内一致。
+- 阶段 3 在 `road_inspections` 上执行 `road_id = 1`。裸 ATX 候选、WHERE 顺序扫描和带源表复核的 ATX 路径均得到零基槽 0、1。保留字段绑定、去除 ATX 的临时副本触发 `attribute:sequential`，结果一致。GDAL 对照命中 ObjectID 1、2。
+- 阶段 4 已交付 `root_table` 的 ObjectID 4 实操题、评分点和对照命令，并从格式教程自测入口可达。已核对表号 19、记录偏移 311，以及 `Template Value` 和两个 NULL 字段。实际学习评分待独立作答后记录。
+- 最终复验在两个干净的构建目录中执行导读的命令，三段 C++ 示例及七项相关测试均通过。文档链接、章节锚点和四条样本记录的偏移与正文已逐项核对。
