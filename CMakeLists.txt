@@ -289,11 +289,12 @@ if(FAST_GDB_BUILD_UNIFIED)
         src/fast_gdb/adaptive/adaptive_coordination.cpp
         src/fast_gdb/unified/routing.cpp
         src/fast_gdb/unified/unified_helpers.cpp
+        src/fast_gdb/unified/unified_groups.cpp
+        src/fast_gdb/unified/unified_layer_cache.cpp
         src/fast_gdb/unified/unified_mapping.cpp
-        src/fast_gdb/unified/unified_mapping_metadata.cpp
+        src/fast_gdb/unified/unified_mapping_feature.cpp
         src/fast_gdb/unified/unified_mapping_schema.cpp
-        src/fast_gdb/unified/unified_gdal.cpp
-        src/fast_gdb/unified/unified_gdal_schema.cpp
+        src/fast_gdb/unified/unified_fast.cpp
         src/fast_gdb/unified/unified_backend.cpp
         src/fast_gdb/unified/unified_dataset.cpp
         src/fast_gdb/unified/unified_facade.cpp)
@@ -317,8 +318,9 @@ if(FAST_GDB_BUILD_UNIFIED)
         FAST_GDB_RUNTIME_BUILD=1
         FAST_GDB_BUILD_ID="${FAST_GDB_BUILD_ID}")
     if(FAST_GDB_WITH_GDAL)
-        # Ability signal for the installed header; the GDAL adapter source now
-        # lives in its own translation unit and is guarded by the same macro.
+        target_sources(fast_gdb_runtime PRIVATE
+            src/fast_gdb/unified/unified_gdal.cpp
+            src/fast_gdb/unified/unified_gdal_schema.cpp)
         target_compile_definitions(fast_gdb_runtime PUBLIC
             FAST_GDB_UNIFIED_WITH_GDAL=1)
         target_link_libraries(fast_gdb_runtime PRIVATE

@@ -1,7 +1,22 @@
 // 文件说明：fast-gdb 源码实现。
 // 实现职责：承载 GDAL OpenFileGDB 回退后端（仅 FAST_GDB_UNIFIED_WITH_GDAL 构建）。
 
-#include "unified_internal.h"
+#include "unified_gdal_internal.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <iomanip>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)
 
@@ -9,103 +24,38 @@ namespace fast_gdb {
 namespace unified {
 namespace unified_detail_impl {
 
+namespace {
 
-
-Result<Feature> map_gdal_feature(const OGRFeature& source,
-                                 const detail::LayerState& state,
-                                 const GeometryReadOptions& options,
-                                 bool include_geometry = true,
-                                 const std::vector<std::string>* projection =
-                                     nullptr);
-
-Result<std::shared_ptr<detail::LayerState>> make_gdal_fallback_state(
-        const std::shared_ptr<detail::LayerState>& state,
-        FailureKind reason,
-        bool allow_unverified_concurrent_read) {
-    std::optional<explorgdb::FastReaderLease> lease;
-    if (allow_unverified_concurrent_read) {
-        if (state->dataset->options.concurrent_read !=
-            ConcurrentReadPolicy::GdalUnverified) {
-            return make_error(
-                ErrorCode::SourceBusy,
-                "unverified concurrent GDAL reads were not enabled");
-        }
-    } else {
-        auto lease_result = acquire_fast_reader_lease(
-            state->dataset->source.normalized_uri);
-        if (!lease_result) return lease_result.error();
-        lease.emplace(std::move(lease_result).value());
-        if (lease->generation() !=
-            state->dataset->consistency.generation) {
-            return make_error(
-                ErrorCode::SourceChanged,
-                "Dataset generation expired before GDAL fallback");
-        }
-    }
-    std::unique_ptr<GDALDataset, decltype(&GDALClose)> dataset(
-        open_openfilegdb(
-            state->dataset->source.normalized_uri,
-            state->dataset->options.include_system_tables),
-        GDALClose);
-    if (!dataset) {
-        return gdal_error(ErrorCode::OpenFailed,
-                          "OpenFileGDB fallback open failed");
-    }
-    CPLErrorReset();
-    OGRLayer* layer = open_gdal_layer_by_path(
-        *dataset, state->path, state->name);
-    if (!layer) {
-        return gdal_error(ErrorCode::LayerNotFound,
-                          "OpenFileGDB fallback Layer open failed");
-    }
-    const auto candidate = freeze_gdal_schema(*layer);
-    if (!state->schema || !schemas_compatible(*state->schema, candidate)) {
-        return make_error(
-            ErrorCode::SchemaMismatch,
-            "OpenFileGDB fallback schema differs from frozen schema "
-            "(geometry types " +
-                std::to_string(state->schema->geometry_type) + " vs " +
-                std::to_string(candidate.geometry_type) + ")");
-    }
-    auto fallback = std::make_shared<detail::LayerState>(*state);
-    fallback->dataset =
-        std::make_shared<detail::DatasetState>(*state->dataset);
-    fallback->report.selected = Backend::GdalOpenFileGDB;
-    fallback->report.reason = RouteReason::FastCapabilityGap;
-    fallback->report.fallback_reason = reason;
-    return fallback;
+void ensure_gdal_initialized() {
+    static std::once_flag initialized;
+    std::call_once(initialized, [] { GDALAllRegister(); });
 }
 
-Result<Feature> read_gdal_feature_by_fid(
-        const std::shared_ptr<detail::LayerState>& state, Fid fid) {
-    std::unique_ptr<GDALDataset, decltype(&GDALClose)> dataset(
-        open_openfilegdb(
-            state->dataset->source.normalized_uri,
-            state->dataset->options.include_system_tables),
-        GDALClose);
-    if (!dataset) {
-        return gdal_error(ErrorCode::OpenFailed,
-                          "OpenFileGDB Dataset open failed");
-    }
-    CPLErrorReset();
-    OGRLayer* layer = open_gdal_layer_by_path(
-        *dataset, state->path, state->name);
-    if (!layer) {
-        return gdal_error(ErrorCode::LayerNotFound,
-                          "OpenFileGDB Layer open failed");
-    }
-    CPLErrorReset();
-    std::unique_ptr<OGRFeature> feature(layer->GetFeature(fid));
-    if (!feature) {
-        if (CPLGetLastErrorType() >= CE_Failure) {
-            return gdal_error(ErrorCode::ReadFailed,
-                              "OpenFileGDB feature read failed");
-        }
-        return make_error(ErrorCode::FeatureNotFound, "FID does not exist");
-    }
-    return map_gdal_feature(
-        *feature, *state, GeometryReadOptions{}, true, nullptr);
-}
+struct GdalCursor final : detail::CursorState {
+    GdalCursor(const std::shared_ptr<detail::LayerState>& state,
+               const Query& query)
+        : CursorState(state, query), projected_fields(query.projected_fields),
+          remaining_skip(query.offset), remaining_limit(query.limit),
+          limit_enabled(query.limit != 0), include_geometry(query.include_geometry),
+          geometry_options(query.geometry) {}
+
+    Result<std::optional<Feature>> read_next() override;
+    std::unique_ptr<OGRFeature> next_source();
+    Error stop_error() const;
+
+    // 回退时验证 schema 和遍历使用同一个只读 Dataset，先 GDALClose 再归还租约。
+    explorgdb::FastReaderLease lease;
+    GdalDatasetPtr gdal_dataset{nullptr, GDALClose};
+    OGRLayer* gdal_layer = nullptr;
+    std::vector<std::string> projected_fields;
+    std::vector<GIntBig> ordered_fids;
+    std::size_t ordered_index = 0;
+    std::uint64_t remaining_skip;
+    std::uint64_t remaining_limit;
+    bool limit_enabled;
+    bool include_geometry;
+    GeometryReadOptions geometry_options;
+};
 
 std::string format_ogr_temporal(const OGRField& field, bool date, bool time) {
     std::ostringstream stream;
@@ -255,69 +205,63 @@ Result<Geometry> map_gdal_geometry(const OGRFeature& source,
 }
 
 Result<Feature> map_gdal_feature(const OGRFeature& source,
-                                 const detail::LayerState& state,
+                                 const LayerSchema& schema,
                                  const GeometryReadOptions& options,
                                  bool include_geometry,
                                  const std::vector<std::string>* projection) {
     Feature feature;
     feature.fid = static_cast<Fid>(source.GetFID());
-    if (!state.schema) {
-        return make_error(ErrorCode::SchemaMismatch,
-                          "frozen Layer schema is unavailable");
-    }
-    feature.fields.reserve(state.schema->fields.size());
+    feature.fields.reserve(schema.fields.size());
     for (int i = 0; i < source.GetFieldCount(); ++i) {
         const auto index = static_cast<std::size_t>(i);
-        if (index >= state.schema->fields.size()) {
+        if (index >= schema.fields.size()) {
             return make_error(ErrorCode::SchemaMismatch,
                               "OpenFileGDB field count differs from frozen schema");
         }
         const bool selected = projection == nullptr ||
             std::find(projection->begin(), projection->end(),
-                      state.schema->fields[index].name) != projection->end();
+                      schema.fields[index].name) != projection->end();
         feature.fields.push_back(
             selected ? map_gdal_field(source, i) : Field{});
     }
     if (include_geometry) {
-        auto geometry = map_gdal_geometry(source, *state.schema, options);
+        auto geometry = map_gdal_geometry(source, schema, options);
         if (!geometry) return geometry.error();
         feature.geometry = std::move(geometry).value();
     } else {
         feature.geometry.state = GeometryState::NotRequested;
         feature.geometry.backend = GeometryBackend::Gdal;
-        feature.geometry.srs_wkt = state.schema->srs_wkt;
+        feature.geometry.srs_wkt = schema.srs_wkt;
         feature.geometry.diagnostic = "geometry was not requested";
     }
     return feature;
 }
 
-std::unique_ptr<OGRFeature> next_gdal_source(detail::CursorState& state) {
-    if (!state.ordered_fids.empty()) {
-        if (state.ordered_index >= state.ordered_fids.size()) return nullptr;
+std::unique_ptr<OGRFeature> GdalCursor::next_source() {
+    if (!ordered_fids.empty()) {
+        if (ordered_index >= ordered_fids.size()) return nullptr;
         return std::unique_ptr<OGRFeature>(
-            state.gdal_layer->GetFeature(
-                state.ordered_fids[state.ordered_index++]));
+            gdal_layer->GetFeature(ordered_fids[ordered_index++]));
     }
-    return std::unique_ptr<OGRFeature>(state.gdal_layer->GetNextFeature());
+    return std::unique_ptr<OGRFeature>(gdal_layer->GetNextFeature());
 }
 
-Result<std::optional<Feature>> next_gdal(detail::CursorState& state) {
-    const auto stop_error = [&]() -> std::optional<Error> {
-        if (state.deadline &&
-            std::chrono::steady_clock::now() >= *state.deadline) {
-            return make_error(ErrorCode::DeadlineExceeded,
-                              "OpenFileGDB read deadline exceeded");
-        }
-        if (state.cancel_requested && state.cancel_requested()) {
-            return make_error(ErrorCode::Cancelled,
-                              "OpenFileGDB read cancelled");
-        }
-        return std::nullopt;
-    };
-    if (auto error = stop_error()) return *error;
-    while (state.remaining_skip > 0) {
+Error GdalCursor::stop_error() const {
+    if (deadline && std::chrono::steady_clock::now() >= *deadline) {
+        return make_error(ErrorCode::DeadlineExceeded,
+                          "OpenFileGDB read deadline exceeded");
+    }
+    if (cancel_requested && cancel_requested()) {
+        return make_error(ErrorCode::Cancelled, "OpenFileGDB read cancelled");
+    }
+    return {};
+}
+
+Result<std::optional<Feature>> GdalCursor::read_next() {
+    if (auto error = stop_error()) return error;
+    while (remaining_skip > 0) {
         CPLErrorReset();
-        auto skipped = next_gdal_source(state);
+        auto skipped = next_source();
         if (!skipped) {
             if (CPLGetLastErrorType() >= CE_Failure) {
                 return gdal_error(ErrorCode::ReadFailed,
@@ -325,14 +269,14 @@ Result<std::optional<Feature>> next_gdal(detail::CursorState& state) {
             }
             return std::optional<Feature>{};
         }
-        if (auto error = stop_error()) return *error;
-        --state.remaining_skip;
+        if (auto error = stop_error()) return error;
+        --remaining_skip;
     }
-    if (state.limit_enabled && state.remaining_limit == 0) {
+    if (limit_enabled && remaining_limit == 0) {
         return std::optional<Feature>{};
     }
     CPLErrorReset();
-    auto source = next_gdal_source(state);
+    auto source = next_source();
     if (!source) {
         if (CPLGetLastErrorType() >= CE_Failure) {
             return gdal_error(ErrorCode::ReadFailed,
@@ -340,40 +284,96 @@ Result<std::optional<Feature>> next_gdal(detail::CursorState& state) {
         }
         return std::optional<Feature>{};
     }
-    if (auto error = stop_error()) return *error;
-    if (state.limit_enabled) --state.remaining_limit;
+    if (auto error = stop_error()) return error;
+    if (limit_enabled) --remaining_limit;
     auto feature = map_gdal_feature(
-        *source, *state.layer_state, state.geometry_options,
-        state.include_geometry,
-        state.projected_fields.empty() ? nullptr : &state.projected_fields);
+        *source, layer_state->snapshot->schema, geometry_options,
+        include_geometry,
+        projected_fields.empty() ? nullptr : &projected_fields);
     if (!feature) return feature.error();
     return std::optional<Feature>{std::move(feature).value()};
 }
 
-Result<FeatureCursor> open_gdal_cursor(
-        const std::shared_ptr<detail::LayerState>& state,
-        const Query& query,
-        detail::CursorRegistration registration) {
-    auto cursor_state = std::make_unique<detail::CursorState>();
-    cursor_state->registration.emplace(std::move(registration));
-    cursor_state->cancel_requested = query.cancel_requested;
-    cursor_state->deadline = query.deadline;
-    cursor_state->geometry_options = query.geometry;
-    cursor_state->include_geometry = query.include_geometry;
-    cursor_state->gdal_dataset =
-        open_openfilegdb(
-            state->dataset->source.normalized_uri,
-            state->dataset->options.include_system_tables);
+}  // namespace
+
+Result<Feature> read_gdal_feature_by_fid(
+        const std::shared_ptr<detail::LayerState>& state, Fid fid) {
+    auto dataset = open_openfilegdb(
+        state->dataset->source.normalized_uri,
+        state->dataset->options.include_system_tables);
+    if (!dataset) {
+        return gdal_error(ErrorCode::OpenFailed,
+                          "OpenFileGDB Dataset open failed");
+    }
+    CPLErrorReset();
+    OGRLayer* layer = open_gdal_layer_by_path(
+        *dataset, state->snapshot->path, state->snapshot->name);
+    if (!layer) {
+        return gdal_error(ErrorCode::LayerNotFound,
+                          "OpenFileGDB Layer open failed");
+    }
+    CPLErrorReset();
+    std::unique_ptr<OGRFeature> feature(layer->GetFeature(fid));
+    if (!feature) {
+        if (CPLGetLastErrorType() >= CE_Failure) {
+            return gdal_error(ErrorCode::ReadFailed,
+                              "OpenFileGDB feature read failed");
+        }
+        return make_error(ErrorCode::FeatureNotFound, "FID does not exist");
+    }
+    return map_gdal_feature(
+        *feature, state->snapshot->schema, GeometryReadOptions{}, true, nullptr);
+}
+
+CursorResult open_gdal_cursor(
+        const std::shared_ptr<detail::LayerState>& state, const Query& query,
+        GdalCursorMode mode) {
+    auto cursor_state = std::make_shared<GdalCursor>(state, query);
+    if (mode == GdalCursorMode::QueryFallback) {
+        auto lease = acquire_fast_reader_lease(
+            state->dataset->source.normalized_uri);
+        if (!lease) return lease.error();
+        if (lease.value().generation() != state->dataset->consistency.generation) {
+            return make_error(ErrorCode::SourceChanged,
+                              "Dataset generation expired before GDAL fallback");
+        }
+        cursor_state->lease = std::move(lease).value();
+    }
+
+    cursor_state->gdal_dataset = open_openfilegdb(
+        state->dataset->source.normalized_uri,
+        state->dataset->options.include_system_tables);
     if (!cursor_state->gdal_dataset) {
         return gdal_error(ErrorCode::OpenFailed,
                           "OpenFileGDB Dataset open failed");
     }
     CPLErrorReset();
     cursor_state->gdal_layer = open_gdal_layer_by_path(
-        *cursor_state->gdal_dataset, state->path, state->name);
+        *cursor_state->gdal_dataset, state->snapshot->path, state->snapshot->name);
     if (!cursor_state->gdal_layer) {
         return gdal_error(ErrorCode::LayerNotFound,
                           "OpenFileGDB Layer open failed");
+    }
+    const auto& schema = state->snapshot->schema;
+    if (mode != GdalCursorMode::Direct) {
+        const auto candidate = freeze_gdal_schema(*cursor_state->gdal_layer);
+        if (!schemas_compatible(schema, candidate)) {
+            return make_error(
+                ErrorCode::SchemaMismatch,
+                "OpenFileGDB fallback schema differs from frozen schema "
+                "(geometry types " +
+                    std::to_string(schema.geometry_type) + " vs " +
+                    std::to_string(candidate.geometry_type) + ")");
+        }
+        // 仅覆盖本次游标的报告，保留原有 Layer 和 Dataset 快照。
+        cursor_state->report.selected = Backend::GdalOpenFileGDB;
+        cursor_state->report.reason = RouteReason::FastCapabilityGap;
+        cursor_state->report.fallback_reason = FailureKind::UnsupportedQuery;
+        if (mode == GdalCursorMode::UnverifiedConcurrentRead) {
+            cursor_state->report.fallback_reason = FailureKind::CapabilityGap;
+            cursor_state->consistency.consistency =
+                Consistency::UnverifiedConcurrentRead;
+        }
     }
     if (!query.attribute_filter.empty() &&
         (CPLErrorReset(),
@@ -396,23 +396,11 @@ Result<FeatureCursor> open_gdal_cursor(
         (!query.projected_fields.empty() || !query.include_geometry)) {
         std::vector<std::string> ignored_names;
         if (!query.projected_fields.empty()) {
-            for (const auto& field : state->schema->fields) {
+            for (const auto& field : schema.fields) {
                 if (std::find(query.projected_fields.begin(),
                               query.projected_fields.end(),
                               field.name) == query.projected_fields.end()) {
                     ignored_names.push_back(field.name);
-                }
-            }
-            for (const auto& name : query.projected_fields) {
-                const auto field = std::find_if(
-                    state->schema->fields.begin(),
-                    state->schema->fields.end(),
-                    [&name](const FieldDefinition& candidate) {
-                        return candidate.name == name;
-                    });
-                if (field == state->schema->fields.end()) {
-                    return make_error(ErrorCode::InvalidRequest,
-                                      "projected field does not exist: " + name);
                 }
             }
         }
@@ -435,21 +423,10 @@ Result<FeatureCursor> open_gdal_cursor(
             }
         }
     }
-    cursor_state->projected_fields = query.projected_fields;
     if (query.order == ResultOrder::FidAscending) {
         CPLErrorReset();
         while (true) {
-            if (cursor_state->deadline &&
-                std::chrono::steady_clock::now() >=
-                    *cursor_state->deadline) {
-                return make_error(ErrorCode::DeadlineExceeded,
-                                  "OpenFileGDB read deadline exceeded");
-            }
-            if (cursor_state->cancel_requested &&
-                cursor_state->cancel_requested()) {
-                return make_error(ErrorCode::Cancelled,
-                                  "OpenFileGDB read cancelled");
-            }
+            if (auto error = cursor_state->stop_error()) return error;
             auto feature = std::unique_ptr<OGRFeature>(
                 cursor_state->gdal_layer->GetNextFeature());
             if (!feature) break;
@@ -468,35 +445,25 @@ Result<FeatureCursor> open_gdal_cursor(
         std::sort(cursor_state->ordered_fids.begin(),
                   cursor_state->ordered_fids.end());
     }
-    cursor_state->remaining_skip = query.offset;
-    cursor_state->remaining_limit = query.limit;
-    cursor_state->limit_enabled = query.limit != 0;
-    cursor_state->layer_state = state;
-    cursor_state->report = state->report;
-    cursor_state->consistency = state->dataset->consistency;
     cursor_state->query_report.execution_path =
         query.order == ResultOrder::FidAscending
             ? "gdal/openfilegdb/fid_ascending"
             : "gdal/openfilegdb/native";
-    auto prefetched = next_gdal(*cursor_state);
-    if (!prefetched) return prefetched.error();
-    if (prefetched.value()) {
-        cursor_state->prefetched = std::move(*prefetched.value());
-    }
-    return FeatureCursor::make_from(
-        impl_access<detail::CursorState>::owned(std::move(cursor_state)));
+    return std::shared_ptr<detail::CursorState>(std::move(cursor_state));
 }
 
-GDALDataset* open_openfilegdb(
+GdalDatasetPtr open_openfilegdb(
         const std::string& uri, bool include_system_tables) {
     ensure_gdal_initialized();
     CPLErrorReset();
     const char* allowed[] = {"OpenFileGDB", nullptr};
     const char* list_all_tables[] = {"LIST_ALL_TABLES=YES", nullptr};
-    return static_cast<GDALDataset*>(GDALOpenEx(
+    return {static_cast<GDALDataset*>(GDALOpenEx(
         uri.c_str(), GDAL_OF_VECTOR | GDAL_OF_READONLY,
-        allowed, include_system_tables ? list_all_tables : nullptr, nullptr));
+        allowed, include_system_tables ? list_all_tables : nullptr, nullptr)),
+        GDALClose};
 }
+
 Error gdal_error(ErrorCode code, std::string prefix) {
     const auto error_number = CPLGetLastErrorNo();
     if (error_number != 0) {
@@ -506,6 +473,7 @@ Error gdal_error(ErrorCode code, std::string prefix) {
     }
     return make_error(code, std::move(prefix));
 }
+
 Error populate_gdal_groups(
         detail::DatasetState& state,
         const std::shared_ptr<GDALGroup>& group,
@@ -549,6 +517,23 @@ Error populate_gdal_groups(
     return {};
 }
 
+Error load_gdal_dataset(detail::DatasetState& state) {
+    auto dataset = open_openfilegdb(
+        state.source.normalized_uri, state.options.include_system_tables);
+    if (!dataset) {
+        return gdal_error(ErrorCode::OpenFailed,
+                          "OpenFileGDB Dataset open failed");
+    }
+    for (int i = 0; i < dataset->GetLayerCount(); ++i) {
+        OGRLayer* layer = dataset->GetLayer(i);
+        if (layer) state.layer_names.push_back(layer->GetName());
+    }
+    if (auto error = populate_gdal_groups(state, dataset->GetRootGroup(), "/")) {
+        return error;
+    }
+    state.metadata = public_gdal_workspace_metadata(*dataset, state);
+    return {};
+}
 
 OGRLayer* open_gdal_layer_by_path(GDALDataset& dataset,
                                   std::string_view path,

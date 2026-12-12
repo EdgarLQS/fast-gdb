@@ -148,10 +148,13 @@ if(TARGET fast_gdb_adaptive)
 endif()
 
 if(TARGET fast_gdb_runtime)
-    install(DIRECTORY src/fast_gdb/unified/
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/unified
-        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp"
-        PATTERN "unified_internal.h" EXCLUDE)
+    # Keep implementation headers and optional adapters out of the public API.
+    install(FILES
+        src/fast_gdb/unified/unified.h
+        src/fast_gdb/unified/types.h
+        src/fast_gdb/unified/open_options.h
+        src/fast_gdb/unified/routing.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/unified)
 endif()
 
 install(TARGETS ${FAST_GDB_INSTALL_TARGETS}

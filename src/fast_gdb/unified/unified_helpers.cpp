@@ -1,7 +1,22 @@
-// 文件说明：fast-gdb 源码实现。
-// 实现职责：承载 unified Facade 共用的源快照、错误、路径与查询门禁辅助函数。
+// 源快照、读取租约、错误映射、公开查询校验与结果计量。
 
 #include "unified_internal.h"
+#include "gdb_tablx_cache.h"
+
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
 
 namespace fast_gdb {
 namespace unified {
@@ -9,7 +24,6 @@ namespace unified_detail_impl {
 
 const BackendReport kEmptyBackendReport{};
 const LayerSchema kEmptyLayerSchema{};
-
 
 Error make_error(ErrorCode code, std::string message) {
     return {code, std::move(message)};
@@ -85,7 +99,7 @@ Result<explorgdb::FastReaderLease> acquire_fast_reader_lease(
         return make_error(ErrorCode::SourceBusy,
                           "coordinated Writer is pending or active");
     }
-    return std::move(lease);
+    return lease;
 }
 
 Error validate_public_query(const Query& query,
@@ -183,166 +197,43 @@ ErrorCode query_error_code(
     }
 }
 
-Result<FeatureCursor> open_fast_cursor(
-        const std::shared_ptr<detail::LayerState>& state,
-        const Query& query,
-        detail::CursorRegistration registration) {
-    auto lease_result = acquire_fast_reader_lease(
-        state->dataset->source.normalized_uri);
-    if (!lease_result) return lease_result.error();
-    auto lease = std::move(lease_result).value();
-    if (lease.generation() != state->dataset->consistency.generation) {
-        return make_error(
-            ErrorCode::SourceChanged,
-            "Dataset generation expired; refresh the Dataset and reopen the Layer");
+Error reader_error(const explorgdb::ReaderError& error) {
+    switch (error.status) {
+        case explorgdb::ReaderStatus::SourceNotFound:
+            return make_error(ErrorCode::SourceNotFound, error.message);
+        case explorgdb::ReaderStatus::LayerNotFound:
+            return make_error(ErrorCode::LayerNotFound, error.message);
+        case explorgdb::ReaderStatus::SourceChanged:
+            return make_error(ErrorCode::SourceChanged, error.message);
+        case explorgdb::ReaderStatus::FidRangeUnsupported:
+            return make_error(ErrorCode::Unsupported, error.message);
+        default:
+            return make_error(ErrorCode::OpenFailed, error.message);
     }
-    if (!state->dataset->fast_reader) {
-        return make_error(ErrorCode::OpenFailed,
-                          "cached FastGDB Reader snapshot is unavailable");
+}
+
+Error changed_layer_error(
+        const std::shared_ptr<detail::LayerState>& state) {
+    if (!state || state->snapshot->report.selected != Backend::FastGdb) {
+        return changed_source_error();
     }
-    explorgdb::ReaderError reader_status;
-    auto layer = state->dataset->fast_reader->open_layer(
-        state->name, &reader_status);
-    if (!layer) return reader_error(reader_status);
-    if (!same_fast_field_schema(state->source_fields, layer->fields())) {
+    // 已确认快照失效。仅当能够复核字段时，才把错误细化为 SchemaMismatch。
+    // 文件已删除或损坏时，重新打开失败不能覆盖原来的 SourceChanged。
+    auto lease = acquire_fast_reader_lease(state->dataset->source.normalized_uri);
+    if (!lease) return changed_source_error();
+    explorgdb::ReaderError status;
+    auto reader = explorgdb::Reader::open(
+        state->dataset->source.normalized_uri, {}, &status);
+    if (!reader) return changed_source_error();
+    auto layer = reader->open_layer(state->snapshot->name, &status);
+    if (!layer) return changed_source_error();
+    if (!same_fast_field_schema(state->snapshot->source_fields, layer->fields())) {
         return make_error(
             ErrorCode::SchemaMismatch,
             "Reader field schema differs from the frozen Layer schema");
     }
-    if (query.order == ResultOrder::FidAscending &&
-        layer->active_feature_count() >
-            query.max_ordered_fid_bytes / sizeof(Fid)) {
-        return make_error(
-            ErrorCode::ResultLimitExceeded,
-            "ordered FID candidate set exceeds byte budget");
-    }
-
-    explorgdb::QueryRequest request;
-    if (const auto error = validate_query(query, *state, request)) {
-        return error;
-    }
-    switch (query.geometry.curve_policy) {
-        case CurveReadPolicy::PreserveSource:
-            request.geometry_read_options.curve_policy =
-                explorgdb::CurveReadPolicy::PreserveSource;
-            break;
-        case CurveReadPolicy::Linearize:
-            request.geometry_read_options.curve_policy =
-                explorgdb::CurveReadPolicy::Linearize;
-            break;
-        case CurveReadPolicy::Reject:
-            request.geometry_read_options.curve_policy =
-                explorgdb::CurveReadPolicy::Reject;
-            break;
-    }
-    request.geometry_read_options.curve_linearization = {
-        query.geometry.max_chord_error,
-        query.geometry.max_angle_step_degrees,
-        query.geometry.max_segments_per_curve == 0
-            ? 4096U
-            : static_cast<std::size_t>(
-                  query.geometry.max_segments_per_curve)};
-    request.geometry_read_options.max_source_payload_bytes =
-        static_cast<std::size_t>(std::min<std::uint64_t>(
-            query.geometry.max_source_payload_bytes,
-            std::numeric_limits<std::size_t>::max()));
-    request.geometry_read_options.preserve_source_payload =
-        query.geometry.preserve_source_payload;
-    auto cursor = layer->open_cursor(request);
-    if (cursor.query_result().status != explorgdb::QueryStatus::Ok) {
-        return make_error(
-            query_error_code(cursor.query_result().status, query.deadline),
-            cursor.query_result().error);
-    }
-    auto cursor_state = std::make_unique<detail::CursorState>();
-    cursor_state->registration.emplace(std::move(registration));
-    cursor_state->layer.emplace(std::move(*layer));
-    cursor_state->cursor = std::move(cursor);
-    cursor_state->layer_state = state;
-    cursor_state->report = state->report;
-    cursor_state->consistency = state->dataset->consistency;
-    cursor_state->fast_lease.emplace(std::move(lease));
-    cursor_state->cancel_requested = query.cancel_requested;
-    cursor_state->deadline = query.deadline;
-    cursor_state->query_report.execution_path =
-        cursor_state->cursor.query_result().execution_path;
-    cursor_state->query_report.query_preparation_cache_hit =
-        cursor_state->cursor.query_result().query_preparation_cache_hit;
-
-    explorgdb::QueryFeature prefetched;
-    if (cursor_state->cursor.next(prefetched)) {
-        auto feature = map_feature(
-            prefetched, *state, *cursor_state->layer);
-        if (!feature) return feature.error();
-        cursor_state->prefetched = std::move(feature).value();
-    } else if (!cursor_state->cursor.error().empty()) {
-        return make_error(query_error_code(
-                cursor_state->cursor.query_result().status, query.deadline),
-            cursor_state->cursor.error());
-    }
-    return FeatureCursor::make_from(
-        impl_access<detail::CursorState>::owned(std::move(cursor_state)));
+    return changed_source_error();
 }
-
-Result<Feature> read_fast_feature_by_fid(
-        const std::shared_ptr<detail::LayerState>& state, Fid fid) {
-    explorgdb::RowSlot row_slot = 0;
-    if (fid <= 0 || !explorgdb::object_id_to_row_slot(
-            static_cast<explorgdb::ObjectId>(fid), row_slot)) {
-        return make_error(ErrorCode::Unsupported,
-                          "FID cannot be mapped to a fast row slot");
-    }
-
-    auto lease_result = acquire_fast_reader_lease(
-        state->dataset->source.normalized_uri);
-    if (!lease_result) return lease_result.error();
-    auto lease = std::move(lease_result).value();
-    if (lease.generation() != state->dataset->consistency.generation) {
-        return make_error(
-            ErrorCode::SourceChanged,
-            "Dataset generation expired; refresh the Dataset and reopen the Layer");
-    }
-
-    if (!state->dataset->fast_reader) {
-        return make_error(ErrorCode::OpenFailed,
-                          "cached FastGDB Reader snapshot is unavailable");
-    }
-    explorgdb::ReaderError reader_status;
-    auto layer = state->dataset->fast_reader->open_layer(
-        state->name, &reader_status);
-    if (!layer) return reader_error(reader_status);
-    if (!same_fast_field_schema(state->source_fields, layer->fields())) {
-        return make_error(
-            ErrorCode::SchemaMismatch,
-            "Reader field schema differs from the frozen Layer schema");
-    }
-
-    explorgdb::QueryRequest request;
-    request.kind = explorgdb::QueryKind::ReadByFid;
-    request.fid = row_slot;
-    auto cursor = layer->open_cursor(request);
-    if (cursor.query_result().status != explorgdb::QueryStatus::Ok) {
-        const ErrorCode code =
-            cursor.query_result().status == explorgdb::QueryStatus::SourceChanged
-                ? ErrorCode::SourceChanged
-                : ErrorCode::ReadFailed;
-        return make_error(code, cursor.query_result().error);
-    }
-    if (cursor.query_result().matched_fids.empty()) {
-        return make_error(ErrorCode::FeatureNotFound, "FID does not exist");
-    }
-
-    explorgdb::QueryFeature source;
-    if (!cursor.next(source)) {
-        return make_error(
-            ErrorCode::ReadFailed,
-            cursor.error().empty()
-                ? "Reader could not materialize the requested FID"
-                : cursor.error());
-    }
-    return map_feature(source, *state, *layer);
-}
-
 
 }  // namespace unified_detail_impl
 }  // namespace unified

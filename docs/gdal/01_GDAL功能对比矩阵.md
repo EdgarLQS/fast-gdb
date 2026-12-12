@@ -9,7 +9,7 @@
 
 fast-gdb 负责本地 FileGDB 高性能读取；GDAL/OpenFileGDB 负责 FileGDB 编辑，并作为正确性对照和可选读取 fallback。
 
-v0.2.0 的统一入口把本地路径、S3 路径和已知能力缺口路由到合适后端。统一 SDK 和
+`fast_gdb::unified` 统一入口把本地路径、S3 路径和已知能力缺口路由到合适后端。统一 SDK 和
 本地插件已实现；S3 尚未取得真实环境支持证据。
 
 下表分别记录实现、GDAL 对照和证据边界。合成样本用于验证接口和格式行为，真实 ArcGIS 样本用于验证相应数据路径。平台、GDAL 版本和外部验收按具体环境及提交记录，见[构建与平台矩阵](../quality/04_构建与平台矩阵.md)。
@@ -17,7 +17,7 @@ v0.2.0 的统一入口把本地路径、S3 路径和已知能力缺口路由到�
 | 功能 | 实现 | 已有证据 | 外部验收 |
 |---|---|---|---|
 | 本地 Reader 与 Hybrid | FID、扫描、属性和空间查询、WKB、可选 GDAL 几何回退 | 合成回归与仓库内真实 ArcGIS 元数据样本；另有 Linux ARM64 / GDAL 3.10.3 对照 | Windows/ArcGIS 使用场景仍待验收 |
-| Unified / FastFileGDB | 本地统一读取和独立只读 GDAL 插件 | macOS 本机构建、测试与安装消费 | macOS CI 定向作业通过，Linux 和 Windows 矩阵仍有失败，见[作业明细](../quality/04_构建与平台矩阵.md#2026-12-01-github-actions) |
+| Unified / FastFileGDB | 本地统一读取和独立只读 GDAL 插件 | macOS 本机构建、测试与安装消费 | [2026-12-01 作业明细](../quality/04_构建与平台矩阵.md#2026-12-01-github-actions)记录当时的失败。当前状态请按提交查 [build-matrix](https://github.com/EdgarLQS/fast-gdb/actions/workflows/build-matrix.yml) |
 | Adaptive | 可选的同进程协调、失效和 fresh GDAL 只读回退 | 本地操作矩阵与[安装示例](../plan/evidence/2026-11-07-adaptive-reader-example.md) | 对应平台、版本、压力与性能门禁仍待补齐 |
 | S3 / `/vsis3/` | Unified 路由至 GDAL VSI/OpenFileGDB | [测试工作流](../../.github/workflows/s3-characterization.yml) | Experimental / Unverified，真实 AWS 凭据、目录枚举、Range Read 和失败恢复待验收 |
 
@@ -35,7 +35,7 @@ v0.2.0 的统一入口把本地路径、S3 路径和已知能力缺口路由到�
 | SpatialWhere 联合过滤 | 安全计划下结合空间候选、属性索引或融合单行扫描，并复核完整 predicate | 是 | 选择性 SPX+WHERE 路径避免重复解析候选行；结果几何可单独关闭，详见 [S4.4](../plan/evidence/2026-11-06-S4.4-projection-lazy-geometry.md) |
 | 字段投影 | 支持投影；未选字段按类型验证边界后跳过物化 | 支持 OGR 忽略字段能力时减少读取；过滤时保留过滤所需字段 | GDAL 映射阶段仍执行字段投影；实际能力受驱动 `OLCIgnoreFields` 支持影响 |
 | 省略输出几何 | `include_geometry=false` 返回显式 `NotRequested`，跳过输出几何解码/WKB | 无过滤条件且驱动支持时可忽略 `OGR_GEOMETRY` | 空间谓词需要的几何仍会解码；这只影响输出阶段 |
-| 64 位 FID / ObjectID | 原生行槽读取受 uint32 范围限制；统一接口可尝试 GDAL 回退 | Integer64 可读；稀疏 64 位 ObjectID 有官方限制 | 原生完整链路尚未完成；真实 FID 必须独立对照 |
+| 64 位 FID / ObjectID | Unified 使用正的 int64 FID，原生 `RowSlot` 和 `ObjectId` 使用 uint64。可用范围还取决于表和索引布局 | Integer64 可读；稀疏 64 位 ObjectID 有官方限制 | [行号映射](../../src/fast_gdb/common/explorgdb_types.h)和[稀疏行槽测试](../../tests/fast_gdb/unified/test_unified_fast.cpp)不能替代真实大表验收 |
 | Int64 字段比较与 ATX | WHERE 保留 int64 精度，direct ATX 使用有符号 64 位键；合成边界用例通过 | OpenFileGDB `FGFT_INT64` 索引按 int64 读取和比较 | 真实 Int64 GDB、ATX 和有/无索引结果一致性仍待验收 |
 | BigInteger / DateOnly / TimeOnly / TimestampOffset | Int64 WHERE 保留整数精度；DateOnly/TimeOnly/TimestampOffset 值可读取，日期类 WHERE 支持对应 typed literal | 当前驱动可读取相应字段类型 | Windows ArcGIS 多时区/高精度样本以及默认值和 GDAL WHERE parity 须分别验收 |
 | BMP Unicode | 已支持 | 已支持 | 中文字段样本已有；真实字段与索引 conformance 待验收 |
@@ -59,11 +59,12 @@ v0.2.0 的统一入口把本地路径、S3 路径和已知能力缺口路由到�
 | REPACK | 否 | 是 | 交给 GDAL；写后重开 |
 | 事务 | 否 | 模拟/驱动能力 | 不进入 fast-gdb 产品 |
 | 在线版本发布 | 否 | 否 | 业务层能力 |
-| 统一 `Dataset/Group/Layer/Feature/Cursor` 入口 | 已实现 | GDAL/fast-gdb Adapter | 拥有型模型和冻结 Schema |
+| 统一 `Dataset/Group/Layer/Feature/FeatureCursor` 入口 | 已实现 | GDAL/fast-gdb Adapter | 拥有型模型和冻结 Schema |
 | 本地 `.gdb` 自动后端选择 | 已实现 | 原生读取 | `Auto` 默认优先 fast-gdb |
 | `s3://` / `/vsis3/` 读取 | Unified 后端路由已实现 | 依赖 GDAL VSI/OpenFileGDB | Experimental / Unverified，真实 AWS 待验收 |
 | `FastFileGDB` GDAL/OGR 兼容入口 | 已实现、只读 | OpenFileGDB 原生驱动 | 独立驱动名，不替换官方驱动 |
-| fast-gdb 查询计划和原始记录诊断 | 已实现 | GDAL 常规诊断 | `explain` 与 FastOnly extension |
+| 查询计划与执行报告 | 已实现 | GDAL 常规诊断 | `Layer::explain()` 给出预期路径。实际后端与计量见 [游标报告](../architecture.md#谁决定实际后端) |
+
 能力矩阵和阶段状态以[完整只读能力与 GDAL 对照升级计划](../plan/22_完整只读能力与GDAL对照升级计划.md)及其证据目录为准。`FileGDB 完整解析` 不等于只比较 API 是否能调用。物理字节读取、结构化元数据、几何语义、空间候选与精确 predicate 要分开验收。OpenFileGDB 官方记录其不支持 SDC/CDF，部分稀疏 64 位 ObjectID 只读支持也不完整；因此 GDAL 结果不能单独作为这些格式的正确性真值。各 table/tablx、SPX/ATX 版本、压缩模式和样本状态见 [S3.5 历史版本与压缩格式矩阵](../plan/23_FileGDB历史版本与压缩格式验收矩阵.md)。
 
 ## 当前读写阶段规则

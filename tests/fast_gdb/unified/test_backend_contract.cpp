@@ -1,11 +1,4 @@
-// 文件说明：explorgdb 测试代码。
-// 测试职责：锁定 unified 后端选择契约（unified_backend.cpp 是唯一分派点）。
-//
-// 覆盖四条路径：
-//  1. FastOnly：已知能力缺口被拒绝为 Unsupported，不路由；
-//  2. Auto：能力缺口回退到 OpenFileGDB，报告显式标记回退原因；
-//  3. 协调 Writer 活动：默认 SourceBusy 策略拒绝打开游标与 FID 读取；
-//  4. GdalUnverified：SourceBusy 时回退到未验证的 OpenFileGDB 读取。
+// Unified 后端分派、首条预取与游标生命周期契约。
 
 #include "unified.h"
 
@@ -15,9 +8,11 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -35,8 +30,10 @@ std::string fixture_path() {
  */
 Result<Layer> first_layer(const Dataset& dataset) {
     auto names = dataset.layer_names();
-    EXPECT_TRUE(names) << names.error().message;
-    EXPECT_FALSE(names.value().empty());
+    if (!names) return names.error();
+    if (names.value().empty()) {
+        return Error{ErrorCode::LayerNotFound, "fixture has no layers"};
+    }
     return dataset.open_layer(names.value().front());
 }
 
@@ -45,6 +42,79 @@ Query capability_gap_query() {
     Query query;
     query.attribute_filter = "OBJECTID IS NOT NULL";
     return query;
+}
+
+TEST(UnifiedBackendContractTest, CountsOnlyPublishedFeaturesAndClosesOnce) {
+    constexpr BackendPreference backends[] = {
+        BackendPreference::FastOnly,
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
+        BackendPreference::GdalOnly,
+#endif
+    };
+    for (auto backend : backends) {
+        SCOPED_TRACE(static_cast<int>(backend));
+        OpenOptions options;
+        options.backend = backend;
+        auto dataset = Dataset::open(fixture_path(), options);
+        ASSERT_TRUE(dataset) << dataset.error().message;
+        auto layer = first_layer(dataset.value());
+        ASSERT_TRUE(layer) << layer.error().message;
+        Query query;
+        query.offset = 1;
+        query.limit = 2;
+        query.include_geometry = false;
+        auto opened = layer.value().open_cursor(query);
+        ASSERT_TRUE(opened) << opened.error().message;
+        auto cursor = std::move(opened).value();
+        EXPECT_EQ(cursor.query_report().feature_count, 0U);
+        EXPECT_EQ(cursor.query_report().materialized_bytes, 0U);
+        for (Fid fid : {2, 3}) {
+            auto row = cursor.next();
+            ASSERT_TRUE(row) << row.error().message;
+            ASSERT_TRUE(row.value());
+            EXPECT_EQ(row.value()->fid, fid);
+            EXPECT_EQ(row.value()->geometry.state, GeometryState::NotRequested);
+            EXPECT_EQ(cursor.query_report().feature_count,
+                      static_cast<std::uint64_t>(fid - 1));
+        }
+        auto end = cursor.next();
+        ASSERT_TRUE(end);
+        EXPECT_FALSE(end.value());
+        EXPECT_EQ(cursor.query_report().feature_count, 2U);
+        EXPECT_GT(cursor.query_report().materialized_bytes, 0U);
+        EXPECT_EQ(dataset.value().refresh().error().code, ErrorCode::SourceBusy);
+        cursor.close();
+        cursor.close();
+        EXPECT_TRUE(dataset.value().refresh());
+    }
+}
+
+TEST(UnifiedBackendContractTest, NameAndPathShareOnlyTheCurrentSnapshot) {
+    const auto source = explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb").string();
+    auto dataset = Dataset::open(source);
+    ASSERT_TRUE(dataset) << dataset.error().message;
+    auto by_path = dataset.value().open_layer_by_path("/transportfd/ROADS");
+    ASSERT_TRUE(by_path) << by_path.error().message;
+    auto by_name = dataset.value().open_layer("roads");
+    ASSERT_TRUE(by_name) << by_name.error().message;
+    EXPECT_EQ(&by_path.value().schema(), &by_name.value().schema());
+    EXPECT_EQ(dataset.value().open_layer_by_path("roads").error().code,
+              ErrorCode::InvalidUri);
+    EXPECT_EQ(dataset.value().open_layer_by_path("/missing/roads").error().code,
+              ErrorCode::LayerNotFound);
+
+    auto cursor = by_path.value().open_cursor();
+    ASSERT_TRUE(cursor) << cursor.error().message;
+    EXPECT_EQ(dataset.value().refresh().error().code, ErrorCode::SourceBusy);
+    cursor.value().close();
+    auto fresh = dataset.value().refresh();
+    ASSERT_TRUE(fresh) << fresh.error().message;
+    EXPECT_EQ(by_name.value().open_cursor().error().code, ErrorCode::ReaderExpired);
+    EXPECT_EQ(by_path.value().metadata().error().code, ErrorCode::ReaderExpired);
+    auto current = fresh.value().open_layer_by_path("/TransportFD/roads");
+    ASSERT_TRUE(current) << current.error().message;
+    EXPECT_NE(&by_name.value().schema(), &current.value().schema());
 }
 
 /**
@@ -92,6 +162,44 @@ TEST(UnifiedBackendContractTest, AutoFallsBackOnCapabilityGap) {
     EXPECT_EQ(report.selected, Backend::GdalOpenFileGDB);
     EXPECT_EQ(report.reason, RouteReason::FastCapabilityGap);
     EXPECT_EQ(report.fallback_reason, FailureKind::UnsupportedQuery);
+    EXPECT_EQ(layer.value().backend_report().selected, Backend::FastGdb);
+    EXPECT_EQ(dataset.value().backend_report().selected, Backend::FastGdb);
+}
+
+TEST(UnifiedBackendContractTest, FallbackHoldsReadLeaseUntilClose) {
+    auto dataset = Dataset::open(fixture_path());
+    ASSERT_TRUE(dataset) << dataset.error().message;
+    auto layer = first_layer(dataset.value());
+    ASSERT_TRUE(layer) << layer.error().message;
+    auto opened = layer.value().open_cursor(capability_gap_query());
+    ASSERT_TRUE(opened) << opened.error().message;
+    auto cursor = std::move(opened).value();
+    ASSERT_EQ(cursor.backend_report().selected, Backend::GdalOpenFileGDB);
+
+    explorgdb::InProcessGdbCoordinator coordinator;
+    auto update = coordinator.prepare_external_update(
+        fixture_path(), std::chrono::milliseconds(0));
+    EXPECT_EQ(update.status, explorgdb::CoordinationStatus::ReadersActive);
+    EXPECT_EQ(update.active_readers, 1U);
+    EXPECT_EQ(dataset.value().refresh().error().code, ErrorCode::SourceBusy);
+    cursor.close();
+    EXPECT_EQ(coordinator.state(fixture_path()).fast_reader_count, 0U);
+    EXPECT_TRUE(dataset.value().refresh());
+}
+
+TEST(UnifiedBackendContractTest, FailedFallbackReleasesRegistrationAndLease) {
+    auto dataset = Dataset::open(fixture_path());
+    ASSERT_TRUE(dataset) << dataset.error().message;
+    auto layer = first_layer(dataset.value());
+    ASSERT_TRUE(layer) << layer.error().message;
+    auto query = capability_gap_query();
+    query.cancel_requested = [] { return true; };
+    auto cursor = layer.value().open_cursor(query);
+    ASSERT_FALSE(cursor);
+    EXPECT_EQ(cursor.error().code, ErrorCode::Cancelled);
+    explorgdb::InProcessGdbCoordinator coordinator;
+    EXPECT_EQ(coordinator.state(fixture_path()).fast_reader_count, 0U);
+    EXPECT_TRUE(dataset.value().refresh());
 }
 
 /**
@@ -120,6 +228,9 @@ TEST(UnifiedBackendContractTest, GdalUnverifiedFallsBackWhileWriterActive) {
               Backend::GdalOpenFileGDB);
     EXPECT_EQ(cursor.value().consistency_report().consistency,
               Consistency::UnverifiedConcurrentRead);
+    EXPECT_EQ(layer.value().consistency_report().consistency,
+              Consistency::LocalSnapshot);
+    EXPECT_EQ(coordinator.state(fixture_path()).fast_reader_count, 0U);
 
     EXPECT_EQ(update.token.notify_update_closed(true),
               explorgdb::CoordinationStatus::Ok);
@@ -190,14 +301,9 @@ TEST(UnifiedBackendContractTest, DatasetExpiresOnSameSizeRewrite) {
     auto layer = first_layer(dataset.value());
     ASSERT_TRUE(layer) << layer.error().message;
 
-    fs::path table_path;
-    for (const auto& entry : fs::directory_iterator(target)) {
-        if (entry.is_regular_file() && entry.path().extension() == ".gdbtable") {
-            table_path = entry.path();
-            break;
-        }
-    }
-    ASSERT_FALSE(table_path.empty());
+    // 固定修改系统目录，覆盖复核时不能再打开 Reader 的情况，避免依赖目录遍历顺序。
+    const auto table_path = target / "a00000001.gdbtable";
+    ASSERT_TRUE(fs::is_regular_file(table_path));
     const auto original_mtime = fs::last_write_time(table_path);
     {
         std::fstream file(table_path,

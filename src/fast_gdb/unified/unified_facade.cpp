@@ -1,7 +1,16 @@
-// 文件说明：fast-gdb 源码实现。
-// 实现职责：承载 FeatureCursor 与 Layer 门面方法及原生扩展。
+// 公开游标与图层操作。校验参数、复核源快照并计量交付给调用方的结果。
 
 #include "unified_internal.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 namespace fast_gdb {
 namespace unified {
@@ -21,59 +30,32 @@ FeatureCursor::FeatureCursor(FeatureCursor&&) noexcept = default;
 FeatureCursor& FeatureCursor::operator=(FeatureCursor&&) noexcept = default;
 FeatureCursor::~FeatureCursor() = default;
 
-// 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
-// 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 Result<std::optional<Feature>> FeatureCursor::next() {
-    const auto& state = state_.get();
-    if (!state_ || state->closed) return std::optional<Feature>{};
-    if (state->deadline &&
-        std::chrono::steady_clock::now() >= *state->deadline) {
-        state->closed = true;
+    if (!state_ || state_->closed) return std::optional<Feature>{};
+    if (state_->deadline &&
+        std::chrono::steady_clock::now() >= *state_->deadline) {
+        state_->closed = true;
         return make_error(ErrorCode::DeadlineExceeded,
                           "feature cursor deadline exceeded");
     }
-    if (state->cancel_requested && state->cancel_requested()) {
-        state->closed = true;
-        return make_error(ErrorCode::Cancelled,
-                          "feature cursor cancelled");
+    if (state_->cancel_requested && state_->cancel_requested()) {
+        state_->closed = true;
+        return make_error(ErrorCode::Cancelled, "feature cursor cancelled");
     }
-    if (state->prefetched) {
-        auto feature = std::move(state->prefetched);
-        state->prefetched.reset();
-        ++state->query_report.feature_count;
-        state->query_report.materialized_bytes += feature_bytes(*feature);
-        return feature;
+
+    // 预取的首条和后续行在同一处计数，后端预取本身不计入已交付的结果。
+    auto result = state_->prefetched
+        ? Result<std::optional<Feature>>(
+              std::exchange(state_->prefetched, std::nullopt))
+        : state_->read_next();
+    if (!result) return result.error();
+    if (!result.value()) {
+        state_->closed = true;
+    } else {
+        ++state_->query_report.feature_count;
+        state_->query_report.materialized_bytes += feature_bytes(*result.value());
     }
-#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
-    if (state->gdal_dataset != nullptr) {
-        auto result = next_gdal(*state_);
-        if (result && result.value()) {
-            ++state->query_report.feature_count;
-            state->query_report.materialized_bytes +=
-                feature_bytes(*result.value());
-        }
-        if (result && !result.value()) state->closed = true;
-        return result;
-    }
-#endif
-    explorgdb::QueryFeature source;
-    if (state->cursor.next(source)) {
-        auto feature = map_feature(
-            source, *state->layer_state, *state->layer);
-        if (!feature) return feature.error();
-        ++state->query_report.feature_count;
-        state->query_report.materialized_bytes +=
-            feature_bytes(feature.value());
-        return std::optional<Feature>{std::move(feature).value()};
-    }
-    if (!state->cursor.error().empty()) {
-        return make_error(
-            query_error_code(state->cursor.query_result().status,
-                             state->deadline),
-            state->cursor.error());
-    }
-    state->closed = true;
-    return std::optional<Feature>{};
+    return result;
 }
 
 const BackendReport& FeatureCursor::backend_report() const noexcept {
@@ -94,7 +76,6 @@ const QueryReport& FeatureCursor::query_report() const noexcept {
 }
 
 void FeatureCursor::close() noexcept {
-    const auto& state = state_.get();
     state_.reset();
 }
 
@@ -105,10 +86,8 @@ Layer Layer::make_from(
     return Layer(impl_access_token{}, std::move(access.state));
 }
 
-
 const LayerSchema& Layer::schema() const noexcept {
-    const auto& state = state_.get();
-    return state_ && state->schema ? *state->schema : kEmptyLayerSchema;
+    return state_ ? state_->snapshot->schema : kEmptyLayerSchema;
 }
 
 Result<FeatureCursor> Layer::open_cursor(const Query& query) const {
@@ -116,17 +95,10 @@ Result<FeatureCursor> Layer::open_cursor(const Query& query) const {
     if (!state_) return make_error(ErrorCode::OpenFailed, "Layer is closed");
     if (dataset_expired(state->dataset)) return expired_dataset_error();
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
-    if (!state->schema) {
-        return make_error(ErrorCode::SchemaMismatch,
-                          "frozen Layer schema is unavailable");
-    }
-    if (const auto error = validate_public_query(query, *state->schema)) {
+    if (const auto error = validate_public_query(query, schema())) {
         return error;
     }
-    auto registration_result = register_cursor(state->dataset);
-    if (!registration_result) return registration_result.error();
-    auto result = open_cursor_for_state(
-        state_, query, std::move(registration_result).value());
+    auto result = open_cursor_for_state(state_, query);
     if (!result) return result.error();
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
     return std::move(result).value();
@@ -144,11 +116,8 @@ Result<Feature> Layer::read_by_fid(Fid fid) const {
                           "FID must be a positive 64-bit value");
     }
 
-    auto registration_result = register_cursor(state->dataset);
-    if (!registration_result) return registration_result.error();
-    auto operation_registration =
-        std::move(registration_result).value();
-    (void)operation_registration;
+    auto registration = register_cursor(state->dataset);
+    if (!registration) return registration.error();
 
     auto feature = read_feature_for_state(state_, fid);
     if (!feature) return feature.error();
@@ -161,7 +130,7 @@ Result<BoundedBinaryValue> Layer::read_binary_field_by_fid(
     const auto& state = state_.get();
     if (!state_) return make_error(ErrorCode::OpenFailed, "Layer is closed");
     if (dataset_expired(state->dataset)) return expired_dataset_error();
-    if (state->report.selected != Backend::FastGdb) {
+    if (state->snapshot->report.selected != Backend::FastGdb) {
         return make_error(
             ErrorCode::Unsupported,
             "bounded Binary reads require the FastGdb backend");
@@ -174,67 +143,9 @@ Result<BoundedBinaryValue> Layer::read_binary_field_by_fid(
     }
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
 
-    auto lease_result = acquire_fast_reader_lease(
-        state->dataset->source.normalized_uri);
-    if (!lease_result) return lease_result.error();
-    auto lease = std::move(lease_result).value();
-    if (lease.generation() != state->dataset->consistency.generation) {
-        return make_error(
-            ErrorCode::SourceChanged,
-            "Dataset generation expired; refresh the Dataset and reopen the Layer");
-    }
-
-    if (!state->dataset->fast_reader) {
-        return make_error(ErrorCode::OpenFailed,
-                          "cached FastGDB Reader snapshot is unavailable");
-    }
-    explorgdb::ReaderError reader_status;
-    auto native_layer = state->dataset->fast_reader->open_layer(
-        state->name, &reader_status);
-    if (!native_layer) return reader_error(reader_status);
-    if (!same_fast_field_schema(state->source_fields,
-                                native_layer->fields())) {
-        return make_error(
-            ErrorCode::SchemaMismatch,
-            "Reader field schema differs from the frozen Layer schema");
-    }
-
-    const auto size_limit = static_cast<std::size_t>(std::min<std::uint64_t>(
-        max_bytes, std::numeric_limits<std::size_t>::max()));
-    const auto value = native_layer->read_binary_field_by_fid(
-        row_slot, std::string(field_name),
-        size_limit);
-    if (!source_is_current(state->dataset)) return changed_layer_error(state_);
-
-    switch (value.status) {
-        case explorgdb::BinaryValueReadStatus::Available: {
-            BoundedBinaryValue result;
-            result.byte_size = value.byte_size;
-            result.bytes = value.bytes;
-            return result;
-        }
-        case explorgdb::BinaryValueReadStatus::NullValue: {
-            BoundedBinaryValue result;
-            result.is_null = true;
-            return result;
-        }
-        case explorgdb::BinaryValueReadStatus::FieldNotFound:
-        case explorgdb::BinaryValueReadStatus::NotBinaryField:
-            return make_error(ErrorCode::InvalidRequest, value.diagnostic);
-        case explorgdb::BinaryValueReadStatus::FeatureNotFound:
-            return make_error(ErrorCode::FeatureNotFound, value.diagnostic);
-        case explorgdb::BinaryValueReadStatus::LimitExceeded:
-            return make_error(ErrorCode::ResultLimitExceeded,
-                value.diagnostic + " (" + std::to_string(value.byte_size) +
-                " bytes requested, " + std::to_string(max_bytes) +
-                " byte limit)");
-        case explorgdb::BinaryValueReadStatus::SourceChanged:
-            return changed_layer_error(state_);
-        case explorgdb::BinaryValueReadStatus::ReadFailed:
-            return make_error(ErrorCode::ReadFailed, value.diagnostic);
-    }
-    return make_error(ErrorCode::ReadFailed,
-                      "unknown bounded Binary read status");
+    auto registration = register_cursor(state->dataset);
+    if (!registration) return registration.error();
+    return read_fast_binary_field_by_fid(state_, row_slot, field_name, max_bytes);
 }
 
 Result<ReadBatch> Layer::read_all(const Query& query,
@@ -296,8 +207,7 @@ Result<ReadBatch> Layer::read_all(const Query& query,
 }
 
 const BackendReport& Layer::backend_report() const noexcept {
-    const auto& state = state_.get();
-    return state_ ? state->report : kEmptyBackendReport;
+    return state_ ? state_->snapshot->report : kEmptyBackendReport;
 }
 
 const ConsistencyReport& Layer::consistency_report() const noexcept {
@@ -313,7 +223,7 @@ Result<CapabilityReport> Layer::capabilities() const {
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
     CapabilityReport report;
     report.native_extensions =
-        state->report.selected == Backend::FastGdb;
+        state->snapshot->report.selected == Backend::FastGdb;
     return report;
 }
 
@@ -322,7 +232,7 @@ Result<LayerMetadataSnapshot> Layer::metadata() const {
     if (!state_) return make_error(ErrorCode::OpenFailed, "Layer is closed");
     if (dataset_expired(state->dataset)) return expired_dataset_error();
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
-    if (state->report.selected == Backend::FastGdb) {
+    if (state->snapshot->report.selected == Backend::FastGdb) {
         auto lease = acquire_fast_reader_lease(
             state->dataset->source.normalized_uri);
         if (!lease) return lease.error();
@@ -332,29 +242,15 @@ Result<LayerMetadataSnapshot> Layer::metadata() const {
                 ErrorCode::SourceChanged,
                 "Dataset generation expired; refresh before reading metadata");
         }
-        if (!state->metadata) {
+        if (!state->snapshot->metadata) {
             return make_error(ErrorCode::ReadFailed,
                               "FastGdb layer metadata snapshot is unavailable");
         }
-        return *state->metadata;
+        return *state->snapshot->metadata;
     }
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)
-    std::unique_ptr<GDALDataset, decltype(&GDALClose)> dataset(
-        open_openfilegdb(
-            state->dataset->source.normalized_uri,
-            state->dataset->options.include_system_tables),
-        GDALClose);
-    if (!dataset) {
-        return gdal_error(ErrorCode::ReadFailed,
-                          "OpenFileGDB metadata open failed");
-    }
-    OGRLayer* layer = open_gdal_layer_by_path(
-        *dataset, state->path, state->name);
-    if (layer == nullptr) {
-        return gdal_error(ErrorCode::LayerNotFound,
-                          "OpenFileGDB metadata Layer open failed");
-    }
-    auto metadata = public_gdal_layer_metadata(*dataset, *layer, *state_);
+    auto metadata = read_gdal_layer_metadata(*state_);
+    if (!metadata) return metadata.error();
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
     return metadata;
 #else
@@ -368,15 +264,11 @@ Result<QueryPlan> Layer::explain(const Query& query) const {
     if (!state_) return make_error(ErrorCode::OpenFailed, "Layer is closed");
     if (dataset_expired(state->dataset)) return expired_dataset_error();
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
-    if (!state->schema) {
-        return make_error(ErrorCode::SchemaMismatch,
-                          "frozen Layer schema is unavailable");
-    }
-    if (const auto error = validate_public_query(query, *state->schema)) {
+    if (const auto error = validate_public_query(query, schema())) {
         return error;
     }
     QueryPlan plan;
-    plan.backend = state->report.selected;
+    plan.backend = state->snapshot->report.selected;
     plan.materializes_fids =
         query.order == ResultOrder::FidAscending;
     plan.fallback_possible_before_publication =
@@ -398,7 +290,6 @@ Result<QueryPlan> Layer::explain(const Query& query) const {
     }
     return plan;
 }
-
 
 }  // namespace unified
 }  // namespace fast_gdb

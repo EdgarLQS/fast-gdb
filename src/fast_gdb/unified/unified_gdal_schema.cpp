@@ -1,25 +1,23 @@
 // 文件说明：fast-gdb 源码实现。
 // 实现职责：OpenFileGDB 后端的结构、元数据与 schema 映射。
 
-#include "unified_internal.h"
+#include "unified_gdal_internal.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <iomanip>
+#include <limits>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)
 
 namespace fast_gdb {
 namespace unified {
 namespace unified_detail_impl {
-
-void ensure_gdal_initialized() {
-    static std::once_flag initialized;
-    std::call_once(initialized, [] { GDALAllRegister(); });
-}
-
-
-
-
-
-
-
 
 std::string gdal_field_value(const OGRField& value, OGRFieldType type) {
     if (OGR_RawField_IsUnset(&value)) return {};
@@ -277,16 +275,16 @@ LayerMetadataSnapshot public_gdal_layer_metadata(
         OGRLayer& layer,
         const detail::LayerState& state) {
     LayerMetadataSnapshot result;
-    result.name = state.name;
-    result.path = state.path;
+    result.name = state.snapshot->name;
+    result.path = state.snapshot->path;
     result.definition.source = MetadataSource::GdalOpenFileGDB;
     result.definition.status = MetadataStatus::Unsupported;
     result.definition.diagnostic =
         "OpenFileGDB does not expose the complete FileGDB layer definition through the OGR API";
-    result.definition.value.name = state.name;
-    result.definition.value.path = state.path;
+    result.definition.value.name = state.snapshot->name;
+    result.definition.value.path = state.snapshot->path;
     append_gdal_raw_metadata(
-        layer, "gdal_layer_metadata", state.path, result.raw_payloads);
+        layer, "gdal_layer_metadata", state.snapshot->path, result.raw_payloads);
     for (const auto& payload : result.raw_payloads) {
         if (payload.kind == "gdal_layer_metadata:xml:ESRI") {
             result.definition.status = MetadataStatus::Available;
@@ -304,7 +302,7 @@ LayerMetadataSnapshot public_gdal_layer_metadata(
         result.field_domains.diagnostic =
             "OpenFileGDB does not advertise field-domain reading for this source";
     }
-    for (const auto& field : state.schema->fields) {
+    for (const auto& field : state.snapshot->schema.fields) {
         if (!field.domain_name || field.domain_name->empty()) continue;
         FieldDomainBinding binding;
         binding.field_name = field.name;
@@ -334,13 +332,13 @@ LayerMetadataSnapshot public_gdal_layer_metadata(
                 relationship.origin_class_names.begin(),
                 relationship.origin_class_names.end(),
                 [&state](const std::string& name) {
-                    return ascii_equal(name, state.name);
+                    return ascii_equal(name, state.snapshot->name);
                 }) ||
             std::any_of(
                 relationship.destination_class_names.begin(),
                 relationship.destination_class_names.end(),
                 [&state](const std::string& name) {
-                    return ascii_equal(name, state.name);
+                    return ascii_equal(name, state.snapshot->name);
                 });
         if (related_to_layer) {
             result.relationships.value.push_back(relationship);
@@ -421,31 +419,46 @@ LayerSchema freeze_gdal_schema(OGRLayer& layer) {
     return schema;
 }
 
-Error load_gdal_layer_schema(
-        const std::shared_ptr<detail::LayerState>& state,
-        FailureKind reason) {
-    std::unique_ptr<GDALDataset, decltype(&GDALClose)> dataset(
-        open_openfilegdb(
-            state->dataset->source.normalized_uri,
-            state->dataset->options.include_system_tables),
-        GDALClose);
+Result<LayerMetadataSnapshot> read_gdal_layer_metadata(
+        const detail::LayerState& state) {
+    auto dataset = open_openfilegdb(
+        state.dataset->source.normalized_uri,
+        state.dataset->options.include_system_tables);
+    if (!dataset) {
+        return gdal_error(ErrorCode::ReadFailed,
+                          "OpenFileGDB metadata open failed");
+    }
+    OGRLayer* layer = open_gdal_layer_by_path(
+        *dataset, state.snapshot->path, state.snapshot->name);
+    if (layer == nullptr) {
+        return gdal_error(ErrorCode::LayerNotFound,
+                          "OpenFileGDB metadata Layer open failed");
+    }
+    return public_gdal_layer_metadata(*dataset, *layer, state);
+}
+
+Error load_gdal_layer_schema(const detail::DatasetState& dataset_state,
+                             detail::LayerStateSnapshot& layer_state,
+                             FailureKind reason) {
+    auto dataset = open_openfilegdb(
+        dataset_state.source.normalized_uri,
+        dataset_state.options.include_system_tables);
     if (!dataset) {
         return gdal_error(ErrorCode::OpenFailed,
                           "OpenFileGDB schema open failed");
     }
     CPLErrorReset();
     OGRLayer* layer = open_gdal_layer_by_path(
-        *dataset, state->path, state->name);
+        *dataset, layer_state.path, layer_state.name);
     if (!layer) {
         return gdal_error(ErrorCode::LayerNotFound,
                           "OpenFileGDB schema Layer open failed");
     }
-    state->schema = std::make_shared<const LayerSchema>(
-        freeze_gdal_schema(*layer));
-    state->report.selected = Backend::GdalOpenFileGDB;
+    layer_state.schema = freeze_gdal_schema(*layer);
+    layer_state.report.selected = Backend::GdalOpenFileGDB;
     if (reason != FailureKind::None) {
-        state->report.reason = RouteReason::FastCapabilityGap;
-        state->report.fallback_reason = reason;
+        layer_state.report.reason = RouteReason::FastCapabilityGap;
+        layer_state.report.fallback_reason = reason;
     }
     return {};
 }

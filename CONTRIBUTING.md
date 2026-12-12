@@ -18,11 +18,17 @@ Writer experiments into a supported product.
 
 ## Local build and tests
 
+For the current module boundaries and cursor lifetime, see the
+[Reader architecture guide](docs/architecture.md) (Chinese). The commands
+below run the tests available from a clean checkout. Enable
+`FAST_GDB_BUILD_FULL_TESTS` when you also have the external test corpora.
+
 ### Dependency-free Reader
 
 ```bash
 cmake -S . -B build-linear \
   -DFAST_GDB_WITH_GDAL=OFF \
+  -DFAST_GDB_BUILD_FULL_TESTS=OFF \
   -DFAST_GDB_CURVE_BACKEND=BUILTIN \
   -DFAST_GDB_GEOMETRY_OUTPUT=STANDARD_WKB \
   -DBUILD_TESTING=ON
@@ -35,6 +41,7 @@ ctest --test-dir build-linear --output-on-failure
 ```bash
 cmake -S . -B build-hybrid \
   -DFAST_GDB_WITH_GDAL=ON \
+  -DFAST_GDB_BUILD_FULL_TESTS=OFF \
   -DFAST_GDB_CURVE_BACKEND=BUILTIN \
   -DFAST_GDB_GEOMETRY_OUTPUT=STANDARD_WKB \
   -DBUILD_TESTING=ON
@@ -43,7 +50,7 @@ ctest --test-dir build-hybrid --output-on-failure
 ```
 
 `FAST_GDB_BUILD_ADAPTIVE_READER=ON` enables the optional Adaptive Reader and
-requires GDAL. The full test suite may also fetch GoogleTest `v1.15.2` when a
+requires GDAL. Test builds may fetch GoogleTest `v1.15.2` when a
 compatible installed package is unavailable.
 
 ### Installed package consumer
@@ -51,6 +58,8 @@ compatible installed package is unavailable.
 Release-affecting changes should also install the package and run the
 consumer under `tests/package_consumer`. Test `linear` with GDAL disabled and
 test GDAL-backed variants with the matching GDAL installation.
+The `unified` variant also builds the [README example](examples/unified_reader)
+and checks the result of a filtered query on the bundled FileGDB.
 
 ## Code and documentation expectations
 

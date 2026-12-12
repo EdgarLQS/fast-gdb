@@ -6,6 +6,13 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Fixed
 
+- A Unified cursor that falls back from a native query to OpenFileGDB now
+  holds the coordinated read lease until close. Schema validation and streaming
+  use the same read-only dataset. Explicit unverified reads retain their
+  separate consistency report.
+- A stale layer now reports `SourceChanged` if reopening the changed source
+  fails during schema comparison. A confirmed field change still reports
+  `SchemaMismatch`.
 - The macOS **package** no longer embeds the build machine's GDAL path: CPack
   rewrites the runtime and plugin GDAL link to `@rpath/libgdal.dylib` when
   staging the archive. Direct `cmake --install` trees (build tree, tests, the
@@ -15,6 +22,11 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Changed
 
+- Unified lookups by name and path share immutable layer snapshots per dataset.
+  Native and GDAL cursors share prefetch, registration and result accounting.
+  The installed Unified headers and public API are unchanged.
+- The [standalone C++ example](examples/unified_reader/main.cpp) runs against
+  the installed package in the Unified consumer tests.
 - Reader cache/index implementation symbols are no longer exported from the
   shared runtime; only the documented `fast_gdb::unified`/`fast_gdb::adaptive`
   surface remains in the dynamic symbol table.

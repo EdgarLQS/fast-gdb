@@ -1,5 +1,5 @@
 > 状态：Current
-> 适用版本：v0.2.0+
+> 适用版本：v0.3.0+
 > 维护入口：docs/tutorial/
 
 # 使用教程
@@ -8,6 +8,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [第一次查询](../../README.md#运行第一次查询) | 从源码安装并运行 [C++ 示例](../../examples/unified_reader/main.cpp) |
 | [构建与安装](03_构建与安装.md) | Release 构建、CMake 链接、GDAL 插件与安装 |
 | [组件库设计与使用](01_组件库设计与使用.md) | `fast_gdb::unified`、Reader target 和基本调用 |
 | [只读 CLI 属性索引](02_只读CLI属性索引.md) | ATX 自动/显式类型、精确 INT64 查询和错误状态 |

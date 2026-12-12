@@ -1,5 +1,7 @@
 # fast-gdb Reader 架构重构设计（Spec）
 
+> 本文记录早期设计和迁移过程。当前的目录、后端选择与资源生命周期见 [Reader 架构](../../architecture.md)，实际导出目标见[构建与安装](../../tutorial/03_构建与安装.md)。
+
 > 状态：Draft for review
 > 日期：2026-12-05
 > 基线：分支 `Refactoring_v1`，提交 `7b58d39`，版本 `0.2.0`

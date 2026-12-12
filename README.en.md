@@ -1,34 +1,47 @@
 # fast-gdb — C++ FileGDB Reader
 
-[中文](README.md) · English
+[中文](README.md) · English · [Documentation](docs/README.md) · [Reader architecture](docs/architecture.md)
 
-fast-gdb is a read-only C++17 library for ESRI FileGDB. It reads local vector features, supports FID lookup, sequential scans, spatial and attribute filters, and returns WKB geometry. C++ applications can use the Unified API to read data. Enabling GDAL adds complex geometry fallback, GDAL backend routing, and the read-only `FastFileGDB` plugin.
+fast-gdb is a read-only C++17 library for ESRI FileGDB vector data. It supports FID lookup, sequential scans, combined attribute and spatial filters, field projection, and WKB geometry.
 
-The current development version is **v0.3.0**. See the [capability matrix](docs/gdal/01_GDAL功能对比矩阵.md) for feature and validation coverage.
+For new applications, link **`fast_gdb::unified`**. You can read local `.gdb` directories without GDAL. With GDAL enabled, `Auto` can route some queries to OpenFileGDB before returning a cursor. The build also provides the optional read-only `FastFileGDB` driver. S3 routing is experimental. See the [capability matrix](docs/gdal/01_GDAL功能对比矩阵.md).
 
-To edit a FileGDB, close all readers first, edit it with GDAL/OpenFileGDB, close the GDAL dataset, and reopen the readers.
+## Run your first query
 
-## Minimal build
-
-Run from the repository root with CMake 3.15+ and a C++17 compiler.
+You need CMake 3.15+ and a C++17 compiler. Run these Bash commands from the repository root to build the [standalone example](examples/unified_reader/main.cpp) against the installed package and query the bundled sample. This build needs neither GDAL nor GoogleTest.
 
 ```bash
-cmake -S . -B build-linear -DCMAKE_BUILD_TYPE=Release \
-  -DFAST_GDB_WITH_GDAL=OFF -DBUILD_TESTING=OFF
-cmake --build build-linear --config Release --parallel
+cmake -S . -B build-local -DCMAKE_BUILD_TYPE=Release \
+  -DFAST_GDB_WITH_GDAL=OFF -DFAST_GDB_BUILD_TOOLS=OFF -DBUILD_TESTING=OFF
+cmake --build build-local --config Release --parallel
+cmake --install build-local --config Release --prefix "$PWD/build-local/install"
+
+cmake -S examples/unified_reader -B build-example -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$PWD/build-local/install"
+cmake --build build-example --config Release --parallel
+./build-example/read_features test_data/gdb/acceptance_metadata.gdb root_points "point_id >= 2"
 ```
 
-## Documentation
+```text
+fid=2 wkb_bytes=21
+fid=3 wkb_bytes=21
+fid=4 wkb_bytes=0
+rows=3
+```
 
-| What you need | Guide |
+Omit the filter to read all four rows. FID 4 has a NULL geometry in this sample. Check `feature.geometry.state` in your application. With Visual Studio, add `build-local/install/bin` to `PATH` and run `build-example/Release/read_features.exe`.
+
+## Where to go next
+
+Most technical guides are in Chinese.
+
+| Goal | Guide |
 |---|---|
-| Build, install, and link | [Build and installation guide](docs/tutorial/03_构建与安装.md) |
-| Read and query from C++ | [C++ usage guide](docs/tutorial/01_组件库设计与使用.md) |
-| Understand FileGDB storage | [FileGDB format tutorial](docs/gdb/tutorial/README.md) |
-| Check features and compatibility | [fast-gdb and GDAL capability matrix](docs/gdal/01_GDAL功能对比矩阵.md) |
-| Find the roadmap and open work | [Development plans](docs/plan/README.md) |
-| Browse the full documentation | [Documentation index](docs/README.md) · [Online documentation](https://github.com/EdgarLQS/fast-gdb/tree/main/docs) |
+| Integrate the library | [Build, install and load the plugin](docs/tutorial/03_构建与安装.md) · [C++ queries and errors](docs/tutorial/01_组件库设计与使用.md) |
+| Understand routing and refresh | [Architecture, data flow and resource lifetime](docs/architecture.md) |
+| Trace a record from disk to WKB | [FileGDB format tutorial](docs/gdb/tutorial/README.md) · [Reader source guide](docs/gdb/source-guide/README.md) |
+| Contribute | [Contributing](CONTRIBUTING.md) · [Testing](docs/quality/README.md) · [Roadmap](docs/plan/README.md) |
 
-Detailed technical guides are primarily in Chinese.
+**Close all readers before editing the same FileGDB.** Edit exclusively with GDAL/OpenFileGDB, close all GDAL objects, then reopen the readers. See the [editing contract](docs/gdal/04_gdal-write-reader-boundary.md).
 
-[Apache-2.0 license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Changelog](CHANGELOG.md) · [Online documentation](https://github.com/EdgarLQS/fast-gdb/tree/main/docs) · [Apache-2.0 license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md)
