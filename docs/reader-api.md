@@ -1,6 +1,6 @@
 # Unified Reader API 速查与排障
 
-从[可编译示例](../examples/unified_reader/main.cpp)开始。接口定义见 [unified.h](../src/fast_gdb/unified/unified.h)，选项与默认预算见 [open_options.h](../src/fast_gdb/unified/open_options.h)。
+从[可编译示例](../examples/unified_reader/main.cpp)开始。想直接查看字段值、练习空间过滤或导出 CSV，可跟做[实战查询与导出](tutorial/04_实战查询与导出.md)。接口定义见 [unified.h](../src/fast_gdb/unified/unified.h)，选项与默认预算见 [open_options.h](../src/fast_gdb/unified/open_options.h)。
 
 ## 打开、执行和诊断
 

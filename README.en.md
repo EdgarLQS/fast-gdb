@@ -37,6 +37,8 @@ Most technical guides are in Chinese.
 
 | Goal | Guide |
 |---|---|
+| Inspect layers and export a filtered text column to CSV | [Hands-on guide](docs/tutorial/04_实战查询与导出.md) · [C++ examples](examples/reader_lab/) · [Windows setup](docs/tutorial/03_构建与安装.md#在-windows-上运行实战示例) |
+| Check road IDs against the on-disk index | [CLI walkthrough](docs/tutorial/02_只读CLI属性索引.md) |
 | Integrate the library | [Build, install and load the plugin](docs/tutorial/03_构建与安装.md) · [C++ queries and errors](docs/tutorial/01_组件库设计与使用.md) |
 | Understand routing and refresh | [Architecture, data flow and resource lifetime](docs/architecture.md) |
 | Trace a record from disk to WKB | [FileGDB format tutorial](docs/gdb/tutorial/README.md) · [Reader source guide](docs/gdb/source-guide/README.md) |

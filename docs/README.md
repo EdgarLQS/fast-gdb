@@ -7,8 +7,10 @@
 | 目标 | 入口 |
 |---|---|
 | 用仓库样本运行第一次查询 | [首页命令与预期结果](../README.md#运行第一次查询) · [可编译的 C++ 示例](../examples/unified_reader/main.cpp) |
+| 查看图层、筛选地图范围、导出 CSV | [实战查询与导出](tutorial/04_实战查询与导出.md) · [可编译的检查和导出工具](../examples/reader_lab/) |
+| 从道路名称查回索引和行槽 | [只读 CLI 实验](tutorial/02_只读CLI属性索引.md) |
 | 构建、安装、链接和加载 GDAL 插件 | [构建与安装](tutorial/03_构建与安装.md) |
-| 用 C++ 或 CLI 读取和查询 FileGDB | [使用指南](tutorial/README.md) |
+| 按学习目标选择下一步 | [使用指南](tutorial/README.md) |
 | 确认可用功能、GDAL 回退、S3 和编辑边界 | [fast-gdb 与 GDAL 功能矩阵](gdal/01_GDAL功能对比矩阵.md) · [GDAL 集成](gdal/README.md) |
 | 查看测试、性能、平台与发布证据 | [测试与质量](quality/README.md) |
 

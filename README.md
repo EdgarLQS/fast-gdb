@@ -35,6 +35,8 @@ rows=3
 
 | 目标 | 入口 |
 |---|---|
+| 用自己的数据或仓库样本做一次导出 | [实战教程](docs/tutorial/04_实战查询与导出.md) · [Windows 步骤](docs/tutorial/03_构建与安装.md#在-windows-上运行实战示例) · [C++ 源码](examples/reader_lab/) |
+| 用命令行核对道路索引和记录 | [CLI 练习与 FID 换算](docs/tutorial/02_只读CLI属性索引.md) |
 | 接入自己的工程 | [构建、安装与插件](docs/tutorial/03_构建与安装.md) · [C++ 查询与错误处理](docs/tutorial/01_组件库设计与使用.md) |
 | 了解后端选择与刷新 | [架构、数据流和资源生命周期](docs/architecture.md) |
 | 从字节追踪一条记录 | [FileGDB 格式教程](docs/gdb/tutorial/README.md) · [Reader 源码导读](docs/gdb/source-guide/README.md) |

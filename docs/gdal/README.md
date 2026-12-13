@@ -4,6 +4,8 @@
 
 # GDAL 适配与统一路由
 
+想验证本地配置，可以先运行[查询回退与 GDAL 对照实验](../tutorial/04_实战查询与导出.md#6-可选实验换用-gdal-核对结果)，再用 [ogrinfo 加载只读插件](../tutorial/03_构建与安装.md#从-gdal-使用-fastfilegdb)。
+
 本目录描述 GDAL/OpenFileGDB 适配、统一 C++ 接口、S3 路由、Hybrid/Adaptive 和读写边界。
 
 | 文档 | 内容 |

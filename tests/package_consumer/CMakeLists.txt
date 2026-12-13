@@ -31,6 +31,7 @@ if(FAST_GDB_CONSUMER_TARGET STREQUAL "unified")
         FAST_GDB_CONSUMER_UNIFIED=1)
     # Exercise the documented example against the installed public headers.
     add_subdirectory(../../examples/unified_reader unified_reader)
+    add_subdirectory(../../examples/reader_lab reader_lab)
     add_test(NAME unified_reader_example
         COMMAND read_features
             "${CMAKE_CURRENT_SOURCE_DIR}/../../test_data/gdb/acceptance_metadata.gdb"
