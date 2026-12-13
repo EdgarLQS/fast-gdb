@@ -10,11 +10,8 @@
 | 查看图层、筛选地图范围、导出 CSV | [实战查询与导出](tutorial/04_实战查询与导出.md) · [可编译的检查和导出工具](../examples/reader_lab/) |
 | 从道路名称查回索引和行槽 | [只读 CLI 实验](tutorial/02_只读CLI属性索引.md) |
 | 构建、安装、链接和加载 GDAL 插件 | [构建与安装](tutorial/03_构建与安装.md) |
-| 按学习目标选择下一步 | [使用指南](tutorial/README.md) |
-| 确认可用功能、GDAL 回退、S3 和编辑边界 | [fast-gdb 与 GDAL 功能矩阵](gdal/01_GDAL功能对比矩阵.md) · [GDAL 集成](gdal/README.md) |
-| 查看测试、性能、平台与发布证据 | [测试与质量](quality/README.md) |
-
-[Unified Reader API 速查、性能调优与常见问题](reader-api.md)
+| 处理查询错误、调整内存与刷新缓存 | [Reader API 速查](reader-api.md) · [教程与排障](tutorial/README.md) |
+| 确认 GDAL 回退、S3 和编辑边界 | [功能矩阵](gdal/01_GDAL功能对比矩阵.md) · [GDAL 集成](gdal/README.md) |
 
 ## 学习 FileGDB
 
@@ -28,8 +25,6 @@
 
 ## 开发与维护
 
-- [当前 Reader 架构](architecture.md)包含模块图、后端选择、图层缓存、刷新与游标生命周期。修改代码时可按行为查找源文件和测试。
-- [计划与路线](plan/README.md)包含 S0–S5 总计划、当前待办、外部依赖和已完成阶段的回顾。
-- [2026-12 重构草案与执行记录](superpowers/specs/2026-12-05-fast-gdb-refactor-design.md)用于了解历史方案和迁移过程。
-- [架构决策与发布说明](governance/README.md)记录产品合同、ADR 和版本变化。
-- [历史归档](archive/README.md)保留早期方案、已被替代的计划和 Writer 材料。
+- [Reader 架构](architecture.md) · [测试与质量](quality/README.md) · [构建与平台](quality/04_构建与平台矩阵.md)
+- [计划与路线](plan/README.md) · [架构决策与发布说明](governance/README.md)
+- [2026-12 重构记录](superpowers/specs/2026-12-05-fast-gdb-refactor-design.md) · [历史归档](archive/README.md)

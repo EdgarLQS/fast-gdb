@@ -6,22 +6,7 @@
 
 ## 定位
 
-
-fast-gdb 负责本地 FileGDB 高性能读取；GDAL/OpenFileGDB 负责 FileGDB 编辑，并作为正确性对照和可选读取 fallback。
-
-`fast_gdb::unified` 统一入口把本地路径、S3 路径和已知能力缺口路由到合适后端。统一 SDK 和
-本地插件已实现；S3 尚未取得真实环境支持证据。
-
-下表分别记录实现、GDAL 对照和证据边界。合成样本用于验证接口和格式行为，真实 ArcGIS 样本用于验证相应数据路径。平台、GDAL 版本和外部验收按具体环境及提交记录，见[构建与平台矩阵](../quality/04_构建与平台矩阵.md)。
-
-| 功能 | 实现 | 已有证据 | 外部验收 |
-|---|---|---|---|
-| 本地 Reader 与 Hybrid | FID、扫描、属性和空间查询、WKB、可选 GDAL 几何回退 | 合成回归与仓库内真实 ArcGIS 元数据样本；另有 Linux ARM64 / GDAL 3.10.3 对照 | Windows/ArcGIS 使用场景仍待验收 |
-| Unified / FastFileGDB | 本地统一读取和独立只读 GDAL 插件 | macOS 本机构建、测试与安装消费 | [2026-12-01 作业明细](../quality/04_构建与平台矩阵.md#2026-12-01-github-actions)记录当时的失败。当前状态请按提交查 [build-matrix](https://github.com/EdgarLQS/fast-gdb/actions/workflows/build-matrix.yml) |
-| Adaptive | 可选的同进程协调、失效和 fresh GDAL 只读回退 | 本地操作矩阵与[安装示例](../plan/evidence/2026-11-07-adaptive-reader-example.md) | 对应平台、版本、压力与性能门禁仍待补齐 |
-| S3 / `/vsis3/` | Unified 路由至 GDAL VSI/OpenFileGDB | [测试工作流](../../.github/workflows/s3-characterization.yml) | Experimental / Unverified，真实 AWS 凭据、目录枚举、Range Read 和失败恢复待验收 |
-
-以下 GDAL 对照依赖具体驱动、版本与样本。macOS 的独立 GDAL 3.13.3 环境记录了 476 PASS、11 SKIPPED、0 FAIL，见 [S0.3 验证记录](../plan/evidence/2026-11-06-S0.3-gdal-3.13.3.md)。
+fast-gdb 负责本地只读查询，GDAL/OpenFileGDB 负责编辑，也可用于读取回退和结果对照。先按下表查能力，再查[平台与版本验证记录](../quality/04_构建与平台矩阵.md)。真实 AWS S3 和 Windows/ArcGIS 业务数据仍需单独验收。
 
 | 能力 | fast-gdb | GDAL/OpenFileGDB | 结论 |
 |---|---|---|---|
@@ -69,64 +54,21 @@ fast-gdb 负责本地 FileGDB 高性能读取；GDAL/OpenFileGDB 负责 FileGDB 
 
 ## 当前读写阶段规则
 
-### 支持
-
-```text
-fast-gdb close all Reader state
-→ GDAL update
-→ GDALClose
-→ fast-gdb full reopen
-```
-
-### 不支持
-
-```text
-fast-gdb Reader open
-+ GDAL update same .gdb
-```
-
-并发期间 old/new/mixed/error 均可能出现。未协调外部 Writer 仍不能依赖自动检测或
-GDAL recovery；只有显式同进程协调和 fresh fallback 合同可被 Adaptive 识别。
+关闭同一库的所有 Reader，使用 GDAL 独占编辑，关闭全部 GDAL 对象，再重新打开 Reader。未协调的并发编辑可能读到新旧混合数据。详见[编辑顺序与失败处理](04_gdal-write-reader-boundary.md)。
 
 ## Adaptive 行为
 
-```text
-writer_active=true
-→ SourceBusy
+| 条件 | 结果 |
+|---|---|
+| 协调器报告正在写入 | 返回 `SourceBusy`，两个读取后端都不调用 |
+| 代次或依赖文件发生变化 | 丢弃结果，返回 `ReaderExpired` 或 `SourceChangedDuringRead` |
+| 数据源稳定，原生读取失败或不支持 | 新开 GDAL 只读连接，关闭后再次检查源是否稳定，稳定才返回结果 |
 
-→ fast/GDAL 两个读取后端均不调用
-
-generation 或依赖文件在读取前后变化
-→ 丢弃结果
-
-→ ReaderExpired / SourceChangedDuringRead
-
-writer_active=false 且源稳定
-→ fast-gdb 成功则返回 fast 结果
-→ fast 不支持或失败时使用 fresh GDAL read-only
-→ GDALClose 后再次验证源稳定
-→ 稳定才返回 GDAL 结果
-```
-
-约束：
-
-- 不包装 GDAL update；
-- 不创建或删除 writer marker；
-- 不在 Writer 活动期间通过 GDAL 强行返回数据；
-- 不复用曲线回退中的 thread-local Dataset；
-- 无协调模式必须标记 best-effort。
+Adaptive 不接管 GDAL 写入，也不创建或删除写入标记。未协调的外部写入只能尽力检测。
 
 ## 统一访问路由（已实现；S3 未验收）
 
-```text
-fast_gdb::unified::Dataset::open(uri, Auto)
-  ├─ 本地 .gdb → fast-gdb
-  ├─ s3://... / /vsis3/... → GDAL OpenFileGDB
-  └─ fast-gdb 不支持的只读能力 → fresh GDAL OpenFileGDB
-```
-
-`FastOnly` 不得静默调用 GDAL；`GdalOnly` 不得创建 fast-gdb Reader。一次 Cursor 的后端
-必须在开始输出前确定，已发布部分结果后不得切换。
+`Auto` 优先用原生后端读取本地库，可将已知能力缺口及 S3 路径交给 GDAL。`FastOnly` 和 `GdalOnly` 固定后端。游标开始输出后不能切换后端。参见[路由图](../architecture.md)和[GDAL 对照实验](../tutorial/labs/05-parity.md)。
 
 ## GDAL 写后 Reader 兼容矩阵
 

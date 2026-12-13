@@ -4,8 +4,6 @@
 
 # 几何 WKB-first、Polygon 拓扑与曲线支持迁移指南
 
-/
-
 **适用分支**：`agent/geometry-wkb-curve-plan` 及后续版本
 **目标读者**：Reader API 调用方、空间查询调用方、发布和部署人员
 
@@ -18,8 +16,6 @@
 ```text
 FileGDB blob
   -> GeometryModel
-/
-
   -> PolygonTopologyBuilder / Curve linearizer
   -> WkbWriter / WktWriter / SpatialPredicate
 ```
@@ -70,19 +66,11 @@ GDAL 原生曲线 WKB 模式下会保留对应 ISO 曲线类型码。
 | `Empty` | 合法空几何 | 保留为空 |
 | `InvalidEncoding` | 截断或非法二进制 | 记录数据错误，不猜测 |
 | `UnsupportedType` | 线性模型尚未覆盖，如完整 MultiPatch | Hybrid 可配置回退 |
-/
-
 | `UnsupportedCurve` | 当前后端拒绝曲线或缺少 GDAL 上下文 | 改用 Builtin/Hybrid |
 | `DegenerateRing` | 环顶点不足或零面积 | 修复源数据或回退 |
-/
-
 | `SelfIntersection` | 自交/环交叉 | 修复源数据或回退 |
-/
-
 | `TouchingRings` | 环边界相切/重叠 | 按业务策略处理 |
 | `DuplicateRing` | 重复环 | 修复源数据 |
-/
-
 | `NumericOverflow` | 坐标或查询框超出安全范围 | 拒绝本次记录/查询 |
 
 `GeometryBackend` 表示实际处理路径，而不是构建产物名称：
@@ -131,8 +119,6 @@ if (table.read_geometry_model(fid, model)) {
 
 ## 4. Polygon 语义变化
 
-/
-
 新版本不依赖环方向决定外环/洞，而是：
 
 1. 去除连续重复点和重复闭合点；
@@ -140,8 +126,6 @@ if (table.read_geometry_model(fid, model)) {
 3. 为每个环选择面积最小的直接包含父环；
 4. 按深度奇偶生成 Polygon：偶数层是外环，奇数层是洞；
 5. 岛中岛形成新的 Polygon；
-/
-
 6. 最后才规范化环方向，并连同 Z/M 一起反转。
 
 因此以下输入应产生拓扑等价输出：
@@ -166,12 +150,8 @@ if (table.read_geometry_model(fid, model)) {
 
 - CircularArc：三点式、圆心式、完整圆；
 - Cubic Bezier；
-/
-
 - EllipticArc：minor/major、完整椭圆、旋转；
 - 直线和曲线混合 part；
-/
-
 - Z/M 按曲线参数插值；
 - 最大弦高误差、最大角步长和最大分段数。
 
@@ -184,8 +164,6 @@ if (table.read_geometry_model(fid, model)) {
 ```
 
 返回 `UnsupportedCurve`，不会将曲线端点弦线伪装成普通几何。
-
-/
 
 ### 5.3 GDAL / Hybrid
 
@@ -213,12 +191,8 @@ auto cursor = layer.value().open_cursor(query);
 ```text
 .spx candidates
   -> fast-gdb model exact predicate
-/
-
   -> only unsupported curve/topology failure -> cached GDAL layer by FID
 ```
-
-/
 
 GDALDataset/OGRLayer 使用线程本地缓存，不会每条要素重新打开，也不会跨线程共享可变 Layer 游标。
 
@@ -258,17 +232,11 @@ Polygon 判断遵循：
 
 | 选项 | 值 | 默认 | 说明 |
 |---|---|---|---|
-/
-
 | `FAST_GDB_WITH_GDAL` | `ON/OFF` | `ON` | 是否构建 GDAL 组件 |
 | `FAST_GDB_CURVE_BACKEND` | `REJECT/BUILTIN/GDAL` | `BUILTIN` | 默认曲线策略 |
 | `FAST_GDB_GEOMETRY_OUTPUT` | `STANDARD_WKB/NATIVE_CURVE_WKB/DEBUG_WKT` | `STANDARD_WKB` | 默认输出契约 |
-/
-
 | `FAST_GDB_BUILD_TOOLS` | `ON/OFF` | `ON` | 是否构建验证工具 |
 | `FAST_GDB_BUILD_FULL_TESTS` | `ON/OFF` | `ON` | 是否构建完整 Reader/Writer 测试 |
-/
-
 | `BUILD_TESTING` | `ON/OFF` | CTest 默认 | 是否构建测试 |
 
 `NATIVE_CURVE_WKB` 仅在 GDAL 构建中可用，且不是默认发布格式。
@@ -276,8 +244,6 @@ Polygon 判断遵循：
 ## 9. WKT 兼容策略
 
 - `GdbGeomDecoder::decode()` 和 `GdbGeometry::wkt` 在 WKB-first 首个稳定大版本内保留；
-/
-
 - 新功能只保证首先出现在 `GeometryModel/GeometryValue`；
 - WKT 接口在计划废弃前至少提前一个大版本标记 deprecated；
 - 性能敏感路径不得通过 WKT 中转。
@@ -294,8 +260,6 @@ Polygon 判断遵循：
 - WKB 输出失败数量；
 - `.spx` 命中候选数和精确过滤后数量。
 
-/
-
 不要只记录布尔成功/失败，否则无法区分坏数据、能力边界和后端配置问题。
 
 ## 11. 发布检查清单
@@ -308,8 +272,6 @@ Polygon 判断遵循：
 - [x] 普通真实 FileGDB 回归通过；
 - [x] 可打开的参数化曲线样本至少一个真实曲线与 GDAL 的类型、bbox、长度有对照；
 - [ ] Bezier、Ellipse、Z/M/ZM、曲线 Polygon 的逐类型/逐要素 ArcGIS 与 GDAL 对照；完整 `testcurve.gdb` 已提供，`Curve_Polyline_M_FC` 两条记录的类型、bbox、长度合同通过；控制点、M 值及其它曲线类型的逐要素真值仍待补；
-/
-
 - [x] 稀疏 32 位 ObjectID/GDAL FID 映射有样本；
 - [ ] 稀疏 64 位 ObjectID 端到端映射；
 - [x] Polygon 数量、洞数量、面积、bbox 和点包含结果对比；

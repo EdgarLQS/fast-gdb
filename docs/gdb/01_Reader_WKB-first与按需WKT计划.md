@@ -6,15 +6,11 @@
 
 - **创建日期**：2026-07-18
 - **最近更新**：2026-07-18
-/
-
 - **适用分支**：`codex/spatial-attribute-query`
 - **当前状态**：本地审核与提交门禁通过；跨平台正式验收待完成
 - **前置工作**：[21_空间属性联合查询实现计划](../plan/21_空间属性联合查询实现计划.md)
 
 ## 1. 背景与目标
-
-/
 
 FeatureCursor/API 尚未正式发布，因此不保留旧 eager WKT 字段语义。Reader 全链路统一为
 WKB-first：
@@ -62,13 +58,9 @@ Geometry 槽读取几何内容。
 - 支持 Point、MultiPoint、LineString、MultiLineString、Polygon、MultiPolygon，包括 Multi 内合法 EMPTY 子几何；
 - 支持 ISO 1000/2000/3000 Z、M、ZM 类型码；
 - 支持大小端 WKB；
-/
-
 - 严格校验字节序、类型码、计数、剩余长度、嵌套类型/维度和 Polygon 闭环；
 - 直接从 WKB double 坐标输出 WKT，不重新量化为 FileGDB 整数网格；
 - 任何损坏输入 fail closed。
-
-/
 
 `GdbGeomDecoder::decode()` 与 `WktWriter` 仍保留为显式调试/内部能力，但不在默认 record、
 feature 或 cursor 路径执行。
@@ -107,8 +99,6 @@ checksum 明确覆盖 FID、普通字段、Binary 和 ISO WKB，不再比较 rec
 - Point、LineString、Polygon 与三种 Multi 类型；
 - Polygon 洞；
 - ZM、空几何和大小端 Point；
-/
-
 - 截断、尾随字节、未知类型、错误嵌套类型/维度、异常计数和未闭合环。
 
 ### 4.2 Reader 契约
@@ -138,11 +128,7 @@ package consumer 已引用 `GeometryValue::to_wkt()`，验证公开头声明和�
 
 ### 2026-07-18 本地有效证据
 
-/
-
 - GDAL OFF Release + `ctest -j 8`：310/310；
-/
-
 - GDAL ON Release + `ctest -j 8`：653/653；
 - 两套安装包的 package consumer 编译、链接、运行通过；
 - schema-v3 100K benchmark `correct=true`，显式 1,000 次 `to_wkt()` 为 0.224 ms；
@@ -150,8 +136,6 @@ package consumer 已引用 `GeometryValue::to_wkt()`，验证公开头声明和�
 
 完整命令、环境和边界见
 历史审核与验证记录已移除。
-/
-
 Windows/Linux、真实数据、10M、strict-cold 和 peak RSS 仍未完成，因此不标记正式验收完成。
 
 ## 6. 验收标准
@@ -159,14 +143,8 @@ Windows/Linux、真实数据、10M、strict-cold 和 peak RSS 仍未完成，因
 - 默认 Reader 和 FeatureCursor 路径不存在 WKT 序列化；
 - `read_record_by_fid()` 不解码几何；
 - `read_feature_by_fid()` 只生成一份 WKB；
-/
-
 - `to_wkt()` 对全部支持类型与现有 WKT/GDAL 语义一致；
-/
-
 - record Geometry 空占位与 NULL/Empty 状态不混淆；
-/
-
 - GDAL OFF/ON、完整 CTest、package consumer 和聚焦测试无非预期失败或 SKIPPED；
 - schema-v3 benchmark 结果绑定可复现环境和提交 SHA；
 - 代码、公共头、计划、使用文档、覆盖矩阵和性能结论语义一致。

@@ -19,13 +19,9 @@
 Stable
   → WriterPending（停止新 fast lease）
   → drain（等待已有 lease 完成）
-/
-
   → WriterActive（fast/GDAL 默认均不调用）
   → GDAL 写入并关闭
   → generation + 1
-/
-
   → fresh Reader / Verified
 ```
 
@@ -50,15 +46,9 @@ Tablx 全局缓存竞争、冷打开、不同图层并行和反复打开关闭�
 
 | 结果 | 是否正确性证据 | 解释 |
 |---|---:|---|
-/
-
 | `FastGdb + Verified` | 是 | source/generation 前后一致的稳定 fast 结果 |
-/
-
 | `SourceBusy` | 是 | 默认策略在 WriterActive/Pending 无后端调用 |
 | `ReaderExpired` | 是 | 旧对象图必须丢弃并重建 |
-/
-
 | `GdalOpenFileGDB + UnverifiedConcurrentRead` | 否 | 显式 fresh GDAL 并发读取，仅作路由/诊断 |
 | `old/new/mixed/error` | 否 | 未协调外部 Writer 的 characterization 分类 |
 | `SKIPPED` | 否 | 平台、GDAL 版本或 sanitizer 未执行，不得写成 PASS |
@@ -75,8 +65,6 @@ Tablx 全局缓存竞争、冷打开、不同图层并行和反复打开关闭�
 - `DeleteFeature` 和稀疏 FID；
 - `CreateField` Schema 变化；
 - `DeleteField` Schema 变化；
-/
-
 - 属性索引删除/重建（驱动不支持时明确记为 `SKIPPED`）；
 - 属性索引创建、空间候选和 extent 更新；
 - `REPACK`。
@@ -84,15 +72,9 @@ Tablx 全局缓存竞争、冷打开、不同图层并行和反复打开关闭�
 每项均遵守：
 
 ```text
-/
-
 关闭 Reader/Cursor
   → GDALOpenEx(UPDATE)
-/
-
   → 执行一个写操作并 Sync/Flush
-/
-
   → 释放 Feature/SQL result set
   → GDALClose
   → 完整 Reader 重开
@@ -100,23 +82,17 @@ Tablx 全局缓存竞争、冷打开、不同图层并行和反复打开关闭�
 ```
 
 未协调同目录重叠读写只输出 old/new/mixed/error，不对任一观察结果断言安全、一致
-/
-
 或必然失败。跨驱动的 `DeleteField`、显式空间索引删除/重建需分别记录驱动能力。
 
 ## 5. 损坏输入
 
 `CorruptInputConformance.*` 验证截断 `.gdbtable`、`.gdbtablx`、`.spx`、
 `.gdbindexes` 以及损坏系统目录均 fail closed。`.atx` 还通过独立的 trailer 计数、
-/
-
 循环页链、零 FID 和截断测试；几何/WKB 测试验证无效编码、拓扑和截断输入。
 
 失败路径不得发布部分结果、把损坏索引当作合法零命中或崩溃。
 
 ## 6. 本地命令
-
-/
 
 GDAL/Adaptive 本地门禁：
 
@@ -138,13 +114,7 @@ package consumer。ASan/UBSan/TSan 命令见
 ## 7. 禁止误读
 
 - 8 个独立 Reader 通过，不等于共享 QueryEngine 线程安全；
-/
-
 - GDAL 同目录重叠观测到 old/new，不等于获得一致性保证；
 - Adaptive fresh GDAL 返回成功，不等于并发结果已验证；
-/
-
 - macOS + 单一 GDAL 版本通过，不等于 Linux/Windows 或其它 GDAL 版本通过；
-/
-
 - 普通测试通过，不等于 sanitizer、10M 内存/p99 或跨平台发布证据完成。

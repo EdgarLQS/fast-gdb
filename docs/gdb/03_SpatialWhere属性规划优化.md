@@ -30,8 +30,6 @@ parse .gdbindexes
 → read whole .atx
 → decode every index entry into all_entries_
 → scan all_entries_ for matching keys
-/
-
 → sort/unique attribute FIDs
 → intersect with exact spatial FIDs
 → canonical WHERE recheck
@@ -45,8 +43,6 @@ parse .gdbindexes
 
 ```text
 spatial_match_count <= 65,536
-/
-
 spatial_match_count <= active_feature_count / 8
 ```
 
@@ -159,8 +155,6 @@ bool GdbAttributeIndexParser::query_string_direct(
 
 ## 6. 正确性边界
 
-/
-
 - `.spx/.atx` 始终只是候选来源；
 - 所有结果都必须通过完整 WHERE 复核；
 - direct `.atx` 失败时调用方输出保持不变；
@@ -211,8 +205,6 @@ ctest --test-dir build-on --output-on-failure \
 3. 每条路径至少 5 个轮换顺序样本；
 4. fresh-open 与 strict-cold 分开记录；
 5. current 相对 `8f23001` 中位数必须改善，且任何正式矩阵不得回退超过 5%；
-/
-
 6. 同时记录 peak RSS、候选 FID 数和 `.atx` 文件/页面指标。
 
 当前没有执行新的 benchmark，因此不能声明本轮已经提速，也不能更新第 1.10 节的历史数字。

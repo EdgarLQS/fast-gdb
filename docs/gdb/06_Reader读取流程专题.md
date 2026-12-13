@@ -34,8 +34,6 @@ FeatureRecord + GeometryValue
 ISO WKB-first output
 ```
 
-/
-
 Adaptive 层不会改变上述低层解析链，而是在调用前后增加 activity/generation 和 source snapshot 校验。
 
 ## 3. 目录和系统表
@@ -84,8 +82,6 @@ FileGDB geometry blob
     ↓
 GeometryModel
     ↓
-/
-
 PolygonTopologyBuilder / curve linearizer
     ↓
 GeometryValue
@@ -135,8 +131,6 @@ Adaptive 校验完成前不得将依赖旧 mmap、row buffer 或 cursor 生命�
 ```text
 GdbCatalog
   └── CatalogResolver result
-/
-
        └── QueryEngine / GdbTableParser
             └── FeatureCursor
 ```
@@ -145,8 +139,6 @@ GdbCatalog
 
 ```text
 FeatureCursor
-/
-
   → QueryEngine / GdbTableParser
   → resolver state
   → GdbCatalog
@@ -159,13 +151,9 @@ FeatureCursor
 Reader 对象可能持有：
 
 - mmap；
-/
-
 - fd/HANDLE；
 - Schema；
 - FID offset；
-/
-
 - `.spx/.atx` 页面；
 - 查询规划和 cursor 状态。
 
@@ -198,8 +186,6 @@ new resolver / table / engine / cursor
 该流程由可选 `fast_gdb::adaptive` target 提供；未知外部 Writer 检测仍仅为 best-effort：
 
 ```text
-/
-
 observe writer activity/generation
     ├─ writer active → SourceBusy; neither backend runs
     └─ capture source snapshot A
@@ -208,8 +194,6 @@ observe writer activity/generation
             ↓
        capture source snapshot B
             ├─ stable + success → ReturnFast
-/
-
             └─ changed/unsupported → discard + expire Reader
                                          ↓
                                     verify quiescence
@@ -226,8 +210,6 @@ observe writer activity/generation
 关键规则：
 
 - 检测到正在写时不能立即通过 GDAL 强行读取；
-/
-
 - recovery 每次必须 fresh open/close GDAL Dataset；
 - 不能复用曲线 Hybrid 的 thread-local Dataset cache；
 - 无协调 Writer 检测只能标记为 best-effort；
@@ -238,12 +220,8 @@ observe writer activity/generation
 Reader 应失败关闭而不是猜测：
 
 - 目录或系统表缺失；
-/
-
 - table/tablx 不一致；
 - 页边界或记录长度非法；
-/
-
 - `.spx/.atx` 结构不完整；
 - geometry 编码未知；
 - 外部写入导致文件状态变化。
@@ -255,8 +233,6 @@ Adaptive 当前进一步区分：
 - `ReaderExpired`；
 - `FastBackendUnsupported`；
 - `FastBackendReadFailed`；
-/
-
 - `GdalOpenFailed/GdalReadFailed`；
 - `SourceNeverStabilized`。
 
@@ -277,8 +253,6 @@ Adaptive 当前进一步区分：
 
 - 字段和几何解析；
 - FID 和删除槽；
-/
-
 - `.spx/.atx`；
 - WHERE 和 SpatialWhere；
 - FeatureCursor；
@@ -289,8 +263,6 @@ Adaptive 当前进一步区分：
 本轮已新增并纳入本地门禁：
 
 - Writer active 时两个后端调用数均为零；
-/
-
 - generation/source 变化使旧 Reader 过期；
 - fast 和 GDAL 读取期间变化均丢弃结果；
 - 写后 fresh GDAL 读取完整新状态；

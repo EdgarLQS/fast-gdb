@@ -29,8 +29,6 @@ cursor_median_ms < gdal_median_ms
 
 前一轮 profile 中，完整对象读取与 checksum 合计约 0.37 ms，而查询阶段约 3.2 ms。主要浪费来自：
 
-/
-
 - `.atx` 全量读取/物化；
 - 空间候选行与属性候选行重复解析；
 - `.spx` 按每个 X cell 重复导航；
@@ -48,18 +46,12 @@ compile WHERE
   -> query .spx candidates
   -> if selective:
        scan each candidate row once
-/
-
          -> nullable/layout parse
          -> exact spatial test from geometry FieldRef
          -> WHERE test from same FieldRef array
        publish only after complete scan
-/
-
   -> otherwise use existing spatial + .atx / fallback plan
 ```
-
-/
 
 融合路径仍将 `.spx/.atx` 视为候选结构，最终空间和 WHERE 判断不省略。
 
@@ -98,16 +90,12 @@ level | cell_x | cell_y
 
 ### benchmark
 
-/
-
 每条 Cursor/legacy 样本仍构造 fresh `QueryEngine`；所有 fast-gdb 样本共享 runner 在计时外创建的 catalog snapshot，因此 metadata cache 是暖状态。该 runner 仍不是 strict-cold。
 
 ## 6. 输出优化
 
 - WKB：按 GeometryModel 精确估算容量，一次 reserve；
 - WKT：保留 iostream 格式语义，直接写入预留 string streambuf；
-/
-
 - Point ZM 精确文本和 WKB 类型/大小由合同测试约束。
 
 ## 7. Evidence JSON

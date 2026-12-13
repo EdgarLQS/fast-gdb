@@ -10,22 +10,14 @@
 
 ## 背景
 
-/
-
 fast-gdb 的核心优势集中在 FileGDB 二进制读取、mmap、FID、空间/属性索引、几何解析、WKB-first 和查询性能。继续实现和维护 FileGDB 字段级 Writer，需要同时承担：
 
-/
-
 - `.gdbtable/.gdbtablx` 编码；
-/
-
 - FID/ObjectID 分配和删除孔洞；
 - Schema、系统表和元数据更新；
 - `.spx/.atx/.gdbindexes` 创建与重建；
 - 几何、曲线、MultiPatch、域、关系和层级兼容性；
 - 崩溃恢复、事务、锁和跨平台文件系统行为。
-
-/
 
 GDAL/OpenFileGDB 已提供 FileGDB 创建和更新能力。重复实现字段级 Writer 会稀释 Reader 正确性和性能投入。
 
@@ -40,13 +32,11 @@ fast-gdb 正式产品只提供 Reader：
 
 - `fast_gdb::writer`；
 - `include/fast_gdb/writer`；
-- `src/edgar/explorgdb/writer` 自研 FileGDB 二进制 Writer；
+- `src/fast_gdb/writer` 自研 FileGDB 二进制 Writer；
 - VersionedGdbStore；
 - Append/Update/Delete/Transaction/Recovery 公共 API；
 - Writer 专项工具、工作流、基准和文档；
 - Writer package consumer 和安装导出。
-
-/
 
 FileGDB 创建和修改由调用方直接使用 GDAL/OpenFileGDB 或 ArcGIS 完成。
 
@@ -61,8 +51,6 @@ FileGDB 创建和修改由调用方直接使用 GDAL/OpenFileGDB 或 ArcGIS 完�
 - 不导出 CMake target；
 - 不进入 package consumer；
 - 不进入正式发布门禁；
-/
-
 - 不提供 API/ABI、正确性、事务、并发或性能承诺；
 - 不构成 fast-gdb Writer 产品。
 
@@ -75,11 +63,7 @@ FileGDB 创建和修改由调用方直接使用 GDAL/OpenFileGDB 或 ArcGIS 完�
 ```text
 1. 停止创建新 fast-gdb 查询
 2. 销毁全部 FeatureCursor、QueryEngine、GdbTableParser 和 GdbCatalog
-/
-
 3. 解除 mmap 并关闭全部 fd/HANDLE
-/
-
 4. GDAL/OpenFileGDB 独占修改目标 .gdb
 5. 关闭 OGRFeature、SQL result set 和 GDALDataset
 6. 重新创建 fast-gdb Reader
@@ -102,11 +86,7 @@ fast-gdb Reader 保持打开
 - mmap；
 - 文件描述符或 Windows HANDLE；
 - 字段定义；
-/
-
 - FID/row offset；
-/
-
 - `.spx/.atx` 页面；
 - 目录和系统表解析结果。
 
@@ -123,8 +103,6 @@ fast-gdb Reader 保持打开
     ↓ copy
 副本 B 由 GDAL 编辑
     ↓ 完整关闭和验证
-/
-
 业务层原子切换路径/配置
     ↓
 新 Reader 打开副本 B
@@ -175,21 +153,17 @@ Reader 保持打开时 GDAL 修改同一目录，记录：
 ## 验收条件
 
 - 安装导出中不存在 Writer target；
-- `include/fast_gdb/writer` 和 `src/edgar/explorgdb/writer` 不存在；
+- `include/fast_gdb/writer` 和 `src/fast_gdb/writer` 不存在；
 - Writer 专项工作流和正式产品文档删除；
 - `src/reference/usegdal` 明确标记 reference only，且不进入根构建、安装或导出；
 - package consumer 验证 linear、hybrid 和可选 adaptive；linear 必须在无 GDAL 构建中通过；
 - GDAL 写后 Reader 重开测试进入 CI；
-/
-
 - 同目录并发测试明确标记为 characterization / unsupported；
 - README、文档索引、规划和 Changelog 使用一致表述。
 
 ## 关联决策：Adaptive Reader
 
 [ADR-008](ADR-008-adaptive-reader-write-detection-gdal-fallback.md) 提议增加一个 Reader-only 编排层：
-
-/
 
 - 通过调用方提供的 `writer_active/generation` 协调信号，在写入期间确定性返回 `SourceBusy`；
 - 对未知外部 Writer 采用明确标记为 best-effort 的文件快照检测；

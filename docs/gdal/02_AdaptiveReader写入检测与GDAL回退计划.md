@@ -4,14 +4,10 @@
 
 # 同进程 GDAL 写入与 Adaptive Reader 切换计划
 
-/
-
 - **状态**：Active / Evidence pending
 - **日期**：2026-07-23
 - **当前正式合同**：[ADR-007：Reader-only 与 GDAL 编辑边界](../governance/adr/ADR-007-reader-only-gdal-edit-boundary.md)
 - **决策依据**：[ADR-008：Adaptive Reader 写入检测与 fresh GDAL 只读回退](../governance/adr/ADR-008-adaptive-reader-write-detection-gdal-fallback.md)
-/
-
 - **产品边界**：fast-gdb 仍是 Reader only；所有 FileGDB 修改继续由原生 GDAL/OpenFileGDB 执行
 
 ## 1. 计划结论
@@ -24,8 +20,6 @@ fast-gdb；Writer 请求开始后，新的读取停止进入 fast 路径，并�
 稳定状态
   → fast-gdb
   → Verified
-
-/
 
 WriterPending / WriterActive
   → 默认 SourceBusy
@@ -81,14 +75,10 @@ Writer 修改源文件。
 
 ### 3.1 第一版包含
 
-/
-
 - 同一进程内的统一 Reader/Writer 协调；
 - 单 GDB 单 Writer；
 - `WriterPending`、`WriterActive` 和 generation；
 - fast query 与流式 cursor 的安全租约；
-/
-
 - 显式 `SourceBusy` / `GdalUnverified` 策略；
 - 原生 GDAL 的 FID、顺序、空间、属性、WHERE 和 SpatialWhere 读取；
 - 后端、一致性、generation 和错误诊断；
@@ -122,8 +112,6 @@ option(FAST_GDB_BUILD_ADAPTIVE_READER
 - 新增可选安装 target `fast_gdb::adaptive`；
 - `fast_gdb::linear` 保持无 GDAL 依赖；
 - Adaptive 编译宏只属于新 target，不进入低层 Reader 公共头；
-/
-
 - Adaptive runtime target 已实现；本计划剩余工作集中于三平台、压力、性能、多 GDAL 版本和安装包证据，不扩大 Reader/Writer 边界。
 
 ### 4.2 `InProcessGdbCoordinator`
@@ -142,8 +130,6 @@ struct CoordinatedSourceState {
 要求：
 
 - 使用进程内互斥保护状态转换；
-/
-
 - 同一路径只允许一个 Pending/Active Writer；
 - 不同 GDB 可独立并行；
 - Windows 路径采用平台一致的规范化和大小写规则；
@@ -230,8 +216,6 @@ gdal_error
 - 返回 `FastGdb + Verified`；
 - 低层 `GdbTableParser` 和 `QueryEngine` 接口保持不变。
 
-/
-
 Pending/Active 状态：
 
 - `SourceBusy` 策略不调用任何读取后端；
@@ -239,8 +223,6 @@ Pending/Active 状态：
 - 查询结果完整物化并关闭 Dataset 后返回；
 - 结果无条件标记为 `GdalOpenFileGDB + UnverifiedConcurrentRead`；
 - Writer 在 GDAL 读取期间结束，也不得把本次结果升级为 `Verified`；
-/
-
 - GDAL 打开或读取失败分别返回 `GdalOpenFailed` / `GdalReadFailed`。
 
 ### 4.5 `AdaptiveFeatureCursor`
@@ -249,18 +231,12 @@ fast cursor：
 
 - 注册为活动 fast Reader；
 - WriterPending 发布后，正在执行的单次 `next()` 可以完成；
-/
-
 - 下一次安全点关闭底层 cursor、释放 mmap/句柄并返回 `ReaderExpired`；
-/
-
 - 调用方重新打开后按 Pending/Active 策略进入 GDAL 或 Busy。
 
 GDAL cursor：
 
 - 自己拥有 fresh GDALDataset；
-/
-
 - Pending/Active 期间不计入 fast Reader 数量；
 - cursor 整个生命周期保持 `UnverifiedConcurrentRead`；
 - 销毁时释放 Feature、SQL result set、Layer 引用并关闭 Dataset。
@@ -285,8 +261,6 @@ Stable
                     ↓
                generation + 1
                     ↓
-/
-
                Stable / rebuild fast Reader
 ```
 
@@ -326,8 +300,6 @@ Stable
 ### Phase 3：GDAL 未验证回退
 
 - 实现 FID、顺序、空间、属性、WHERE 和 SpatialWhere；
-/
-
 - 每个 query fresh open/close；
 - cursor 独占自己的 GDALDataset；
 - 所有成功结果强制携带 `UnverifiedConcurrentRead`；
@@ -343,8 +315,6 @@ Stable
 ### Phase 5：三平台、性能和安装收口
 
 - Windows、Linux、macOS 自动化；
-/
-
 - OpenFileGDB create/update 能力缺失时 required job 失败，不能 SKIP；
 - 增加 adaptive package consumer；
 - 验证 linear 包仍不依赖 GDAL；
@@ -353,8 +323,6 @@ Stable
 ## 7. 测试矩阵
 
 ### 7.1 状态与路由
-
-/
 
 | 场景 | 策略 | 预期后端 | 一致性/状态 | 门禁 |
 |---|---|---|---|---|
@@ -374,12 +342,8 @@ Stable
 | fast query 执行中发布 Pending | query 完成后释放租约，Writer 才可打开 |
 | fast cursor 空闲时发布 Pending | 下一次 `next()` 返回 `ReaderExpired` 并关闭底层 Reader |
 | fast cursor 当前 `next()` 中发布 Pending | 当前调用完成，后续安全点过期 |
-/
-
 | cursor 不再推进也不销毁 | 超时返回 `ReadersActive`、撤销 Pending，后续 Reader/Writer 可恢复进入 |
 | Pending 等待期间的新 Reader | 不得增加 fast Reader 计数 |
-/
-
 | 同一路径第二个 Writer | 返回 AlreadyPending/AlreadyActive |
 | 不同路径 Writer | 可并行 |
 | 调用方 GDAL update 打开失败 | `cancel_before_update()` 撤销 Pending，不增加 generation |
@@ -388,14 +352,10 @@ Stable
 
 ### 7.3 查询 parity
 
-/
-
 | QueryKind | fast 稳定路径 | GDAL Pending/Active 路径 |
 |---|---|---|
 | `ReadByFid` | 值和 FID 正确 | 结果可读，标记 Unverified |
 | `SequentialScan` | 顺序、删除槽正确 | 同一 GDAL 调用内完成，标记 Unverified |
-/
-
 | `SpatialBbox` | spx/精确过滤正确 | OGR spatial filter，标记 Unverified |
 | `AttributeDouble/String` | atx/回退正确 | OGR attribute filter，标记 Unverified |
 | `WhereClause` | fast WHERE 正确 | `SetAttributeFilter`，标记 Unverified |
@@ -408,26 +368,12 @@ Writer 活动期间只验证路由、所有权、状态标记和进程稳定性�
 
 | GDAL 操作 | 写前 | 写中 | 写后 |
 |---|---|---|---|
-/
-
 | `SetFeature` | fast Verified | GDAL Unverified/Busy | 新 fast 值 Verified |
-/
-
 | `CreateFeature` | 旧计数 | 不断言计数 | 新 FID/计数 Verified |
-/
-
 | `DeleteFeature` | FID 可读 | 不断言删除状态 | 删除槽/扫描 Verified |
-/
-
 | 几何更新 | 旧 WKB | 不断言 WKB | 新 WKB/空间查询 Verified |
-/
-
 | Create/Delete Field | 旧 Schema | 不断言 Schema | 新 Schema Verified |
-/
-
 | Create/Delete Index | 旧索引状态 | 不断言索引 | 索引或正确回退 Verified |
-/
-
 | `REPACK` | 旧物理布局 | 只验证无 fast mmap 重叠 | tablx/FID Verified |
 | Recompute extent | 旧范围 | 不断言范围 | 新范围 Verified |
 
@@ -493,8 +439,6 @@ CI 要求：
 
 GDAL 未验证路径单独记录：
 
-/
-
 - Pending/Active；
 - GDAL open/read/close 时间；
 - 查询类型和返回数量；
@@ -515,8 +459,6 @@ GDAL 未验证路径单独记录：
 | GDAL Dataset 被缓存复用 | query fresh session；cursor 独占 session |
 | 调用方报告 close 失败 | 增加 generation、保留诊断并使旧 Reader 过期 |
 | Active 关闭通知丢失 | 保持 fail-closed，待调用方确认 Dataset 已关闭后恢复 |
-/
-
 | 计划与 ADR 冲突 | ADR-008 已 Accepted；新增行为仍不得修改 ADR-007 的 Reader/Writer 当前合同 |
 
 ## 11. 完成定义
@@ -527,8 +469,6 @@ GDAL 未验证路径单独记录：
 - 三平台 required 自动化通过且无 required SKIP；
 - 调用方从未在 fast Reader 计数非零时打开 update Dataset；
 - 所有 GDAL 并发成功结果都标记 `UnverifiedConcurrentRead`；
-/
-
 - 稳定源全部 QueryKind 完成 fast/GDAL parity；
 - Feature、Schema、索引、REPACK 和 extent 写后重建测试通过；
 - 压力测试无崩溃、死锁或资源泄漏；

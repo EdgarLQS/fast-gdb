@@ -13,8 +13,6 @@
 ## 背景
 
 ADR-007 已确定 fast-gdb 的正式产品边界是 Reader only。FileGDB 创建、更新、删除、
-/
-
 Schema 修改、索引维护和 REPACK 继续由调用方直接使用官方 GDAL/OpenFileGDB 完成。
 
 原有 ADR-008 草案试图同时处理进程内 Writer、外部 Writer 检测、文件指纹和 GDAL
@@ -42,8 +40,6 @@ Writer 类型。
 Stable
   → 默认 fast-gdb
   → FastGdb + Verified
-
-/
 
 WriterPending / WriterActive
   → 默认 SourceBusy
@@ -84,8 +80,6 @@ close all Readers → official GDAL edit → GDALClose → reopen Readers
 ```
 
 ## 为什么必须有 `WriterPending`
-
-/
 
 Writer 不能在已有 fast Reader 的 mmap、fd/HANDLE、tablx、Schema 或索引状态仍存活时
 打开 update Dataset。仅发布 `WriterActive` 已经太晚，因此写入准备分为两个阶段：
@@ -209,8 +203,6 @@ token.notify_update_closed(true);
 - 只在获得 fast 租约后打开源；
 - 继续使用现有 fast-gdb 七类 `QueryKind` 实现。
 
-/
-
 ### GDAL/OpenFileGDB backend
 
 - 每个 query fresh `GDALOpenEx(... READONLY, OpenFileGDB)`，物化后关闭；
@@ -218,8 +210,6 @@ token.notify_update_closed(true);
 - 不复用曲线桥接层的 thread-local Dataset；
 - 支持 FID、顺序扫描、BBOX、数值索引、字符串索引、WHERE 和 SpatialWhere；
 - FID、字段顺序、NULL 位图和 ISO WKB 按 fast-gdb 合同物化；
-/
-
 - 打开失败与过滤/读取失败分别报告；
 - 成功结果无条件标记 `UnverifiedConcurrentRead`。
 
@@ -342,8 +332,6 @@ gdal_error
 - Active 令牌丢失只能凭正确 coordination id 恢复；
 - 关闭失败保持 Active、阻断第二 Writer、generation 只递增一次；
 - 真实 OpenFileGDB update 和 REPACK 只在 fast 租约排空后运行；
-/
-
 - 正式 fast/GDAL backend 的七类 QueryKind、字段、NULL 和 ISO WKB parity；
 - stale Schema binding 在新 generation 中 fail closed；
 - Adaptive ON 且 GDAL OFF 时配置失败；

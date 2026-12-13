@@ -12,8 +12,7 @@
 > 适用版本：v0.2.0+
 > 维护入口：docs/gdb/
 
-代码实现已完成；本地默认、GDAL OFF、Adaptive ON、安装包 consumer 验证通过。
-跨平台、真实 AWS S3 和外部 Actions runner 仍按 `docs/quality/` 记录为待验证项。
+下文使用底层 Reader 的零基行槽。应用侧的 FID 约定见 [C++ 查询实验](../tutorial/labs/02-query.md)。验证范围见[平台矩阵](../quality/04_构建与平台矩阵.md)。
 
 ## 1. FID-only 查询分派
 

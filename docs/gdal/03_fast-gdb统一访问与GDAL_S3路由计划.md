@@ -2,11 +2,7 @@
 > 适用版本：v0.2.0+
 > 维护入口：docs/gdal/
 
-/
-
 # fast-gdb 统一访问与 GDAL/S3 路由计划
-
-/
 
 **状态**：Local release gates passed / external gates pending
 
@@ -15,13 +11,9 @@
 **目标版本**：v0.2.0
 
 **范围**：统一只读访问入口、FileGDB 后端路由、完整 Group 模型、
-/
-
 `FastFileGDB` GDAL/OGR 兼容入口和对象存储边界。
 
 本文同时记录冻结设计和 v0.2.0 实施状态。统一入口、共享 runtime、本地
-/
-
 fast/GDAL 路由和 `FastFileGDB` 驱动已有可运行实现；完整 Schema parity、GDAL
 Group/plugin 合同、版本/平台矩阵、故障注入和真实 AWS characterization 尚未完成。
 
@@ -39,8 +31,6 @@ C++ application
                 ├─ FastGdbAdapter
                 └─ GdalOpenFileGdbAdapter
 
-/
-
 GDAL/OGR application
     → gdal_FastFileGDB plugin
         → 同一个 fast_gdb_runtime
@@ -53,13 +43,9 @@ GDAL/OGR application
     → fast-gdb
 
 s3://... 或 /vsis3/...
-/
-
     → 官方 GDAL/OpenFileGDB
 
 本地只读能力缺口
-/
-
     → 仅在允许的 fallback 白名单内使用官方 GDAL/OpenFileGDB
 ```
 
@@ -74,8 +60,6 @@ v0.2.0。
 - `fast_gdb_runtime`：共享动态库，承载 Router、GDAL Adapter、coordinator、
   generation 和进程级缓存；
 - `gdal_FastFileGDB`：只读 GDAL vector plugin；
-/
-
 - `FastGdbAdapter`：把现有 Reader/QueryEngine 转为统一模型；
 - `GdalOpenFileGdbAdapter`：只允许调用官方 `OpenFileGDB`。
 
@@ -89,8 +73,6 @@ v0.2.0。
 
 现有 target 继续保持当前静态库和 Reader-only 合同。统一 facade 和插件必须通过
 同一份 `fast_gdb_runtime` 访问进程级协调状态，禁止各自静态复制 coordinator；
-/
-
 否则同一进程会出现互相不可见的 Reader/Writer 状态。
 
 ### 2.3 CMake
@@ -162,8 +144,6 @@ struct ReadAllOptions {
 }  // namespace fast_gdb
 ```
 
-/
-
 `Fid` 使用 OGR/FileGDB 兼容的正数 64 位语义，`-1` 保留为无效值。fast Adapter
 只在 `FID - 1` 可安全映射为当前零基 `uint32_t` row slot 时执行；超出范围时
 `Auto` 路由 GDAL，`FastOnly` 返回 `Unsupported`。
@@ -217,8 +197,6 @@ public:
 - 每个 Cursor 创建独立 fast Reader 或 GDALDataset；
 - `Result<T>` 使用项目内 C++17 expected-like 类型，不增加第三方依赖；
 - 操作错误不通过异常跨越公开接口；
-/
-
 - v0.2.0 承诺源码接口和同一工具链内的 runtime/plugin ABI，不承诺跨编译器稳定
   C++ ABI。
 
@@ -234,8 +212,6 @@ public:
 - 字段投影不能用 NULL 代替“未物化”；
 - Geometry 明确区分无几何、NULL 几何、空几何和有效几何；
 - Geometry 返回拥有型 WKB、geometry type 和 SRS；
-/
-
 - Z/M、曲线和 MultiPatch 不得静默降维；
 - `Feature` 不暴露 GDAL、OGR、mmap、`FieldRef` 或解析器借用指针。
 
@@ -256,13 +232,9 @@ FastLayerExtensions::read_native_by_fid(
 
 - 能返回 FileGDB 原始字段类型；
 - OLE 时间原值；
-/
-
 - UUID_1/UUID_2；
 - descriptor 与原始字段字节；
 - 内部零基 row slot；
-/
-
 - `.spx/.atx` 和执行路径诊断。
 
 GDAL 后端不得伪造这些信息。fast 无法提供时返回 `ExtensionUnavailable` 或
@@ -330,23 +302,17 @@ GDAL 后端不得伪造这些信息。fast 无法提供时返回 `ExtensionUnava
 
 - `Native`：保持真正流式和最高性能，不承诺跨后端顺序一致；
 - `FidAscending`：先收集和排序 FID，再逐条物化；
-/
-
 - 使用 offset/limit 且要求跨后端结果确定时，必须选择 `FidAscending`；
 - FidAscending 的候选 FID 集合单独受内存上限保护；
 - 已删除或空洞 row slot 不进入结果，输出只排序实际存在的公开 FID。
 
 ## 7. Router 和 fallback 白名单
 
-/
-
 | 来源/策略 | 行为 |
 |---|---|
 | 本地 `.gdb` + `Auto` | Schema 与 Query 能力满足时使用 fast，否则按白名单使用 OpenFileGDB |
 | 本地 `.gdb` + `FastOnly` | 只使用 fast，能力缺口返回 `Unsupported` |
 | 本地 `.gdb` + `GdalOnly` | 只使用官方 OpenFileGDB |
-/
-
 | S3 + `Auto/GdalOnly` | 使用官方 OpenFileGDB，并报告远程一致性 |
 | S3 + `FastOnly` | 返回 `UnsupportedSource` |
 | 其它 VSI、嵌套压缩或带凭据 URI | v0.2.0 返回 `InvalidUri` |
@@ -371,8 +337,6 @@ GDAL 后端不得伪造这些信息。fast 无法提供时返回 `ExtensionUnava
 - SourceChanged、ReaderExpired；
 - Cancelled、DeadlineExceeded；
 - ResultLimitExceeded；
-/
-
 - 一般性 fast open/read failure。
 
 GDAL Adapter 的 `GDALOpenEx()` allowed-driver 列表固定为 `OpenFileGDB`，防止
@@ -397,11 +361,7 @@ Cursor 返回后：
 - 中途失败不再 fallback；
 - 已消费 Feature 不撤回；
 - 错误通过 `next()` 返回；
-/
-
 - EOF、显式 `close()` 或析构释放 Dataset/Reader；
-/
-
 - cancellation/deadline 只能保证在相邻 GDAL 调用间检查，阻塞中的网络请求是否能
   及时终止取决于部署环境的 GDAL 网络超时。
 
@@ -416,8 +376,6 @@ Cursor 返回后：
 - 不发布部分结果；
 - `unlimited=true` 是唯一关闭保护的方式；
 - 白名单能力错误可以丢弃临时结果后改用 GDAL；
-/
-
 - 损坏、权限、SourceChanged 等禁止 retry/fallback。
 
 字节统计必须包含：
@@ -435,8 +393,6 @@ Cursor 返回后：
 
 ```text
 稳定本地源 → fast-gdb
-/
-
 外部 GDAL 编辑前销毁全部 Reader/Cursor
 GDALClose 后完整重开
 ```
@@ -469,13 +425,9 @@ MinIO、OSS、COS 和其它 S3-compatible 服务必须单独验证，不能继�
 
 - 进程级 `std::call_once` 执行 GDAL 初始化；
 - plugin 注册期间禁止递归调用 `GDALAllRegister()`；
-/
-
 - runtime/plugin 不调用 `GDALDestroyDriverManager()`、`OSRCleanup()`；
 - GDAL 全局清理由宿主程序负责；
 - 每个 Cursor 拥有独立 GDALDataset；
-/
-
 - 不跨 Cursor 或线程共享 OGRLayer/GDALDataset；
 - 每次 GDAL 调用前重置错误状态，调用后立即复制错误；
 - 不安装永久全局 error handler。
@@ -491,8 +443,6 @@ GDALRegister_FastFileGDB()
 
 驱动行为：
 
-/
-
 - 只声明 vector/read-only；
 - 普通探测不替换官方 OpenFileGDB；
 - 调用方通过 `GDALOpenEx()` allowed-driver 或 `-if FastFileGDB` 显式选择；
@@ -501,8 +451,6 @@ GDALRegister_FastFileGDB()
 - update/create/delete/transaction/raster 明确不支持；
 - `GetFeatureCount(force=false)` 和 `GetExtent(force=false)` 不为 S3 强制全扫描；
 - `SetAttributeFilter`、`SetSpatialFilter`、`ResetReading` 在下一次 Cursor 创建时重新路由；
-/
-
 - Dataset/Layer metadata 暴露实际 backend、route reason 和 consistency；
 - internal OpenFileGDB fallback 最多进入一次，禁止递归。
 
@@ -512,8 +460,6 @@ GDALRegister_FastFileGDB()
 
 - 源码兼容下限：GDAL 3.9.3；
 - Linux CI 覆盖 3.9、3.10、3.11、3.12、3.13 各自选定的最新补丁；
-/
-
 - macOS/Windows 至少覆盖当前基线和发布目标版本；
 - 预编译 plugin 文件名和 manifest 标明精确 GDAL major.minor；
 - 同时记录平台、架构、编译器 ABI 和 fast-gdb build ID；
@@ -527,8 +473,6 @@ GDALRegister_FastFileGDB()
 - Access Key；
 - Secret Key；
 - Session Token；
-/
-
 - 任意 GDAL key/value 配置表。
 
 凭据由部署环境在 Dataset 打开前提供：
@@ -540,12 +484,8 @@ GDALRegister_FastFileGDB()
 
 安全要求：
 
-/
-
 - 拒绝带 userinfo/query credential 的 URI；
 - 默认日志不记录完整远程 URI；
-/
-
 - Error、BackendReport 和 metrics 对 bucket/prefix 脱敏；
 - 不把完整 URI、bucket、layer name 作为高基数指标 label；
 - 第一版只接受本地路径、`s3://` 和 `/vsis3/`；
@@ -589,11 +529,7 @@ ConsistencyReport
 
 报告可以包含：
 
-/
-
 - requested/selected backend；
-/
-
 - route/fallback reason；
 - source kind；
 - consistency；
@@ -610,8 +546,6 @@ ConsistencyReport
 - 用本文同步 ADR-009；
 - 同步 README、规划索引、教程、技术边界、测试矩阵、构建矩阵和测试索引；
 - 本地实现状态同步为 v0.2.0；
-/
-
 - S3 保持 Experimental / Unverified。
 
 ### 阶段 1：统一类型与 fast Adapter（本地实现和门禁完成）
@@ -626,16 +560,10 @@ ConsistencyReport
 ### 阶段 2：共享 runtime 与 GDAL Adapter（本地实现和故障门禁完成）
 
 - 新增动态 `fast_gdb_runtime`；
-/
-
 - 迁移 coordinator/runtime state；
 - 实现 GDAL initialization 和 OpenFileGDB Adapter；
 - 实现 Auto/FastOnly/GdalOnly；
-/
-
 - 实现 Router/fallback 白名单；
-/
-
 - 实现 Cursor/read_all 双模式和资源门禁。
 
 ### 阶段 3：FastFileGDB plugin（本地合同门禁完成，外部矩阵待补）
@@ -644,15 +572,11 @@ ConsistencyReport
 - 实现显式 driver 注册和 metadata；
 - 复用统一 Router；
 - 验证无递归、无重复 coordinator、无写入口；
-/
-
 - 完成 runtime/plugin packaging。
 
 ### 阶段 4：S3 characterization（待真实 AWS 环境）
 
 - 路由替身测试；
-/
-
 - public/no-sign AWS fixture；
 - IAM 保护的真实 AWS fixture；
 - immutable prefix；
@@ -662,15 +586,11 @@ ConsistencyReport
 
 ### 阶段 5：发布收口（本地证据已记录，外部门禁未通过）
 
-/
-
 - 完成平台/GDAL 版本矩阵；
 - 完成 package consumer；
 - 完成 ASan/UBSan/TSan；
 - 更新支持矩阵；
 - 生成 v0.2.0 release notes 和 rollback 指南。
-
-/
 
 本地构建、安装消费、sanitizer 和远端作业结果见[构建与平台矩阵](../quality/04_构建与平台矩阵.md)。S3 的真实 AWS 环境、403/404、超时、断网和性能验证仍待补证据。
 
@@ -680,17 +600,11 @@ ConsistencyReport
 
 - OGR 字段类型、Unset/Null/Value；
 - UUID、Binary、日期时间与时区；
-/
-
 - 无几何、NULL、empty、Z/M、曲线、MultiPatch；
 - 64 位 FID、零基映射、删除空洞和超范围 fallback；
 - Group 嵌套、重名 Layer、系统表开关和 Unicode；
 - Schema 冻结与 mismatch；
-/
-
 - Native/FidAscending；
-/
-
 - offset/limit 确定性；
 - FastLayerExtensions 强制 FastOnly。
 
@@ -700,8 +614,6 @@ ConsistencyReport
 - 首条发布后失败；
 - EOF、cancel、deadline、close、析构；
 - `read_all()` 三重上限与 unlimited；
-/
-
 - 单个超大 Binary/Geometry；
 - fallback 白名单和禁止列表；
 - SourceBusy/SourceChanged/ReaderExpired；
@@ -709,8 +621,6 @@ ConsistencyReport
 - 多 Dataset/Layer/Cursor 并发；
 - 同一 Cursor 跨线程负向测试；
 - FD、mmap、Dataset 和 plugin 泄漏；
-/
-
 - runtime/plugin build ID mismatch；
 - plugin 注册期间无递归和死锁。
 
@@ -747,8 +657,6 @@ ConsistencyReport
 - local OpenFileGDB；
 - S3 首条 Feature 延迟；
 - S3 总字节、请求量和吞吐；
-/
-
 - Native/FidAscending 代价；
 - read_all 峰值内存；
 - 多 Cursor FD 和连接数。
@@ -761,20 +669,14 @@ ConsistencyReport
 - 本地统一接口、Group、plugin、parity、资源门禁、安装 consumer 和 GDAL 版本矩阵
   必须通过；
 - 若真实 AWS S3 未验收，v0.2.0 仍可发布本地能力；
-/
-
 - 此时 S3 在接口、CapabilityReport 和文档中保持 `Experimental/Unverified`；
 - 真实 AWS 验收通过后，用补丁版本单独升级 S3 支持状态；
 - ADR-009 的架构决策已经 Accepted；发布状态仍独立取决于本节门禁证据；
-/
-
 - 产品矩阵仍单独记录 S3 的 Experimental/Supported 状态；
 - 回滚无需数据迁移：禁用 plugin 或使用 `GdalOnly`；
 - 现有 linear/hybrid/adaptive 用户不受影响。
 
 ## 16. 明确非目标
-
-/
 
 - fast-gdb 原生 S3 mmap/pread backend；
 - S3 Writer；
