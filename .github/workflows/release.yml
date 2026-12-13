@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_VERSION: 0.3.0
-  RELEASE_TAG: v0.3.0
+  RELEASE_VERSION: 1.0.0
+  RELEASE_TAG: v1.0.0
 
 jobs:
   verify:
@@ -215,7 +215,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build
           if [[ '${{ matrix.with_gdal }}' == 'ON' ]]; then
-            sudo apt-get install -y libgdal-dev
+            sudo apt-get install -y libgdal-dev gdal-bin
           fi
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
@@ -330,6 +330,52 @@ jobs:
           Expand-Archive -Path $package.FullName -DestinationPath $inspect
           if (-not (Get-ChildItem $inspect -Recurse -Filter LICENSE)) { throw 'Archive is missing LICENSE' }
           if (-not (Get-ChildItem $inspect -Recurse -Filter THIRD_PARTY_NOTICES.md)) { throw 'Archive is missing THIRD_PARTY_NOTICES.md' }
+      - name: Build and run against the extracted release archive
+        shell: bash -el {0}
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -eo pipefail
+          if [[ "$RUNNER_OS" != Windows ]]; then
+            mkdir package-inspect
+            tar -xzf dist/*.tar.gz -C package-inspect
+          fi
+          roots=("$PWD"/package-inspect/*)
+          test "${#roots[@]}" -eq 1
+          root="${roots[0]}"
+          cmp "docs/governance/releases/$RELEASE_TAG.md" "$root/share/fast_gdb/release-notes.md"
+          prefix="$root"
+          args=(-G Ninja -DCMAKE_BUILD_TYPE=Release)
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            args=(-A x64)
+            export PATH="$root/bin:$PATH"
+            prefix=$(cygpath -m "$root")
+            if [[ "$VARIANT" == unified ]]; then
+              sdk=$(cygpath -m "$CONDA_PREFIX")
+              prefix+=";$sdk/Library;$sdk"
+            fi
+            export MSYS2_ARG_CONV_EXCL='-DCMAKE_PREFIX_PATH='
+          elif [[ "$RUNNER_OS" == macOS && "$VARIANT" == unified ]]; then
+            ln -s "$(brew --prefix gdal)/lib/libgdal.dylib" "$root/lib/libgdal.dylib"
+            otool -L "$root"/lib/libfast_gdb_runtime.dylib "$root"/lib/gdalplugins/*/*.so > links.txt
+            cat links.txt
+            if grep -E '^[[:space:]]+/.*libgdal.*dylib' links.txt; then exit 1; fi
+          fi
+          cmake -S tests/package_consumer -B archive-consumer "${args[@]}" \
+            "-DCMAKE_PREFIX_PATH=$prefix" -DFAST_GDB_CONSUMER_TARGET="$VARIANT"
+          cmake --build archive-consumer --config Release --parallel
+          ctest --test-dir archive-consumer -C Release --output-on-failure
+          if [[ "$VARIANT" == unified ]]; then
+            dirs=("$root"/lib/gdalplugins/*)
+            test -d "${dirs[0]}"
+            export GDAL_DRIVER_PATH="${dirs[0]}"
+            if [[ "$RUNNER_OS" == Windows ]]; then
+              export GDAL_DRIVER_PATH="$(cygpath -m "$GDAL_DRIVER_PATH")"
+            fi
+            export LD_LIBRARY_PATH="$root/lib:${LD_LIBRARY_PATH:-}"
+            ogrinfo --formats > formats.txt
+            grep FastFileGDB formats.txt
+          fi
       - name: Normalize package name (POSIX)
         if: runner.os != 'Windows'
         shell: bash
@@ -351,7 +397,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: publish-v0.3.0
+    name: publish-v1.0.0
     needs:
       - verify
       - unified-matrix
@@ -424,5 +470,5 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" release-assets/* \
             --title "fast-gdb $RELEASE_TAG" \
-            --notes-file docs/governance/releases/v0.3.0.md \
+            --notes-file docs/governance/releases/v1.0.0.md \
             --verify-tag

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.15)
 project(fast_gdb_adaptive_reader_example LANGUAGES CXX)
 
 include(CTest)
-find_package(fast_gdb 0.2 CONFIG REQUIRED)
+find_package(fast_gdb 1.0 CONFIG REQUIRED)
 
 if(NOT TARGET fast_gdb::adaptive)
     message(FATAL_ERROR

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 project(reader_lab LANGUAGES CXX)
 
-find_package(fast_gdb 0.3 CONFIG REQUIRED)
+find_package(fast_gdb 1.0 CONFIG REQUIRED)
 foreach(tool IN ITEMS inspect_gdb export_names)
     add_executable(${tool} ${tool}.cpp)
     target_link_libraries(${tool} PRIVATE fast_gdb::unified)

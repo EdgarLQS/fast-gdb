@@ -13,7 +13,7 @@ if(NOT FAST_GDB_CONSUMER_TARGET MATCHES "^(linear|hybrid|adaptive|unified)$")
         "FAST_GDB_CONSUMER_TARGET must be linear, hybrid, adaptive, or unified; fast-gdb exports no Writer target")
 endif()
 
-find_package(fast_gdb 0.2 CONFIG REQUIRED)
+find_package(fast_gdb 1.0 CONFIG REQUIRED)
 
 add_executable(fast_gdb_package_consumer main.cpp)
 target_link_libraries(fast_gdb_package_consumer PRIVATE

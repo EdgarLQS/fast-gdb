@@ -257,7 +257,7 @@ endif()
 install(FILES README.md README.en.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fast_gdb)
 install(FILES
-    docs/governance/releases/v0.3.0.md
+    docs/governance/releases/v${PROJECT_VERSION}.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fast_gdb
     RENAME release-notes.md)
 

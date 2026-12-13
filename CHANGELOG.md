@@ -4,13 +4,23 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+### Upgrade
+
+- Request fast_gdb 1.0 in CMake and rebuild downstream applications against
+  runtime SOVERSION 1. See the [upgrade guide](docs/governance/releases/v1.0.0.md).
+
+### Added
+
+- Hands-on layer inspection, CSV export and [six runnable labs](docs/tutorial/labs/README.md).
+
 ### Fixed
 
 - Unified query plans now reflect known OpenFileGDB routing and unavailable
   backends. Failed refresh diagnostics describe how to reopen expired handles.
 - Batch accounting includes source geometry payloads and MultiPatch buffers.
   Layer lookup uses a folded path index and a byte-weighted snapshot cache.
-
 - A Unified cursor that falls back from a native query to OpenFileGDB now
   holds the coordinated read lease until close. Schema validation and streaming
   use the same read-only dataset. Explicit unverified reads retain their
@@ -18,6 +28,19 @@ All notable changes to fast-gdb are documented in this file.
 - A stale layer now reports `SourceChanged` if reopening the changed source
   fails during schema comparison. A confirmed field change still reports
   `SchemaMismatch`.
+
+### Changed
+
+- Unified lookups by name and path share immutable layer snapshots per dataset.
+  Native and GDAL cursors share prefetch, registration and result accounting.
+  The installed Unified headers and public API are unchanged.
+- The [standalone C++ example](examples/unified_reader/main.cpp) runs against
+  the installed package in the Unified consumer tests.
+
+## [0.3.0] - 2026-12-09
+
+### Fixed
+
 - The macOS **package** no longer embeds the build machine's GDAL path: CPack
   rewrites the runtime and plugin GDAL link to `@rpath/libgdal.dylib` when
   staging the archive. Direct `cmake --install` trees (build tree, tests, the
@@ -27,11 +50,6 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Changed
 
-- Unified lookups by name and path share immutable layer snapshots per dataset.
-  Native and GDAL cursors share prefetch, registration and result accounting.
-  The installed Unified headers and public API are unchanged.
-- The [standalone C++ example](examples/unified_reader/main.cpp) runs against
-  the installed package in the Unified consumer tests.
 - Reader cache/index implementation symbols are no longer exported from the
   shared runtime; only the documented `fast_gdb::unified`/`fast_gdb::adaptive`
   surface remains in the dynamic symbol table.
