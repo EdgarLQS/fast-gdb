@@ -2,6 +2,8 @@
 
 [中文实战教程](../../docs/tutorial/04_实战查询与导出.md) · [Windows setup](../../docs/tutorial/03_构建与安装.md#在-windows-上运行实战示例)
 
+For [six further experiments](../../docs/tutorial/labs/README.md), run `query_lab trace` with the bundled sample or `query_lab million` with the generated grid. Enable `READER_LAB_OGR` to build the optional geometry and GDAL comparison program.
+
 Run the [first query](../../README.en.md#run-your-first-query) to install the Unified library in `build-local/install`. Use the following commands from the repository root with a single-configuration CMake generator. The examples use C++17 and work without GDAL.
 
 ```bash

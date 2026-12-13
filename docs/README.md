@@ -20,6 +20,7 @@
 
 | 目标 | 入口 |
 |---|---|
+| 从解析一个点到验证百万点查询 | [六个动手实验](tutorial/labs/README.md) · [错误与兼容性案例](tutorial/labs/06-failures.md) |
 | 从系统目录读到记录、几何和索引 | [FileGDB 格式结构教程](gdb/tutorial/README.md) · 含内嵌 C++、GDAL 建库示例与自测 |
 | 查询字节布局、字段编码和索引页 | [二进制格式图解](gdb/08_GDB二进制格式图解教程.md) |
 | 操作实验、口试和间隔复习 | [18 模块学习实验室](gdb/learning/README.md) |
