@@ -6,6 +6,11 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Fixed
 
+- Unified query plans now reflect known OpenFileGDB routing and unavailable
+  backends. Failed refresh diagnostics describe how to reopen expired handles.
+- Batch accounting includes source geometry payloads and MultiPatch buffers.
+  Layer lookup uses a folded path index and a byte-weighted snapshot cache.
+
 - A Unified cursor that falls back from a native query to OpenFileGDB now
   holds the coordinated read lease until close. Schema validation and streaming
   use the same read-only dataset. Explicit unverified reads retain their

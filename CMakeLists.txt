@@ -533,6 +533,8 @@ if(BUILD_TESTING)
     if(FAST_GDB_BUILD_UNIFIED)
         add_executable(fast_gdb_unified_test_runner
             tests/test_runner.cpp
+            src/fast_gdb/unified/unified_layer_cache.cpp
+            tests/fast_gdb/unified/test_layer_cache.cpp
             tests/fast_gdb/unified/test_backend_contract.cpp
             tests/fast_gdb/unified/test_routing.cpp
             tests/fast_gdb/unified/test_unified_fast.cpp)

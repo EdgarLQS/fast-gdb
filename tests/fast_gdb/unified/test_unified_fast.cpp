@@ -922,6 +922,10 @@ TEST(UnifiedFastFacadeTest, FailedRefreshLeavesDatasetExpired) {
     auto stale_cursor = layer.value().open_cursor();
     EXPECT_FALSE(stale_cursor);
     EXPECT_EQ(stale_cursor.error().code, ErrorCode::ReaderExpired);
+    auto retry = dataset.value().refresh();
+    ASSERT_TRUE(retry) << retry.error().message;
+    EXPECT_TRUE(retry.value().open_layer(names.value().front()));
+    EXPECT_EQ(layer.value().open_cursor().error().code, ErrorCode::ReaderExpired);
 }
 
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)

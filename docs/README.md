@@ -12,6 +12,8 @@
 | 确认可用功能、GDAL 回退、S3 和编辑边界 | [fast-gdb 与 GDAL 功能矩阵](gdal/01_GDAL功能对比矩阵.md) · [GDAL 集成](gdal/README.md) |
 | 查看测试、性能、平台与发布证据 | [测试与质量](quality/README.md) |
 
+[Unified Reader API 速查、性能调优与常见问题](reader-api.md)
+
 ## 学习 FileGDB
 
 | 目标 | 入口 |

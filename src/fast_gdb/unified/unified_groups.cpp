@@ -87,27 +87,31 @@ Result<LayerInfo> resolve_layer_name(const detail::DatasetState& state,
     return LayerInfo{found->first, found->second.front()};
 }
 
+static std::string fold_path(std::string_view path) {
+    std::string key(path);
+    for (auto& c : key) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    return key;
+}
+
 Result<LayerInfo> resolve_layer_path(const detail::DatasetState& state,
                                      std::string_view path) {
     if (!valid_canonical_path(path)) {
         return make_error(ErrorCode::InvalidUri, "invalid canonical layer path");
     }
-    // 精确匹配优先。同一层级出现多个仅大小写不同的路径时拒绝猜测。
-    for (bool exact : {true, false}) {
-        std::optional<LayerInfo> match;
-        for (const auto& entry : state.paths_by_name) {
-            for (const auto& candidate : entry.second) {
-                if (exact ? candidate != path : !ascii_equal(candidate, path)) {
-                    continue;
-                }
-                if (match) {
-                    return make_error(ErrorCode::AmbiguousLayer,
-                                      "Layer path is ambiguous");
-                }
-                match = LayerInfo{entry.first, candidate};
-            }
+    auto found = state.layers_by_folded_path.find(fold_path(path));
+    if (found != state.layers_by_folded_path.end()) {
+        const auto& candidates = found->second;
+        if (candidates.size() == 1) return candidates.front();
+        const LayerInfo* exact = nullptr;
+        for (const auto& candidate : candidates) {
+            if (candidate.path != path) continue;
+            if (exact) return make_error(ErrorCode::AmbiguousLayer, "duplicate layer path");
+            exact = &candidate;
         }
-        if (match) return std::move(*match);
+        if (exact) return *exact;
+        return make_error(ErrorCode::AmbiguousLayer, "ambiguous layer path: " + std::string(path));
     }
     return make_error(ErrorCode::LayerNotFound, "Layer path does not exist");
 }
@@ -124,6 +128,7 @@ void index_group_layer(detail::DatasetState& state,
                        std::string name,
                        std::string path) {
     path = canonical_path(std::move(path));
+    state.layers_by_folded_path[fold_path(path)].push_back({name, path});
     state.layers_by_group[parent_path(path)].push_back({name, path});
     state.paths_by_name[std::move(name)].push_back(std::move(path));
 }

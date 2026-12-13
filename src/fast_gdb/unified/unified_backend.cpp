@@ -23,20 +23,16 @@ CursorResult prefetch(CursorResult opened) {
 
 CursorResult select_cursor(const std::shared_ptr<detail::LayerState>& state,
                            const Query& query) {
+    auto plan = plan_query(*state, query);
+    if (!plan) return plan.error();
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)
     if (state->snapshot->report.selected == Backend::GdalOpenFileGDB) {
         return prefetch(open_gdal_cursor(state, query, GdalCursorMode::Direct));
     }
     const auto& options = state->dataset->options;
-    if (fast_query_has_known_capability_gap(query)) {
-        if (options.backend == BackendPreference::FastOnly) {
-            return make_error(ErrorCode::Unsupported,
-                              "query exceeds fast backend capabilities");
-        }
-        return prefetch(open_gdal_cursor(
-            state, query, GdalCursorMode::QueryFallback));
+    if (plan.value().backend == Backend::GdalOpenFileGDB) {
+        return prefetch(open_gdal_cursor(state, query, GdalCursorMode::QueryFallback));
     }
-
     auto fast = prefetch(open_fast_cursor(state, query));
     if (fast || options.backend != BackendPreference::Auto) return fast;
     if (fast.error().code == ErrorCode::Unsupported) {
@@ -50,19 +46,51 @@ CursorResult select_cursor(const std::shared_ptr<detail::LayerState>& state,
     }
     return fast.error();
 #else
-    if (state->snapshot->report.selected != Backend::FastGdb) {
-        return make_error(ErrorCode::BackendUnavailable,
-                          "GDAL adapter is unavailable");
-    }
-    if (fast_query_has_known_capability_gap(query)) {
-        return make_error(ErrorCode::BackendUnavailable,
-                          "query fallback requires OpenFileGDB");
-    }
     return prefetch(open_fast_cursor(state, query));
 #endif
 }
 
 }  // namespace
+
+Result<QueryPlan> plan_query(const detail::LayerState& state, const Query& query) {
+    QueryPlan plan;
+    plan.backend = state.snapshot->report.selected;
+    plan.materializes_fids =
+        query.order == ResultOrder::FidAscending;
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
+    plan.fallback_possible_before_publication =
+        plan.backend == Backend::FastGdb &&
+        state.dataset->options.backend == BackendPreference::Auto;
+#endif
+    if (plan.backend == Backend::FastGdb && fast_query_has_known_capability_gap(query)) {
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
+        if (!plan.fallback_possible_before_publication) {
+            return make_error(ErrorCode::Unsupported,
+                              "query exceeds fast backend capabilities");
+        }
+        plan.backend = Backend::GdalOpenFileGDB;
+#else
+        return make_error(ErrorCode::BackendUnavailable,
+                          "query fallback requires OpenFileGDB");
+#endif
+    }
+    if (plan.backend == Backend::FastGdb) {
+        if (query.spatial_filter && !query.attribute_filter.empty()) {
+            plan.execution_path = "fast/spatial_where";
+        } else if (query.spatial_filter) {
+            plan.execution_path = "fast/spatial_bbox";
+        } else if (!query.attribute_filter.empty()) {
+            plan.execution_path = "fast/where";
+        } else {
+            plan.execution_path = "fast/sequential";
+        }
+    } else {
+        plan.execution_path = plan.materializes_fids
+            ? "gdal/openfilegdb/fid_ascending"
+            : "gdal/openfilegdb/native";
+    }
+    return plan;
+}
 
 Result<FeatureCursor> open_cursor_for_state(
         const std::shared_ptr<detail::LayerState>& state, const Query& query) {

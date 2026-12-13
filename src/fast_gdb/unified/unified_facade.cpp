@@ -197,6 +197,15 @@ Result<ReadBatch> Layer::read_all(const Query& query,
             return make_error(ErrorCode::ResultLimitExceeded,
                               "read_all materialization limit exceeded");
         }
+        // Keep growth predictable on platforms with different vector growth factors.
+        if (next_capacity > batch.features.capacity()) {
+            batch.features.reserve(next_capacity);
+            if (!options.unlimited && batch.features.capacity() >
+                (options.max_materialized_bytes - payload_bytes - bytes) / sizeof(Feature)) {
+                return make_error(ErrorCode::ResultLimitExceeded,
+                                  "allocated feature capacity exceeds read_all budget");
+            }
+        }
         payload_bytes += bytes;
         batch.features.push_back(std::move(*next.value()));
         batch.materialized_bytes =
@@ -267,28 +276,7 @@ Result<QueryPlan> Layer::explain(const Query& query) const {
     if (const auto error = validate_public_query(query, schema())) {
         return error;
     }
-    QueryPlan plan;
-    plan.backend = state->snapshot->report.selected;
-    plan.materializes_fids =
-        query.order == ResultOrder::FidAscending;
-    plan.fallback_possible_before_publication =
-        state->dataset->options.backend == BackendPreference::Auto;
-    if (plan.backend == Backend::FastGdb) {
-        if (query.spatial_filter && !query.attribute_filter.empty()) {
-            plan.execution_path = "fast/spatial_where";
-        } else if (query.spatial_filter) {
-            plan.execution_path = "fast/spatial_bbox";
-        } else if (!query.attribute_filter.empty()) {
-            plan.execution_path = "fast/where";
-        } else {
-            plan.execution_path = "fast/sequential";
-        }
-    } else {
-        plan.execution_path = plan.materializes_fids
-            ? "gdal/openfilegdb/fid_ascending"
-            : "gdal/openfilegdb/native";
-    }
-    return plan;
+    return plan_query(*state, query);
 }
 
 }  // namespace unified

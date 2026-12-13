@@ -150,6 +150,17 @@ bool fast_query_has_known_capability_gap(const Query& query) {
 std::uint64_t feature_payload_bytes(const Feature& feature) {
     std::uint64_t bytes = feature.geometry.wkb.capacity() +
                           feature.geometry.srs_wkt.capacity();
+    bytes += feature.geometry.source_payload.capacity();
+    bytes += feature.geometry.diagnostic.capacity();
+    if (feature.geometry.multipatch) {
+        const auto& patch = *feature.geometry.multipatch;
+        bytes += patch.vertices.capacity() * sizeof(MultiPatchVertex);
+        bytes += patch.parts.capacity() * sizeof(MultiPatchPart);
+        bytes += patch.ring_groups.capacity() * sizeof(MultiPatchRingGroup);
+        for (const auto& group : patch.ring_groups) {
+            bytes += group.part_indices.capacity() * sizeof(std::size_t);
+        }
+    }
     bytes += feature.fields.capacity() * sizeof(Field);
     for (const auto& field : feature.fields) {
         if (!field.value) continue;

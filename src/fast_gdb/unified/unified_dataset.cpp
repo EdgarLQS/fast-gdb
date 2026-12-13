@@ -143,8 +143,13 @@ Result<Dataset> Dataset::refresh() const {
             state->source.normalized_uri, current_snapshot)) {
         invalidate_tablx_cache(current_snapshot);
     }
-    return Dataset::open(
-        state->source.normalized_uri, state->options);
+    auto fresh = Dataset::open(state->source.normalized_uri, state->options);
+    if (!fresh) {
+        auto error = fresh.error();
+        error.message += " (old handles expired; retry refresh or reopen the Dataset)";
+        return error;
+    }
+    return fresh;
 }
 
 Result<std::vector<std::string>> Dataset::layer_names() const {

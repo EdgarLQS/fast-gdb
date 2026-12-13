@@ -57,8 +57,11 @@ public:
 private:
     struct Entry {
         Snapshot snapshot;
+        std::size_t weight;
         std::list<std::string>::iterator position;
     };
+    static constexpr std::size_t byte_budget = 16 * 1024 * 1024;
+    std::size_t cached_bytes_ = 0;
     static constexpr std::size_t capacity = 64;
     std::mutex mutex_;
     std::list<std::string> lru_;
@@ -80,6 +83,7 @@ struct DatasetState {
     std::unordered_map<std::string, std::vector<LayerInfo>> layers_by_group;
     std::unordered_map<std::string, std::vector<std::string>> paths_by_name;
     std::shared_ptr<explorgdb::Reader> fast_reader;
+    std::unordered_map<std::string, std::vector<LayerInfo>> layers_by_folded_path;
     LayerStateCache layer_state_cache;
 };
 
@@ -199,6 +203,7 @@ bool fast_query_has_known_capability_gap(const Query& query);
 std::uint64_t feature_bytes(const Feature& feature);
 
 // 后端只负责准备读取资源和实现 read_next()，预取与发布统一由分派层负责。
+Result<QueryPlan> plan_query(const detail::LayerState& state, const Query& query);
 using CursorResult = Result<std::shared_ptr<detail::CursorState>>;
 Result<FeatureCursor> open_cursor_for_state(
     const std::shared_ptr<detail::LayerState>& state, const Query& query);

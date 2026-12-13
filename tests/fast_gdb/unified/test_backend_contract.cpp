@@ -44,6 +44,53 @@ Query capability_gap_query() {
     return query;
 }
 
+TEST(UnifiedBackendContractTest, PlanMatchesKnownRoutingDecisions) {
+    for (auto mode : {BackendPreference::Auto, BackendPreference::FastOnly}) {
+        OpenOptions options;
+        options.backend = mode;
+        auto ds = Dataset::open(fixture_path(), options);
+        ASSERT_TRUE(ds);
+        auto layer = first_layer(ds.value());
+        ASSERT_TRUE(layer);
+        const auto query = capability_gap_query();
+        auto plan = layer.value().explain(query);
+        auto opened = layer.value().open_cursor(query);
+#if defined(FAST_GDB_UNIFIED_WITH_GDAL)
+        if (mode == BackendPreference::Auto) {
+            ASSERT_TRUE(plan);
+            ASSERT_TRUE(opened);
+            EXPECT_EQ(plan.value().backend, Backend::GdalOpenFileGDB);
+            EXPECT_EQ(plan.value().execution_path, opened.value().query_report().execution_path);
+            continue;
+        }
+#else
+        auto simple = layer.value().explain({});
+        ASSERT_TRUE(simple);
+        EXPECT_FALSE(simple.value().fallback_possible_before_publication);
+#endif
+        ASSERT_FALSE(plan);
+        ASSERT_FALSE(opened);
+        EXPECT_EQ(plan.error().code, opened.error().code);
+    }
+}
+
+TEST(UnifiedBackendContractTest, BatchHonorsExactByteLimit) {
+    auto ds = Dataset::open(fixture_path());
+    ASSERT_TRUE(ds);
+    auto layer = first_layer(ds.value());
+    ASSERT_TRUE(layer);
+    Query query;
+    query.limit = 3;
+    auto batch = layer.value().read_all(query);
+    ASSERT_TRUE(batch);
+    ReadAllOptions limits;
+    limits.max_materialized_bytes = batch.value().materialized_bytes;
+    ASSERT_GT(limits.max_materialized_bytes, 0U);
+    EXPECT_TRUE(layer.value().read_all(query, limits));
+    --limits.max_materialized_bytes;
+    EXPECT_EQ(layer.value().read_all(query, limits).error().code, ErrorCode::ResultLimitExceeded);
+}
+
 TEST(UnifiedBackendContractTest, CountsOnlyPublishedFeaturesAndClosesOnce) {
     constexpr BackendPreference backends[] = {
         BackendPreference::FastOnly,
