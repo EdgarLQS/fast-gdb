@@ -112,6 +112,7 @@ AtxTrace decide_atx(AtxPolicy policy, const AtxEstimate& e,
 bool skip_atx(AtxDecision decision, bool legacy_skip) {
     return decision == AtxDecision::LegacySkip ||
            decision == AtxDecision::RequestedSkip ||
+           decision == AtxDecision::DenseSkip ||
            decision == AtxDecision::CostSkip ||
            (decision == AtxDecision::InvalidEstimate && legacy_skip);
 }
@@ -411,6 +412,102 @@ void record_attribute_index_metrics(
     metrics.attribute_string_directory_bytes = plan.index_metrics.string_directory_bytes;
 }
 
+// Both index orders re-evaluate the complete WHERE and exact spatial predicate.
+// No partial rows are published when a candidate read is incomplete.
+std::optional<QueryResult> scan_joint_candidates(
+    GdbTableParser& table, const QueryRequest& request, const CompiledWhere& expression,
+    const FieldDescriptor* geom_field, size_t geometry_field_index,
+    const std::vector<RowSlot>& candidates, QueryResult fused, double candidate_lookup_ms,
+    CombinedClock::time_point total_start) {
+    const bool has_z =
+        ((table.header().geom_type_full >> 24U) &
+         (1U << 7U)) != 0;
+    const bool has_m =
+        ((table.header().geom_type_full >> 24U) &
+         (1U << 6U)) != 0;
+    GdbGeomDecoder decoder(
+        geom_field->xorig, geom_field->yorig,
+        geom_field->xyscale,
+        geom_field->zorig, geom_field->zscale,
+        geom_field->morig, geom_field->mscale,
+        has_z, has_m);
+
+    const auto scan_start = CombinedClock::now();
+    fused.matched_fids.reserve(candidates.size());
+    const uint64_t scanned =
+        table.scan_field_candidates(
+            candidates,
+            [&](RowSlot fid,
+                const FieldRef* fields,
+                int field_count) {
+                if (fields == nullptr ||
+                    geometry_field_index >=
+                        static_cast<size_t>(field_count)) {
+                    return false;
+                }
+                const SpatialRefDecision decision =
+                    evaluate_spatial_ref(
+                        fields[geometry_field_index],
+                        decoder,
+                        request.xmin, request.ymin,
+                        request.xmax, request.ymax,
+                        fused.spatial_metrics);
+                if (decision == SpatialRefDecision::Invalid) {
+                    fused.status = QueryStatus::Unsupported;
+                    fused.error = "source geometry predicate could not be evaluated completely";
+                    return false;
+                }
+                if (decision != SpatialRefDecision::Match)
+                    return true;
+
+                ++fused.combined_metrics.spatial_match_count;
+                ++fused.combined_metrics.attribute_tested;
+                if (evaluate_where(
+                        expression, fields, field_count)) {
+                    fused.matched_fids.push_back(fid);
+                }
+                return true;
+            });
+    const double fused_scan_ms = elapsed_ms(scan_start);
+
+    if (fused.status != QueryStatus::Ok) {
+        fused.matched_fids.clear();
+        fused.combined_metrics.total_ms = elapsed_ms(total_start);
+        return fused;
+    }
+
+    if (scanned == candidates.size()) {
+        std::sort(fused.matched_fids.begin(),
+                  fused.matched_fids.end());
+        fused.matched_fids.erase(
+            std::unique(fused.matched_fids.begin(),
+                        fused.matched_fids.end()),
+            fused.matched_fids.end());
+        fused.combined_metrics.final_match_count =
+            fused.matched_fids.size();
+        fused.combined_metrics.fused_candidate_scan_ms =
+            fused_scan_ms;
+        fused.combined_metrics.spatial_ms =
+            candidate_lookup_ms + fused_scan_ms;
+        fused.spatial_metrics.geometry_scan_ms =
+            fused_scan_ms;
+        fused.spatial_metrics.total_ms =
+            candidate_lookup_ms + fused_scan_ms;
+        fused.combined_metrics.total_ms =
+            elapsed_ms(total_start);
+
+        if (fused.spatial_metrics.invalid_geometries != 0) {
+            fused.fallback_reason =
+                std::to_string(
+                    fused.spatial_metrics.invalid_geometries) +
+                " candidate geometries had explicit "
+                "decode/topology errors";
+        }
+        return fused;
+    }
+    return std::nullopt;
+}
+
 } // namespace
 
 // 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
@@ -499,13 +596,17 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     const auto estimate = estimate_points(request);
     std::optional<SpatialCandidatePlan> spatial_plan;
 
+    const bool automatic = request.atx_policy == AtxPolicy::AutoOrder;
+    const bool prefer_attribute = request.atx_policy == AtxPolicy::AttributeFirst;
+    const auto policy = automatic || prefer_attribute ? AtxPolicy::Legacy : request.atx_policy;
+    bool dense_attribute = false;
+    bool early_read_failed = false;
     // Selective SPX candidates can be spatially checked and WHERE-rechecked
     // from one parsed row. This removes the old geometry pass followed by a
     // second nullable/layout/field pass. All output remains local until the
     // complete candidate scan succeeds; any failure falls through unchanged.
     // Preserve fusion for adaptive queries. Forced policies exercise stage two.
-    if (predicate.has_value() && (request.atx_policy == AtxPolicy::Legacy ||
-                                  request.atx_policy == AtxPolicy::Adaptive)) {
+    if (predicate.has_value() && (policy == AtxPolicy::Legacy || policy == AtxPolicy::Adaptive)) {
         const FieldDescriptor* geom_field = geometry_field();
         const size_t feature_count = parser_->active_feature_count();
         const RowSlot fid_slot_count = parser_->feature_count();
@@ -523,8 +624,58 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                   *geom_field,
                   request.xmin, request.ymin,
                   request.xmax, request.ymax);
+        // Global ATX cardinality is comparable across windows on this open table.
+        // Re-read the index even for a prior zero: history never supplies FIDs.
+        bool try_atx = prefer_attribute;
+        if (automatic && feature_count != 0) {
+            for (const auto& item : atx_cardinalities_) {
+                if (item.clause != request.where_clause) continue;
+                const double fraction = static_cast<double>(item.candidates) / feature_count;
+                const double spatial_ratio = estimate.planning_ratio(estimated_coverage);
+                // Require a threefold reduction to offset scattered row reads.
+                // These bounds are plan preferences, never result limits.
+                try_atx = item.candidates <= kAtxBypassMaxCandidates &&
+                    fraction <= 0.02 && fraction * 3.0 < spatial_ratio;
+                dense_attribute = fraction >= 0.5;
+                break;
+            }
+        }
+        if (try_atx && geom_field && feature_count && fid_slot_count &&
+            geometry_field_index < parser_->fields().size()) {
+            auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);
+            if (atx.available && query_attribute_candidates(
+                    atx, fid_slot_count, *predicate,
+                    make_value_context(predicate->field_index, predicate->temporal_milliseconds.has_value()))) {
+                QueryResult early;
+                early.execution_path = "spatial-where:atx-first";
+                auto& m = early.combined_metrics;
+                record_attribute_index_metrics(atx, m);
+                m.used_attribute_index = true;
+                m.attribute_ms = atx.metadata_ms + atx.index_metrics.total_ms;
+                m.attribute_candidate_count = atx.fids.size();
+                m.atx_trace.decision = AtxDecision::AttributeFirst;
+                m.atx_trace.input_rows = feature_count;
+                m.fused_spatial_attribute_scan = true;
+                m.spatial_candidate_count = m.fused_candidate_count = atx.fids.size();
+                early.spatial_metrics.feature_count = feature_count;
+                early.spatial_metrics.candidate_count = atx.fids.size();
+                early.spatial_metrics.candidate_ratio = static_cast<double>(atx.fids.size()) / feature_count;
+                early.spatial_metrics.estimated_coverage = estimated_coverage;
+                early.spatial_metrics.point_estimate = estimate;
+                early.spatial_metrics.spx_bypassed = true;
+                if (auto completed = scan_joint_candidates(
+                        *parser_, request, expression, geom_field, geometry_field_index,
+                        atx.fids, std::move(early), 0.0, total_start))
+                    return std::move(*completed);
+            }
+            // An unavailable or incomplete early probe must not narrow the fallback.
+            early_read_failed = true;
+            append_reason(result.fallback_reason, atx.reason.empty()
+                ? "ATX-first candidate read incomplete; spatial plan retried"
+                : atx.reason);
+        }
         const bool fused_shape_supported =
-            geom_field != nullptr && feature_count != 0 &&
+            !early_read_failed && geom_field != nullptr && feature_count != 0 &&
             fid_slot_count != 0 &&
             geometry_field_index < parser_->fields().size() &&
             estimate.planning_ratio(estimated_coverage) <= kFusedCoverageThreshold &&
@@ -579,92 +730,10 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                         fused.spatial_metrics.candidate_lookup_ms =
                             candidate_lookup_ms;
 
-                        const bool has_z =
-                            ((parser_->header().geom_type_full >> 24U) &
-                             (1U << 7U)) != 0;
-                        const bool has_m =
-                            ((parser_->header().geom_type_full >> 24U) &
-                             (1U << 6U)) != 0;
-                        GdbGeomDecoder decoder(
-                            geom_field->xorig, geom_field->yorig,
-                            geom_field->xyscale,
-                            geom_field->zorig, geom_field->zscale,
-                            geom_field->morig, geom_field->mscale,
-                            has_z, has_m);
-
-                        const auto scan_start = CombinedClock::now();
-                        fused.matched_fids.reserve(candidates.size());
-                        const uint64_t scanned =
-                            parser_->scan_field_candidates(
-                                candidates,
-                                [&](RowSlot fid,
-                                    const FieldRef* fields,
-                                    int field_count) {
-                                    if (fields == nullptr ||
-                                        geometry_field_index >=
-                                            static_cast<size_t>(field_count)) {
-                                        return false;
-                                    }
-                                    const SpatialRefDecision decision =
-                                        evaluate_spatial_ref(
-                                            fields[geometry_field_index],
-                                            decoder,
-                                            request.xmin, request.ymin,
-                                            request.xmax, request.ymax,
-                                            fused.spatial_metrics);
-                                    if (decision == SpatialRefDecision::Invalid) {
-                                        fused.status = QueryStatus::Unsupported;
-                                        fused.error = "source geometry predicate could not be evaluated completely";
-                                        return false;
-                                    }
-                                    if (decision != SpatialRefDecision::Match)
-                                        return true;
-
-                                    ++fused.combined_metrics.spatial_match_count;
-                                    ++fused.combined_metrics.attribute_tested;
-                                    if (evaluate_where(
-                                            expression, fields, field_count)) {
-                                        fused.matched_fids.push_back(fid);
-                                    }
-                                    return true;
-                                });
-                        const double fused_scan_ms = elapsed_ms(scan_start);
-
-                        if (fused.status != QueryStatus::Ok) {
-                            fused.matched_fids.clear();
-                            fused.combined_metrics.total_ms = elapsed_ms(total_start);
-                            return fused;
-                        }
-
-                        if (scanned == candidates.size()) {
-                            std::sort(fused.matched_fids.begin(),
-                                      fused.matched_fids.end());
-                            fused.matched_fids.erase(
-                                std::unique(fused.matched_fids.begin(),
-                                            fused.matched_fids.end()),
-                                fused.matched_fids.end());
-                            fused.combined_metrics.final_match_count =
-                                fused.matched_fids.size();
-                            fused.combined_metrics.fused_candidate_scan_ms =
-                                fused_scan_ms;
-                            fused.combined_metrics.spatial_ms =
-                                candidate_lookup_ms + fused_scan_ms;
-                            fused.spatial_metrics.geometry_scan_ms =
-                                fused_scan_ms;
-                            fused.spatial_metrics.total_ms =
-                                candidate_lookup_ms + fused_scan_ms;
-                            fused.combined_metrics.total_ms =
-                                elapsed_ms(total_start);
-
-                            if (fused.spatial_metrics.invalid_geometries != 0) {
-                                fused.fallback_reason =
-                                    std::to_string(
-                                        fused.spatial_metrics.invalid_geometries) +
-                                    " candidate geometries had explicit "
-                                    "decode/topology errors";
-                            }
-                            return fused;
-                        }
+                        if (auto completed = scan_joint_candidates(
+                                *parser_, request, expression, geom_field, geometry_field_index,
+                                candidates, std::move(fused), candidate_lookup_ms, total_start))
+                            return std::move(*completed);
                     }
                 }
             }
@@ -727,17 +796,20 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
 
         const bool legacy_skip = should_bypass_attribute_index(
             evaluation_candidates.size(), parser_->active_feature_count());
-        if (request.atx_policy == AtxPolicy::Adaptive && attribute.available) {
+        if (dense_attribute || early_read_failed) {
+            trace = decide_atx(AtxPolicy::RecheckOnly, {}, evaluation_candidates.size(), legacy_skip);
+            if (dense_attribute) trace.decision = AtxDecision::DenseSkip;
+        } else if (policy == AtxPolicy::Adaptive && attribute.available) {
             trace = adaptive_atx(request, evaluation_candidates.size(), legacy_skip);
             stage_start = CombinedClock::now();
         } else {
-            trace = decide_atx(request.atx_policy, request.atx_estimate,
+            trace = decide_atx(policy, request.atx_estimate,
                                evaluation_candidates.size(), legacy_skip);
         }
         if (!attribute.available) {
             trace.decision = AtxDecision::Unavailable;
             trace.direct_us = trace.indexed_us = -1;
-            append_reason(result.fallback_reason, attribute.reason);
+            if (!early_read_failed) append_reason(result.fallback_reason, attribute.reason);
         } else if (skip_atx(trace.decision, legacy_skip)) {
             result.combined_metrics.attribute_index_bypassed = true;
         } else {

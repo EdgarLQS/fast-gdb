@@ -275,6 +275,9 @@ if(FAST_GDB_BUILD_TOOLS)
     add_executable(fast_gdb_window_benchmark EXCLUDE_FROM_ALL
         tools/atx_calibration/windows.cpp)
     target_link_libraries(fast_gdb_window_benchmark PRIVATE fast_gdb_internal)
+    add_executable(fast_gdb_order_benchmark EXCLUDE_FROM_ALL
+        tools/atx_calibration/order.cpp)
+    target_link_libraries(fast_gdb_order_benchmark PRIVATE fast_gdb_internal)
 endif()
 
 # These static libraries are linked into the shared runtime and GDAL module.

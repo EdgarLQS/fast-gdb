@@ -283,3 +283,75 @@ TEST(QueryEngineTest, AdaptiveAtxLearnsOnlySuccessfulRequests) {
     ASSERT_TRUE(engine.open());
     EXPECT_EQ(engine.query(q).combined_metrics.atx_trace.prior_samples, 0u);
 }
+
+TEST(QueryEngineTest, AutoOrderRechecksCandidatesAndResetsOnOpen) {
+    auto root = std::filesystem::absolute(__FILE__).parent_path();
+    for (int i = 0; i < 4; ++i) root = root.parent_path();
+    GdbCatalog catalog;
+    ASSERT_TRUE(catalog.scan((root / "test_data/gdb/acceptance_metadata.gdb").string()));
+    CatalogResolver resolver(catalog);
+    ASSERT_TRUE(resolver.load());
+    const auto roads = resolver.resolve("roads");
+    ASSERT_TRUE(roads.has_value());
+    QueryEngine engine(catalog, *roads);
+    ASSERT_TRUE(engine.open());
+    QueryRequest q;
+    q.kind = QueryKind::SpatialWhere;
+    q.xmin = -180;
+    q.ymin = -90;
+    q.xmax = 180;
+    q.ymax = 90;
+    for (const char* clause : {"road_id >= 2", "status = 'OPEN'", "road_id = 9999",
+                               "road_id = 2 OR road_id = 3"}) {
+        q.where_clause = clause;
+        q.atx_policy = AtxPolicy::RecheckOnly;
+        const auto expected = engine.query(q);
+        ASSERT_EQ(expected.status, QueryStatus::Ok);
+        q.atx_policy = AtxPolicy::AttributeFirst;
+        const auto r = engine.query(q);
+        ASSERT_EQ(r.status, QueryStatus::Ok);
+        EXPECT_EQ(r.matched_fids, expected.matched_fids);
+        const bool eligible = q.where_clause.find(" OR ") == std::string::npos;
+        EXPECT_EQ(r.combined_metrics.used_attribute_index, eligible);
+        EXPECT_EQ(r.combined_metrics.atx_trace.decision == AtxDecision::AttributeFirst, eligible);
+    }
+    q.atx_policy = AtxPolicy::AutoOrder;
+    q.where_clause = "road_id >= 2";
+    q.limit = 1;
+    q.offset = 1;
+    const auto first = engine.query(q);
+    ASSERT_EQ(first.status, QueryStatus::Ok);
+    ASSERT_TRUE(first.combined_metrics.used_attribute_index);
+    const auto dense = engine.query(q);
+    ASSERT_EQ(dense.status, QueryStatus::Ok);
+    EXPECT_EQ(dense.matched_fids, first.matched_fids);
+    EXPECT_EQ(dense.combined_metrics.atx_trace.decision, AtxDecision::DenseSkip);
+    q.where_clause = "road_id = 9999";
+    q.cancel_requested = [] { return true; };
+    EXPECT_EQ(engine.query(q).status, QueryStatus::Cancelled);
+    q.cancel_requested = {};
+    const auto cold = engine.query(q);
+    ASSERT_EQ(cold.status, QueryStatus::Ok);
+    EXPECT_NE(cold.combined_metrics.atx_trace.decision, AtxDecision::AttributeFirst);
+    q.xmin = -179;
+    const auto empty = engine.query(q);
+    ASSERT_EQ(empty.status, QueryStatus::Ok);
+    EXPECT_EQ(empty.combined_metrics.atx_trace.decision, AtxDecision::AttributeFirst);
+    EXPECT_TRUE(empty.combined_metrics.used_attribute_index);
+    EXPECT_TRUE(empty.matched_fids.empty());
+    ASSERT_TRUE(engine.open());
+    EXPECT_NE(engine.query(q).combined_metrics.atx_trace.decision, AtxDecision::AttributeFirst);
+
+    const auto points = resolver.resolve("root_points");
+    ASSERT_TRUE(points.has_value());
+    QueryEngine unindexed(catalog, *points);
+    ASSERT_TRUE(unindexed.open());
+    q.atx_policy = AtxPolicy::AttributeFirst;
+    q.xmin = -180;
+    q.offset = q.limit = 0;
+    q.where_clause = "point_id >= 2";
+    const auto fallback = unindexed.query(q);
+    ASSERT_EQ(fallback.status, QueryStatus::Ok);
+    EXPECT_FALSE(fallback.combined_metrics.used_attribute_index);
+    EXPECT_EQ(fallback.matched_fids.size(), 2u);
+}

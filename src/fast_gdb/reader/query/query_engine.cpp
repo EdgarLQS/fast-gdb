@@ -177,6 +177,7 @@ bool QueryEngine::open() {
     }
     opened_ = false;
     atx_history_.clear();
+    atx_cardinalities_.clear();
     point_histogram_.reset();
     spatial_proof_.reset();
     histogram_failed_ = false;
@@ -313,6 +314,20 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
     if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::Adaptive &&
         output.status == QueryStatus::Ok)
         observe_atx(request, output);
+    // Only learn global counts from complete validated index reads. Neither
+    // pagination nor the spatial window changes this pre-intersection count.
+    if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::AutoOrder &&
+        output.status == QueryStatus::Ok && output.combined_metrics.used_attribute_index &&
+        request.where_clause.size() <= 4096) {
+        auto it = std::find_if(atx_cardinalities_.begin(), atx_cardinalities_.end(),
+            [&](const auto& item) { return item.clause == request.where_clause; });
+        const size_t n = output.combined_metrics.attribute_candidate_count;
+        if (it != atx_cardinalities_.end()) it->candidates = n;
+        else {
+            if (atx_cardinalities_.size() == 16) atx_cardinalities_.erase(atx_cardinalities_.begin());
+            atx_cardinalities_.push_back({request.where_clause, n});
+        }
+    }
     return output;
 }
 

@@ -56,11 +56,12 @@ enum class QueryStatus {
 
 const char* query_status_name(QueryStatus status) noexcept;
 
-// Controls the second stage of SpatialWhere only. Default keeps fused scans.
-enum class AtxPolicy { Legacy, RecheckOnly, PreferIndex, Cost, Adaptive };
+// AutoOrder learns global ATX cardinality after a successful spatial-first probe.
+// AttributeFirst explicitly tries ATX before spatial filtering. Both may fall back.
+enum class AtxPolicy { Legacy, RecheckOnly, PreferIndex, Cost, Adaptive, AutoOrder, AttributeFirst };
 enum class AtxDecision {
     NotApplicable, Fused, Unavailable, LegacySkip, LegacyProbe,
-    RequestedSkip, RequestedProbe, CostSkip, CostProbe, InvalidEstimate
+    RequestedSkip, RequestedProbe, CostSkip, CostProbe, InvalidEstimate, AttributeFirst, DenseSkip
 };
 
 // Caller-supplied estimates in microseconds, for the current predicate.
@@ -231,6 +232,8 @@ inline std::string explain_spatial_where(const QueryResult& result) {
     const auto& t = m.atx_trace;
     const char* reason = "not_applicable";
     switch (t.decision) {
+        case AtxDecision::AttributeFirst: reason = "attribute_first"; break;
+        case AtxDecision::DenseSkip: reason = "dense_skip"; break;
         case AtxDecision::NotApplicable: break;
         case AtxDecision::Fused: reason = "fused"; break;
         case AtxDecision::Unavailable: reason = "unavailable"; break;
@@ -245,6 +248,8 @@ inline std::string explain_spatial_where(const QueryResult& result) {
     std::string text = result.execution_path + " atx_decision=" + reason +
         " input_rows=" + std::to_string(t.input_rows) +
         " used_atx=" + (m.used_attribute_index ? "true" : "false") +
+        " atx_candidates=" + std::to_string(m.attribute_candidate_count) +
+        " spatial_candidates=" + std::to_string(m.spatial_candidate_count) +
         " tested=" + std::to_string(m.attribute_tested) +
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
@@ -500,6 +505,11 @@ private:
         bool matches(const QueryRequest&, size_t) const;
     };
     std::vector<AtxHistory> atx_history_;
+    struct AtxCardinality {
+        std::string clause;
+        size_t candidates;
+    };
+    std::vector<AtxCardinality> atx_cardinalities_;
     AtxTrace adaptive_atx(const QueryRequest&, size_t, bool) const;
     void observe_atx(const QueryRequest&, const QueryResult&);
 
