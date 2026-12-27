@@ -737,6 +737,29 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     auto& stats = result.combined_metrics.attribute_estimate;
     if (request.sample_attribute_density && !request.cancel_requested)
         stats = estimate_attribute(expression);
+    // Pair spatial and attribute outcomes from the SAME active slots. A
+    // spatially clustered value can be locally dense even when rare globally.
+    if (request.sample_joint_density && !request.cancel_requested && geometry_field() &&
+        expression.integer_predicate()) {
+        const auto start = CombinedClock::now();
+        const auto rows = parser_->active_feature_count();
+        const auto slots = detail::sample_active_slots(*parser_, rows);
+        const auto& fields = parser_->fields();
+        size_t geom = 0;
+        while (geom < fields.size() && fields[geom].type != FieldType::Geometry) ++geom;
+        if (!slots.empty() && geom < fields.size()) {
+            QueryResult sample;
+            auto measured = scan_joint_candidates(*parser_, request, expression,
+                geometry_field(), geom, slots, std::move(sample), 0, start);
+            if (measured && measured->status == QueryStatus::Ok && source_current()) {
+                stats.joint_samples = slots.size();
+                stats.window_samples = measured->combined_metrics.spatial_match_count;
+                stats.joint_hits = measured->matched_fids.size();
+                stats.joint_rows = double(stats.joint_hits) * rows / slots.size();
+                stats.joint_ms = elapsed_ms(start);
+            }
+        }
+    }
     const auto predicate = expression.indexable_predicate();
     const auto estimate = estimate_points(request);
     std::optional<SpatialCandidatePlan> spatial_plan;
@@ -1031,7 +1054,8 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
         const detail::RecheckContext input{
             evaluation_candidates.size(), parser_->active_feature_count(), attribute.available,
             result.combined_metrics.order_plan, early_read_failed,
-            automatic && !scan_masks_.empty() && result.combined_metrics.used_spatial_index};
+            automatic && !scan_masks_.empty() && result.combined_metrics.used_spatial_index,
+            automatic && stats.window_samples >= 64 && stats.joint_hits * 2 >= stats.window_samples};
         const auto recheck = detail::plan_recheck(policy, request.atx_estimate, input,
             [&](bool small) { return adaptive_atx(request, input.rows, small); });
         trace = recheck.trace;

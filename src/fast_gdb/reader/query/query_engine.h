@@ -145,9 +145,12 @@ struct QueryRequest {
     bool profile_fused_scan = false;
     // Opt in to bounded sampling of one integer WHERE column in SpatialWhere.
     bool sample_attribute_density = false;
+    bool sample_joint_density = false;
 };
 
 struct AttributeEstimate {
+    size_t joint_samples = 0, window_samples = 0, joint_hits = 0;
+    double joint_rows = 0, joint_ms = 0;
     size_t samples = 0;
     double null_ratio = 0;
     double distinct_values = 0;
@@ -298,6 +301,13 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
     const auto& stats = m.attribute_estimate;
+    if (stats.joint_samples) {
+        text += " joint_samples=" + std::to_string(stats.joint_samples) +
+                " window_samples=" + std::to_string(stats.window_samples) +
+                " joint_hits=" + std::to_string(stats.joint_hits) +
+                " estimated_joint_rows=" + std::to_string(stats.joint_rows) +
+                " joint_ms=" + std::to_string(stats.joint_ms);
+    }
     if (stats.samples) {
         text += " attribute_samples=" + std::to_string(stats.samples) +
                 " null_ratio=" + std::to_string(stats.null_ratio) +

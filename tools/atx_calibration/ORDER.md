@@ -134,3 +134,7 @@ python3 tools/atx_calibration/generate.py "$work/hot.gdb" --skew-null
 在均匀层对 score = 7 做三次新进程对照，预先让样本覆盖冷启动策略的试验版首查中位数为 411.75 ms。保留 cold-fused 的最终版开启采样后首查中位数为 88.39 ms，其中统计构建中位数为 6.49 ms。同期关闭采样为 105.22 ms。操作系统缓存未清空，样本量小且耗时波动大，不能推断采样本身会加速首查。
 
 Linux、g++ -O2 直接构建。环境缺少 Python osgeo，使用现有均匀图层及按上述规则通过 GDAL C API 新建的偏斜图层，Python 生成脚本仅做语法检查。未执行完整 CMake/GTest 和 Windows 构建。
+
+## P12.3 联合选择率
+
+显式开启 sample_joint_density 时，在同一批至多 8192 个活动行上执行空间和属性判断，估算查询分页前的联合行数。AutoOrder 在窗口样本至少 64 条且局部命中率达到一半时省去空间过滤后的 ATX 探测。样本不作为结果。cardinality 的偏斜用例验证全命中窗口和全 NULL 窗口。

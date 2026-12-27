@@ -70,6 +70,24 @@ int main(int argc, char** argv) {
                   << ',' << stats.distinct_values << ',' << stats.null_ratio << ',' << stats.samples
                   << ',' << stats.cache_hit << ',' << stats.build_ms << ',' << r.execution_path << '\n';
     }
+    if (skew) {
+        QueryRequest local = q;
+        local.sample_joint_density = true;
+        local.where_clause = "score = 0";
+        local.ymin = 99.5;
+        local.ymax = 299.5;
+        const auto hot = engine.query(local);
+        const auto& j = hot.combined_metrics.attribute_estimate;
+        if (hot.status != QueryStatus::Ok || hot.matched_fids.size() != 200000 ||
+            j.window_samples < 64 || j.joint_hits != j.window_samples ||
+            std::abs(j.joint_rows - 200000) > 2000) return 3;
+        local.ymin = -1;
+        local.ymax = 99.5;
+        const auto empty = engine.query(local);
+        const auto& z = empty.combined_metrics.attribute_estimate;
+        if (empty.status != QueryStatus::Ok || !empty.matched_fids.empty() ||
+            z.window_samples < 64 || z.joint_hits) return 4;
+    }
     if (!engine.open()) return 2;
     const auto reopened = engine.query(q);
     return reopened.status == QueryStatus::Ok && reopened.combined_metrics.attribute_estimate.samples &&

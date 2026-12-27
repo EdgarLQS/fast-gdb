@@ -77,6 +77,7 @@ struct RecheckContext {
     const CandidateOrderPlan& order;
     bool early_read_failed;
     bool after_block_fallback;
+    bool locally_dense = false;
 };
 
 struct RecheckPlan {
@@ -94,6 +95,8 @@ inline RecheckPlan plan_recheck(AtxPolicy policy, const AtxEstimate& estimate,
     const bool small = small_spatial_set(input.rows, input.active);
     if (!input.available) {
         t.decision = AtxDecision::Unavailable;
+    } else if (input.locally_dense) {
+        t.decision = AtxDecision::DenseSkip;
     } else if (!input.order.from_sample && input.order.attribute_work_rows >= 0 && input.active &&
                static_cast<double>(input.order.attribute_rows) / input.active >= 0.5) {
         t.decision = AtxDecision::DenseSkip;
