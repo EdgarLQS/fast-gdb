@@ -4,6 +4,9 @@
 #include <gtest/gtest.h>
 #include "attribute_index_binding.h"
 #include "query_engine.h"
+#include "fid_intersection.h"
+#include <algorithm>
+#include <iterator>
 #include "catalog_resolver.h"
 #include "gdb_catalog.h"
 #include <filesystem>
@@ -354,4 +357,32 @@ TEST(QueryEngineTest, AutoOrderRechecksCandidatesAndResetsOnOpen) {
     ASSERT_EQ(fallback.status, QueryStatus::Ok);
     EXPECT_FALSE(fallback.combined_metrics.used_attribute_index);
     EXPECT_EQ(fallback.matched_fids.size(), 2u);
+}
+
+TEST(QueryEngineTest, IntersectionReusesInputAndPreservesFullWidthIds) {
+    const auto verify = [](FidList a, FidList b, const std::string& method) {
+        FidList expected;
+        std::set_intersection(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(expected));
+        const auto* storage = a.size() > b.size() ? b.data() : a.data();
+        const std::string used = intersect_unique_fids(a, b);
+        EXPECT_EQ(used, method);
+        EXPECT_EQ(a, expected);
+        if (!a.empty()) EXPECT_EQ(a.data(), storage);
+    };
+    const auto max = std::numeric_limits<RowSlot>::max();
+    verify({}, {1, 2}, "empty");
+    verify({1, 2}, {3, 4}, "empty");
+    verify({max - 4, max - 2, max}, {max - 2, max - 1, max}, "range");
+    verify({1, 3, 4, 5, 7}, {3, 4, 5}, "range");
+    verify({1, 3, max}, {3, 6, max}, "merge");
+    FidList a, b;
+    for (RowSlot i = 0; i < 70000; ++i) {
+        if (i % 2 == 0) a.push_back(max - 69999 + i);
+        if (i % 3 == 0) b.push_back(max - 69999 + i);
+    }
+    verify(a, b, "bitmap");
+    verify(a, {max - 69999, max - 32769, max - 1}, "gallop");
+    for (auto& id : a) id = (id - (max - 69999)) << 32;
+    for (auto& id : b) id = (id - (max - 69999)) << 32;
+    verify(b, a, "merge");
 }

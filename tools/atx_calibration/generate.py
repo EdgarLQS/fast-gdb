@@ -4,8 +4,8 @@ from pathlib import Path
 from osgeo import ogr, osr
 
 ogr.UseExceptions()
-if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--clustered"):
-    raise SystemExit("generate.py path.gdb [--clustered]")
+if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--clustered", "--permuted")):
+    raise SystemExit("generate.py path.gdb [--clustered|--permuted]")
 path = Path(sys.argv[1])
 clustered = len(sys.argv) == 3 and sys.argv[2] == "--clustered"
 if path.exists() or path.suffix != ".gdb":
@@ -20,6 +20,8 @@ definition = layer.GetLayerDefn()
 for i in range(1_000_000):
     f = ogr.Feature(definition)
     x = i % 1000
+    if len(sys.argv) == 3 and sys.argv[2] == "--permuted":
+        x = (x * 317) % 1000
     if clustered:
         x = x / 8 if x < 800 else 100 + (x - 800) * 4.5
     point.SetPoint_2D(0, x, i // 1000)

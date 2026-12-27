@@ -2,6 +2,7 @@
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
 #include "query_engine.h"
+#include "fid_intersection.h"
 #include "gdb_indexes.h"
 #include "gdb_attribute_value_cache.h"
 #include "query_where_internal.h"
@@ -774,7 +775,8 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
 
     std::vector<RowSlot> evaluation_candidates =
         std::move(spatial.matched_fids);
-    std::sort(evaluation_candidates.begin(), evaluation_candidates.end());
+    if (!std::is_sorted(evaluation_candidates.begin(), evaluation_candidates.end()))
+        std::sort(evaluation_candidates.begin(), evaluation_candidates.end());
     evaluation_candidates.erase(
         std::unique(evaluation_candidates.begin(), evaluation_candidates.end()),
         evaluation_candidates.end());
@@ -826,8 +828,10 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 result.combined_metrics.attribute_candidate_count =
                     attribute.fids.size();
                 const auto intersection_start = CombinedClock::now();
-                evaluation_candidates = intersect_sorted_fids(
-                    evaluation_candidates, attribute.fids);
+                // ATX readers publish sorted unique FIDs. Spatial hits were
+                // normalized above. Both buffers are private to this query.
+                result.combined_metrics.intersection_method =
+                    detail::intersect_unique_fids(evaluation_candidates, attribute.fids);
                 result.combined_metrics.intersection_ms =
                     elapsed_ms(intersection_start);
             } else {

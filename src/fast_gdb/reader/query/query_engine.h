@@ -178,6 +178,7 @@ struct CombinedQueryMetrics {
     double spatial_ms = 0.0;
     double attribute_ms = 0.0;
     double intersection_ms = 0.0;
+    std::string intersection_method;
     double total_ms = 0.0;
     double fused_candidate_scan_ms = 0.0;
 
@@ -253,6 +254,9 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         " tested=" + std::to_string(m.attribute_tested) +
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
+    if (!m.intersection_method.empty())
+        text += " intersection=" + m.intersection_method +
+                " intersection_ms=" + std::to_string(m.intersection_ms);
     const auto& spatial = result.spatial_metrics;
     if (spatial.point_estimate.samples) {
         text += " area_ratio=" + std::to_string(spatial.estimated_coverage) +
