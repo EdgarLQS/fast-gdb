@@ -161,6 +161,11 @@ public:
                                double xmin, double ymin,
                                double xmax, double ymax);
 
+    /** 从二维点、多点、折线的实际坐标计算边界，不信任头部包围盒。
+     * 空值、格式异常或需完整模型验证的几何返回 nullopt，调用方应回退。
+     */
+    std::optional<GdbBbox> try_xy_bounds(const uint8_t* data, size_t size) const;
+
     /** 尝试从几何头部快速读取包围盒。
      * @param data 几何二进制数据。
      * @param size 数据长度，单位为字节。

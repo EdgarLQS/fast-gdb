@@ -10,6 +10,10 @@ bool decode_spatial_source_bounds(const FieldRef& geometry,
     bounds.reset();
     if (geometry.is_null || geometry.byte_len == 0) return true;
     if (!geometry.data) return false;
+    if (auto xy = decoder.try_xy_bounds(geometry.data, geometry.byte_len)) {
+        bounds = xy;
+        return true;
+    }
     const auto model = decoder.decode_model(geometry.data, geometry.byte_len);
     if (!model.valid()) return false;
     if (model.status == GeometryStatus::Null || model.status == GeometryStatus::Empty) return true;
@@ -59,8 +63,13 @@ bool decode_spatial_source_bounds(const FieldRef& geometry,
                 break;
             case GeometryKind::Polygon:
             case GeometryKind::MultiPolygon:
-                for (const auto& ring : model.multipolygon.rings)
-                    for (const auto& value : ring.points) if (!point(value)) return false;
+                // Topology validation already computed each normalized ring's
+                // exact grid envelope. Never substitute the stored blob bbox.
+                for (const auto& ring : model.multipolygon.rings) {
+                    const auto& box = ring.bbox;
+                    if (!box.initialized || !point({box.xmin, box.ymin}) ||
+                        !point({box.xmax, box.ymax})) return false;
+                }
                 break;
             default: return false;
         }

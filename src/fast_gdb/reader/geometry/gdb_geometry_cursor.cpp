@@ -82,35 +82,36 @@ bool read_bbox(Cursor& cursor) {
            cursor.read_varuint(ignored);
 }
 
-bool read_part_sizes(Cursor& cursor, uint64_t point_count,
-                     uint64_t part_count,
-                     std::vector<size_t>& part_sizes) {
+static bool parse_part_sizes(Cursor& cursor, uint64_t point_count,
+                             uint64_t part_count, std::vector<size_t>* sizes) {
     if (part_count == 0 || part_count > point_count ||
         point_count > std::numeric_limits<uint32_t>::max() ||
         part_count > cursor.remaining() + 1)
         return false;
 
-    part_sizes.assign(static_cast<size_t>(part_count), 0);
+    if (sizes) sizes->assign(static_cast<size_t>(part_count), 0);
     uint64_t assigned = 0;
     for (uint64_t index = 0; index + 1 < part_count; ++index) {
         uint64_t part_size = 0;
         if (!cursor.read_varuint(part_size) || part_size == 0 ||
             part_size > point_count - assigned)
             return false;
-        part_sizes[static_cast<size_t>(index)] =
-            static_cast<size_t>(part_size);
+        if (sizes) (*sizes)[static_cast<size_t>(index)] = static_cast<size_t>(part_size);
         assigned += part_size;
     }
     const uint64_t final_size = point_count - assigned;
     if (final_size == 0) return false;
-    part_sizes.back() = static_cast<size_t>(final_size);
+    if (sizes) sizes->back() = static_cast<size_t>(final_size);
     return true;
 }
 
-bool read_xy(Cursor& cursor, size_t count,
-             std::vector<GridPoint>& points) {
-    if (count > cursor.remaining() / 2) return false;
-    points.assign(count, {});
+bool read_part_sizes(Cursor& cursor, uint64_t point_count,
+                     uint64_t part_count, std::vector<size_t>& sizes) {
+    return parse_part_sizes(cursor, point_count, part_count, &sizes);
+}
+
+template<class Visitor>
+static bool visit_xy(Cursor& cursor, size_t count, Visitor visit) {
     int64_t x = 0;
     int64_t y = 0;
     for (size_t index = 0; index < count; ++index) {
@@ -119,10 +120,18 @@ bool read_xy(Cursor& cursor, size_t count,
         if (!cursor.read_varint(dx) || !cursor.read_varint(dy) ||
             !add_checked(x, dx) || !add_checked(y, dy))
             return false;
-        points[index].x = x;
-        points[index].y = y;
+        visit(index, x, y);
     }
     return true;
+}
+
+bool read_xy(Cursor& cursor, size_t count, std::vector<GridPoint>& points) {
+    if (count > cursor.remaining() / 2) return false;
+    points.assign(count, {});
+    return visit_xy(cursor, count, [&](size_t index, int64_t x, int64_t y) {
+        points[index].x = x;
+        points[index].y = y;
+    });
 }
 
 bool read_z_ordinates(Cursor& cursor,
@@ -276,4 +285,45 @@ bool read_curve_tail(Cursor& cursor,
 
 
 }  // namespace geometry_detail
+
+std::optional<GdbBbox> GdbGeomDecoder::try_xy_bounds(const uint8_t* data, size_t size) const {
+    using namespace geometry_detail;
+    Cursor cursor(data, size);
+    uint64_t type = 0;
+    if (!cursor.read_varuint(type) || !std::isfinite(xyscale_) || xyscale_ <= 0)
+        return std::nullopt;
+    const auto base = static_cast<uint8_t>(type & 0xff);
+    const bool point = base == 1 || base == 52;
+    const bool line = base == 3 || base == 50;
+    const bool multipoint = base == 8 || base == 53;
+    if ((!point && !line && !multipoint) || type_has_z(base, type, layer_has_z_) ||
+        type_has_m(base, type, layer_has_m_) || curve_header(base, type))
+        return std::nullopt;
+
+    GridBbox grid;
+    if (point) {
+        uint64_t x = 0, y = 0;
+        constexpr auto max_grid = static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
+        if (!cursor.read_varuint(x) || !cursor.read_varuint(y) || !x || !y ||
+            x - 1 > max_grid || y - 1 > max_grid) return std::nullopt;
+        grid.expand({static_cast<int64_t>(x - 1), static_cast<int64_t>(y - 1)});
+    } else {
+        uint64_t count = 0, parts = 0;
+        if (!cursor.read_varuint(count) || !count || count > std::numeric_limits<uint32_t>::max() ||
+            (line && !cursor.read_varuint(parts)) || !read_bbox(cursor) ||
+            (line && !parse_part_sizes(cursor, count, parts, nullptr)) ||
+            count > cursor.remaining() / 2) return std::nullopt;
+        if (!visit_xy(cursor, static_cast<size_t>(count), [&](size_t, int64_t x, int64_t y) {
+                grid.expand({x, y});
+            })) return std::nullopt;
+    }
+    // Positive XY scale preserves order, so only the four extrema need
+    // conversion. Use the same arithmetic as GeometryModel.
+    const CoordinateTransform transform{xorig_, yorig_, xyscale_};
+    const GdbBbox bounds{transform.decode_x(grid.xmin), transform.decode_y(grid.ymin),
+                         transform.decode_x(grid.xmax), transform.decode_y(grid.ymax)};
+    if (!std::isfinite(bounds.xmin) || !std::isfinite(bounds.ymin) ||
+        !std::isfinite(bounds.xmax) || !std::isfinite(bounds.ymax)) return std::nullopt;
+    return bounds;
+}
 }  // namespace explorgdb

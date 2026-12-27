@@ -118,17 +118,10 @@ void compute_ring_metrics(RingModel& ring) {
 }
 
 void normalize_points(RingModel& ring) {
-    PointSequence normalized;
-    normalized.reserve(ring.points.size());
-    for (const auto& point : ring.points) {
-        if (normalized.empty() || !same_xy(normalized.back(), point))
-            normalized.push_back(point);
-    }
-    while (normalized.size() > 1 &&
-           same_xy(normalized.front(), normalized.back())) {
-        normalized.pop_back();
-    }
-    ring.points.swap(normalized);
+    auto& points = ring.points;
+    points.erase(std::unique(points.begin(), points.end(), same_xy), points.end());
+    while (points.size() > 1 && same_xy(points.front(), points.back()))
+        points.pop_back();
     compute_ring_metrics(ring);
 }
 
@@ -224,15 +217,23 @@ int orientation(const GridPoint& a, const GridPoint& b,
 
 bool point_on_segment(const GridPoint& point, const GridPoint& a,
                       const GridPoint& b) {
-    if (orientation(a, b, point) != 0) return false;
     return point.x >= std::min(a.x, b.x) &&
            point.x <= std::max(a.x, b.x) &&
            point.y >= std::min(a.y, b.y) &&
-           point.y <= std::max(a.y, b.y);
+           point.y <= std::max(a.y, b.y) &&
+           orientation(a, b, point) == 0;
 }
 
 SegmentRelation segment_relation(const GridPoint& a, const GridPoint& b,
                                  const GridPoint& c, const GridPoint& d) {
+    // Strict separation only. Shared edges and endpoints still need
+    // the exact integer orientation and overlap tests below.
+    if (std::max(a.x, b.x) < std::min(c.x, d.x) ||
+        std::max(c.x, d.x) < std::min(a.x, b.x) ||
+        std::max(a.y, b.y) < std::min(c.y, d.y) ||
+        std::max(c.y, d.y) < std::min(a.y, b.y))
+        return SegmentRelation::Disjoint;
+
     const int o1 = orientation(a, b, c);
     const int o2 = orientation(a, b, d);
     const int o3 = orientation(c, d, a);
