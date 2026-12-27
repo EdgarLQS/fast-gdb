@@ -59,6 +59,10 @@ int main(int argc, char** argv) {
     if (check_blocks) {
         windows.resize(3);
         windows.push_back({"overflow", -0.5,999.5,7999.5,1999.5,900});
+        // Two columns straddle block boundaries. The block unions select
+        // 12.8% of slots even though only 0.2% are actual spatial matches.
+        windows.push_back({"masked", 1589.5,-0.5,1609.5,top,10});
+        windows.push_back({"fragmented", 1589.5,-0.5,1609.5,top,900});
         windows.push_back({"reopen", 999.5,999.5,1999.5,1999.5,10});
     }
     if (cold_window) {
@@ -133,11 +137,14 @@ int main(int argc, char** argv) {
         }
         if (check_blocks) {
             const bool blocks = path == "spatial-where:scan-blocks";
-            if (blocks != (scenario == "pan1") ||
-                (blocks && (!result.spatial_metrics.spx_bypassed ||
+            if (blocks != (scenario == "pan1" || scenario == "overflow") ||
+                (scenario == "masked" && path != "spatial-where:source-mask") ||
+                ((blocks || scenario == "masked") && (!result.spatial_metrics.spx_bypassed ||
                             result.spatial_metrics.source_index_pages_read != 0 ||
-                            result.combined_metrics.used_spatial_index)) ||
-                (scenario == "overflow" && (!result.combined_metrics.used_spatial_index ||
+                            result.combined_metrics.used_spatial_index ||
+                            result.combined_metrics.used_attribute_index)) ||
+                (scenario == "overflow" && result.spatial_metrics.candidate_count <= 65536) ||
+                (scenario == "fragmented" && (!result.combined_metrics.used_spatial_index ||
                                              result.combined_metrics.used_attribute_index)) ||
                 (scenario == "reopen" && !result.spatial_metrics.source_directory_hit)) {
                 std::cerr << scenario << " unexpected path " << path << '\n';
@@ -146,6 +153,18 @@ int main(int argc, char** argv) {
         }
 #endif
         const double ms = elapsed(t);
+#ifndef SCALE_OGR
+        if (check_blocks && scenario == "overflow") {
+            // Global pagination must not restart at each input batch.
+            q.offset = 65530;
+            q.limit = 32;
+            const auto page = engine.query(q);
+            if (ids.size() < q.offset + q.limit || page.status != QueryStatus::Ok ||
+                page.execution_path != path || page.matched_fids.size() != q.limit ||
+                !std::equal(page.matched_fids.begin(), page.matched_fids.end(),
+                            ids.begin() + q.offset)) return 6;
+        }
+#endif
         long rss = -1;
 #ifdef __linux__
         rusage usage{};

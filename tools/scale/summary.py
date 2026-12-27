@@ -9,14 +9,19 @@ from statistics import median
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--check-plan", action="store_true")
+parser.add_argument("--blocks", action="store_true", help="summarize three native --check-blocks runs")
 args = parser.parse_args()
 root = args.root
 cases = "first repeat pan1 pan2 pan3 dense gap part vertex outside".split()
+readers = ("scale", "scale_ogr")
+if args.blocks:
+    cases = "first repeat pan1 overflow masked fragmented reopen".split()
+    readers = ("guard",)
 writer = csv.writer(sys.stdout, lineterminator="\n")
 writer.writerow(["layer", "reader", "open_ms", *[c + "_ms" for c in cases], "peak_MiB"])
 for layer in ("points", "lines", "parcels"):
     expected = None
-    for reader in ("scale", "scale_ogr"):
+    for reader in readers:
         runs = []
         for n in range(1, 4):
             path = root / f"{layer}-{reader}-{n}.csv"
@@ -31,6 +36,13 @@ for layer in ("points", "lines", "parcels"):
             for r in rows:
                 if r["layer"] != layer or (r["path"] == "OpenFileGDB") != (reader == "scale_ogr"):
                     raise SystemExit(f"{path}: wrong layer or reader")
+            if args.check_plan and args.blocks:
+                if rows[3]["path"] != "spatial-where:scan-blocks" or rows[3]["rows"] != "72136":
+                    raise SystemExit(f"{path}: incorrect overflow plan or result count")
+                if rows[4]["path"] != "spatial-where:source-mask":
+                    raise SystemExit(f"{path}: expected mask after block density limit")
+                if any(r["path"] != "spatial-where:spatial-candidates" for r in rows[5:]):
+                    raise SystemExit(f"{path}: expected spatial candidates on fallback and reopen")
             if args.check_plan and reader == "scale":
                 if any(r["path"] != "spatial-where:scan-blocks" for r in rows[2:6]):
                     raise SystemExit(f"{path}: expected scan blocks on pan and dense")

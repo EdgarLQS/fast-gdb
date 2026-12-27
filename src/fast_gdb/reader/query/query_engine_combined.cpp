@@ -416,12 +416,60 @@ void record_attribute_index_metrics(
     metrics.attribute_string_directory_bytes = plan.index_metrics.string_directory_bytes;
 }
 
+// Retain one range per contiguous run, not one FID per qualifying row.
+// The caller decides whether to use SPX before reading any candidate rows.
+struct BlockRuns {
+    struct Range { size_t begin, end; };
+    std::vector<Range> ranges;
+    size_t rows = 0;
+
+    size_t size() const { return rows; }
+
+    void append(size_t begin, size_t end) {
+        if (!ranges.empty() && ranges.back().end == begin)
+            ranges.back().end = end;
+        else
+            ranges.push_back({begin, end});
+        rows += end - begin;
+    }
+};
+
+constexpr size_t kBlockBatchRows = 16384;
+
+uint64_t scan_rows(GdbTableParser& table, const std::vector<RowSlot>& slots,
+                   const GdbTableParser::ScanCallback& visit) {
+    return table.scan_field_candidates(slots, visit);
+}
+
+uint64_t scan_rows(GdbTableParser& table, const BlockRuns& runs,
+                   const GdbTableParser::ScanCallback& visit) {
+    std::vector<RowSlot> batch;
+    batch.reserve(std::min(runs.size(), kBlockBatchRows));
+    uint64_t scanned = 0;
+    const auto flush = [&] {
+        const auto n = table.scan_field_candidates(batch, visit);
+        scanned += n;
+        if (n != batch.size()) return false;
+        batch.clear();
+        return true;
+    };
+    for (const auto& range : runs.ranges) {
+        for (size_t fid = range.begin; fid < range.end; ++fid) {
+            batch.push_back(fid);
+            if (batch.size() == kBlockBatchRows && !flush()) return scanned;
+        }
+    }
+    if (!batch.empty()) flush();
+    return scanned;
+}
+
 // Both index orders re-evaluate the complete WHERE and exact spatial predicate.
 // No partial rows are published when a candidate read is incomplete.
+template <typename Candidates>
 std::optional<QueryResult> scan_joint_candidates(
     GdbTableParser& table, const QueryRequest& request, const CompiledWhere& expression,
     const FieldDescriptor* geom_field, size_t geometry_field_index,
-    const std::vector<RowSlot>& candidates, QueryResult fused, double candidate_lookup_ms,
+    const Candidates& candidates, QueryResult fused, double candidate_lookup_ms,
     CombinedClock::time_point total_start) {
     const bool has_z =
         ((table.header().geom_type_full >> 24U) &
@@ -437,10 +485,9 @@ std::optional<QueryResult> scan_joint_candidates(
         has_z, has_m);
 
     const auto scan_start = CombinedClock::now();
-    fused.matched_fids.reserve(candidates.size());
+    fused.matched_fids.reserve(std::min(candidates.size(), kBlockBatchRows));
     const uint64_t scanned =
-        table.scan_field_candidates(
-            candidates,
+        scan_rows(table, candidates,
             [&](RowSlot fid,
                 const FieldRef* fields,
                 int field_count) {
@@ -609,15 +656,9 @@ std::optional<QueryResult> QueryEngine::cold_joint_scan(const QueryRequest& requ
         ++seen;
         return true;
     };
-    constexpr size_t batch = 16384;
-    std::vector<RowSlot> slots;
-    slots.reserve(batch);
-    for (size_t begin = 0; begin < rows; begin += batch) {
-        slots.clear();
-        const size_t end = std::min(rows, begin + batch);
-        for (size_t i = begin; i < end; ++i) slots.push_back(i);
-        if (parser_->scan_field_candidates(slots, visit) != slots.size()) return std::nullopt;
-    }
+    BlockRuns all;
+    all.append(0, rows);
+    if (scan_rows(*parser_, all, visit) != rows) return std::nullopt;
     if (seen != rows || !source_current()) return std::nullopt;
     scan_clause_ = request.where_clause;
     scan_masks_ = std::move(masks);
@@ -696,7 +737,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                   request.xmin, request.ymin,
                   request.xmax, request.ymax);
         enum class CandidateSource { Spx, Blocks, Mask };
-        const auto scan_fused = [&](const std::vector<RowSlot>& slots,
+        const auto scan_fused = [&](const auto& slots,
                                     SpatialQueryMetrics metrics, CandidateSource source,
                                     double metadata_ms = 0.0) {
             const bool spx = source == CandidateSource::Spx;
@@ -723,6 +764,27 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 geometry_field_index, slots, std::move(fused),
                 metrics.candidate_lookup_ms, total_start);
         };
+        const auto try_mask = [&](CombinedClock::time_point lookup, bool filter_blocks)
+                -> std::optional<QueryResult> {
+            if (scan_masks_.empty() || scan_clause_ != request.where_clause ||
+                scan_masks_.size() != scan_blocks_.size()) return std::nullopt;
+            const size_t limit = std::min(2 * kAtxBypassMaxCandidates, feature_count / 50);
+            std::vector<RowSlot> slots;
+            slots.reserve(std::min(limit, kBlockBatchRows));
+            for (size_t i = 0; i < scan_masks_.size(); ++i) {
+                if (filter_blocks && bbox_disjoint(scan_blocks_[i], request.xmin, request.ymin,
+                                                   request.xmax, request.ymax)) continue;
+                uint64_t bits = scan_masks_[i];
+                for (size_t j = 0; bits; ++j, bits >>= 1) {
+                    if (!(bits & 1U)) continue;
+                    if (slots.size() == limit) return std::nullopt;
+                    slots.push_back(i * kRowsPerBlock + j);
+                }
+            }
+            SpatialQueryMetrics metrics;
+            metrics.candidate_lookup_ms = elapsed_ms(lookup);
+            return scan_fused(slots, metrics, CandidateSource::Mask);
+        };
         const double planned = estimate.planning_ratio(estimated_coverage);
         if (automatic && geom_field && geometry_field_index < parser_->fields().size() &&
             feature_count == fid_slot_count && feature_count >= 65536 &&
@@ -748,23 +810,9 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                     cold->combined_metrics.total_ms = elapsed_ms(total_start);
                     return std::move(*cold);
                 }
-            } else if (planned >= 0.90 && !scan_masks_.empty() &&
-                       scan_clause_ == request.where_clause) {
-                const auto lookup = CombinedClock::now();
-                const size_t limit = std::min(2 * kAtxBypassMaxCandidates, feature_count / 50);
-                std::vector<RowSlot> slots;
-                slots.reserve(limit + kRowsPerBlock);
-                for (size_t i = 0; i < scan_masks_.size() && slots.size() <= limit; ++i) {
-                    uint64_t bits = scan_masks_[i];
-                    for (size_t j = 0; bits; ++j, bits >>= 1)
-                        if (bits & 1U) slots.push_back(i * kRowsPerBlock + j);
-                }
-                if (slots.size() <= limit) {
-                    SpatialQueryMetrics metrics;
-                    metrics.candidate_lookup_ms = elapsed_ms(lookup);
-                    if (auto done = scan_fused(slots, metrics, CandidateSource::Mask))
-                        return std::move(*done);
-                }
+            } else if (planned >= 0.90) {
+                if (auto done = try_mask(CombinedClock::now(), false))
+                    return std::move(*done);
             }
         }
         // Global ATX cardinality is comparable across windows on this open table.
@@ -836,29 +884,28 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             if (attribute.available) {
                 const auto candidate_start = CombinedClock::now();
                 // Disjoint block unions imply that every individual row would
-                // fail the same bbox test. Recheck every remaining row. Abort
-                // early for poor physical locality and use the usual SPX plan.
+                // fail the same bbox test. For poor locality, try the exact
+                // predicate mask before paying for a cold SPX proof.
                 if (automatic && !scan_blocks_.empty() && spatial_proof_.expired()) {
-                    const size_t limit = std::min(kAtxBypassMaxCandidates,
-                                                  feature_count / kAtxBypassRatioDenominator);
-                    std::vector<RowSlot> slots;
-                    bool complete = true;
+                    const size_t limit = feature_count / kAtxBypassRatioDenominator;
+                    BlockRuns runs;
                     for (size_t i = 0; i < scan_blocks_.size(); ++i) {
                         if (bbox_disjoint(scan_blocks_[i], request.xmin, request.ymin,
                                           request.xmax, request.ymax)) continue;
                         const size_t begin = i * kRowsPerBlock;
-                        const size_t end = std::min(begin + kRowsPerBlock, feature_count);
-                        if (end - begin > limit - slots.size()) {
-                            complete = false;
-                            break;
-                        }
-                        for (size_t j = begin; j < end; ++j) slots.push_back(j);
+                        runs.append(begin, std::min(begin + kRowsPerBlock, feature_count));
+                        if (runs.size() > limit) break;
                     }
-                    if (complete) {
+                    if (runs.size() <= limit) {
                         SpatialQueryMetrics metrics;
                         metrics.candidate_lookup_ms = elapsed_ms(candidate_start);
-                        if (auto completed = scan_fused(slots, metrics, CandidateSource::Blocks,
+                        if (auto completed = scan_fused(runs, metrics, CandidateSource::Blocks,
                                                        attribute.metadata_ms))
+                            return std::move(*completed);
+                    } else {
+                        // Start again at block zero: the run list stopped at
+                        // the density limit and cannot prove complete coverage.
+                        if (auto completed = try_mask(candidate_start, true))
                             return std::move(*completed);
                     }
                 }
