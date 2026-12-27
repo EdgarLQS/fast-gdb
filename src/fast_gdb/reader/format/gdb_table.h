@@ -20,6 +20,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <shared_mutex>
 #include <string>
 #include <vector>
@@ -303,6 +304,12 @@ public:
     uint64_t scan_field_candidates(
         const std::vector<RowSlot>& candidates,
         ScanCallback callback);
+
+    struct FieldRange { RowSlot begin, end; };
+    // Ordered, non-overlapping half-open ranges. nullopt means unsupported
+    // before any callback. A short count must never be retried in place.
+    std::optional<uint64_t> try_scan_mapped_ranges(
+        const std::vector<FieldRange>& ranges, const ScanCallback& callback);
 
     /** Reads one Binary value while skipping oversized payloads without copying. */
     bool read_binary_field_by_fid(RowSlot fid,

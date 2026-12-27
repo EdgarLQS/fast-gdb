@@ -421,8 +421,7 @@ void record_attribute_index_metrics(
 // Retain one range per contiguous run, not one FID per qualifying row.
 // The caller decides whether to use SPX before reading any candidate rows.
 struct BlockRuns {
-    struct Range { size_t begin, end; };
-    std::vector<Range> ranges;
+    std::vector<GdbTableParser::FieldRange> ranges;
     size_t rows = 0;
 
     size_t size() const { return rows; }
@@ -445,6 +444,7 @@ uint64_t scan_rows(GdbTableParser& table, const std::vector<RowSlot>& slots,
 
 uint64_t scan_rows(GdbTableParser& table, const BlockRuns& runs,
                    const GdbTableParser::ScanCallback& visit) {
+    if (auto scanned = table.try_scan_mapped_ranges(runs.ranges, visit)) return *scanned;
     std::vector<RowSlot> batch;
     batch.reserve(std::min(runs.size(), kBlockBatchRows));
     uint64_t scanned = 0;
@@ -456,7 +456,7 @@ uint64_t scan_rows(GdbTableParser& table, const BlockRuns& runs,
         return true;
     };
     for (const auto& range : runs.ranges) {
-        for (size_t fid = range.begin; fid < range.end; ++fid) {
+        for (RowSlot fid = range.begin; fid < range.end; ++fid) {
             batch.push_back(fid);
             if (batch.size() == kBlockBatchRows && !flush()) return scanned;
         }

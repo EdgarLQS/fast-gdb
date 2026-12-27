@@ -179,7 +179,9 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
                 if (!all_zero(cursor, row_end) || padding >= best_padding)
                     continue;
                 best_padding = padding;
-                std::copy(scratch.begin(), scratch.end(), output.begin());
+                // The next attempt overwrites every accepted field. Keep the
+                // best interpretation without copying all refs on every row.
+                output.swap(scratch);
                 accepted = true;
                 if (padding == 0) break;
             }
@@ -192,6 +194,43 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
 }
 
 } // namespace
+
+std::optional<uint64_t> GdbTableParser::try_scan_mapped_ranges(
+    const std::vector<FieldRange>& ranges, const ScanCallback& callback) {
+    if (!mapped_data_ || !active_feature_fids_dense_ || !feature_offsets_ ||
+        !feature_block_bitmap_.empty()) return std::nullopt;
+    if (!callback || ranges.empty() || fields_.empty()) return 0;
+
+    RowSlot previous_end = 0;
+    for (const auto& range : ranges) {
+        if (range.begin < previous_end || range.begin > range.end ||
+            range.end > logical_row_count_ || range.end > feature_offsets_->size())
+            return 0;
+        previous_end = range.end;
+    }
+
+    // No sparse block translation. Traverse in logical FID order even when
+    // an updated record lives at a lower physical offset than its predecessor.
+    const auto* offsets = feature_offsets_->data();
+    const auto bytes = static_cast<uint64_t>(file_size_);
+    const int nullable = nullable_field_count();
+    std::vector<FieldRef> refs(fields_.size()), scratch(fields_.size());
+    uint64_t scanned = 0;
+    for (const auto& range : ranges) {
+        for (RowSlot fid = range.begin; fid < range.end; ++fid) {
+            const uint64_t offset = offsets[fid];
+            if (!offset || offset > bytes || bytes - offset < 4U) return scanned;
+            uint32_t size;
+            std::memcpy(&size, mapped_data_ + offset, sizeof(size));
+            if (size > bytes - offset - 4U) return scanned;
+            if (!parse_row_refs(fields_, nullable, fid, mapped_data_ + offset + 4U,
+                                size, refs, scratch) ||
+                !callback(fid, refs.data(), static_cast<int>(refs.size()))) return scanned;
+            ++scanned;
+        }
+    }
+    return scanned;
+}
 
 uint64_t GdbTableParser::scan_field_candidates(
     const std::vector<RowSlot>& candidates,

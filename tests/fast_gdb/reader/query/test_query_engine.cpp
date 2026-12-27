@@ -440,3 +440,44 @@ TEST(BlockFilter, MatchesScalarAcrossRandomWindowsAndTails) {
         boxes.push_back(box());
     }
 }
+
+TEST(QueryEngineTest, MappedRangesRespectGapsBoundsAndCallbackStop) {
+    auto root = std::filesystem::absolute(__FILE__).parent_path();
+    for (int i = 0; i < 4; ++i) root = root.parent_path();
+    GdbCatalog catalog;
+    ASSERT_TRUE(catalog.scan((root / "test_data/gdb/acceptance_metadata.gdb").string()));
+    CatalogResolver resolver(catalog);
+    ASSERT_TRUE(resolver.load());
+    const auto roads = resolver.resolve("roads");
+    ASSERT_TRUE(roads.has_value());
+    GdbTableParser table(roads->table_path);
+    ASSERT_TRUE(table.open() && table.load_tablx(roads->tablx_path));
+    const auto end = table.feature_count();
+    ASSERT_TRUE(end >= 3);
+    std::vector<RowSlot> seen;
+    const auto visit = [&](RowSlot fid, const FieldRef* fields, int n) {
+        EXPECT_EQ(static_cast<size_t>(n), table.fields().size());
+        EXPECT_TRUE(fields != nullptr);
+        seen.push_back(fid);
+        return true;
+    };
+    const auto count = table.try_scan_mapped_ranges({{0, 1}, {end - 1, end}}, visit);
+    if (!count) {
+        EXPECT_TRUE(seen.empty());
+        GTEST_SKIP() << "Table has no dense linear mapping";
+    }
+    EXPECT_EQ(*count, 2u);
+    EXPECT_EQ(seen, (std::vector<RowSlot>{0, end - 1}));
+    seen.clear();
+    EXPECT_EQ(table.try_scan_mapped_ranges({{0, 1}, {1, end + 1}}, visit), 0u);
+    EXPECT_EQ(table.try_scan_mapped_ranges({{0, 2}, {1, end}}, visit), 0u);
+    EXPECT_EQ(table.try_scan_mapped_ranges({{2, 1}}, visit), 0u);
+    EXPECT_TRUE(seen.empty());
+    const auto stopped = table.try_scan_mapped_ranges({{0, end}},
+        [&](RowSlot fid, const FieldRef*, int) {
+            seen.push_back(fid);
+            return fid != 1;
+        });
+    EXPECT_EQ(stopped, 1u);
+    EXPECT_EQ(seen, (std::vector<RowSlot>{0, 1}));
+}
