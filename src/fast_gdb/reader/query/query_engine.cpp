@@ -177,6 +177,9 @@ bool QueryEngine::open() {
     }
     opened_ = false;
     atx_history_.clear();
+    point_histogram_.reset();
+    spatial_proof_.reset();
+    histogram_failed_ = false;
     parser_.reset();
     source_tablx_identity_.reset();
     capabilities_ = CapabilityReport{};
@@ -414,8 +417,8 @@ std::vector<RowSlot> QueryEngine::query_bbox(
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult QueryEngine::query_spatial(const QueryRequest& request) {
-    QueryResult result = query_bbox_unified(
-        request.xmin, request.ymin, request.xmax, request.ymax);
+    QueryResult result = query_bbox_prepared(
+        request.xmin, request.ymin, request.xmax, request.ymax, nullptr, estimate_points(request));
 
     // 对外保留历史 SpatialBbox execution_path 名称，内部 model 路径不泄露。
     if (result.execution_path == kPathBboxModelInvalid) {

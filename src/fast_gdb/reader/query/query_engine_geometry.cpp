@@ -7,6 +7,8 @@
 #include "gdb_spatial_source_table.h"
 
 #include <algorithm>
+#include <array>
+#include <random>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -107,6 +109,90 @@ double query_coverage_ratio(const FieldDescriptor& field,
 
 } // namespace
 
+// A bounded, per-open point sample. This is a cost hint only: even an
+// estimated zero must go through the regular SPX proof or exact scan.
+struct QueryEngine::PointHistogram {
+    static constexpr size_t side = 64;
+    static constexpr size_t samples = 4096;
+    std::array<uint16_t, side * side> counts{};
+
+    static double grid(double v, double lo, double hi) {
+        return (std::clamp(v, lo, hi) - lo) / (hi - lo) * side;
+    }
+
+    bool build(GdbTableParser& table, const FieldDescriptor& f, const std::function<bool()>& stable) {
+        const auto input = detail::make_table_spatial_source_input(table, stable);
+        if (!input.read_bounds || input.slots != input.active_rows || input.slots < samples)
+            return false;
+        // Jitter within each FID stratum to avoid aliasing regular row order.
+        std::vector<RowSlot> ids;
+        ids.reserve(samples);
+        std::minstd_rand rng(1729);
+        RowSlot begin = 0;
+        for (size_t i = 1; i <= samples; ++i) {
+            const auto end = (input.slots / samples) * i + (input.slots % samples) * i / samples;
+            ids.push_back(begin + rng() % (end - begin));
+            begin = end;
+        }
+        std::vector<detail::SpatialSourceEntry> rows;
+        if (!input.read_bounds(ids, rows) || rows.size() != samples) return false;
+        for (const auto& row : rows) {
+            if (!row.bounds) continue;
+            const auto& b = *row.bounds;
+            if (b.xmin != b.xmax || b.ymin != b.ymax ||
+                b.xmin < f.xmin || b.xmax > f.xmax || b.ymin < f.ymin || b.ymax > f.ymax)
+                return false;
+            const auto x = std::min(side - 1, size_t(grid(b.xmin, f.xmin, f.xmax)));
+            const auto y = std::min(side - 1, size_t(grid(b.ymin, f.ymin, f.ymax)));
+            ++counts[y * side + x];
+        }
+        return true;
+    }
+
+    double estimate(const GdbBbox& b, const FieldDescriptor& f) const {
+        const double left = grid(b.xmin, f.xmin, f.xmax);
+        const double right = grid(b.xmax, f.xmin, f.xmax);
+        const double bottom = grid(b.ymin, f.ymin, f.ymax);
+        const double top = grid(b.ymax, f.ymin, f.ymax);
+        double hits = 0;
+        for (size_t y = size_t(bottom); y < top; ++y) {
+            const double height = std::min(top, y + 1.0) - std::max(bottom, double(y));
+            for (size_t x = size_t(left); x < right; ++x) {
+                const double width = std::min(right, x + 1.0) - std::max(left, double(x));
+                hits += counts[y * side + x] * height * width;
+            }
+        }
+        return std::clamp(hits / samples, 0.0, 1.0);
+    }
+};
+
+SpatialEstimate QueryEngine::estimate_points(const QueryRequest& r) {
+    SpatialEstimate e;
+    if (!r.sample_point_density || !parser_ || histogram_failed_ ||
+        parser_->active_feature_count() < PointHistogram::samples ||
+        static_cast<GdbGeomType>(parser_->header().geom_type_full & 0xffU) != GdbGeomType::Point ||
+        !std::isfinite(r.xmin) || !std::isfinite(r.xmax) ||
+        !std::isfinite(r.ymin) || !std::isfinite(r.ymax) ||
+        r.xmin >= r.xmax || r.ymin >= r.ymax) return e;
+    const auto* f = geometry_field();
+    if (!f || !std::isfinite(f->xmax - f->xmin) || !std::isfinite(f->ymax - f->ymin) ||
+        f->xmax <= f->xmin || f->ymax <= f->ymin) return e;
+    if (!point_histogram_) {
+        const auto start = SpatialClock::now();
+        auto h = std::make_shared<PointHistogram>();
+        if (h->build(*parser_, *f, [this] { return source_current(); }) && source_current()) point_histogram_ = std::move(h);
+        else histogram_failed_ = true;
+        e.build_ms = elapsed_ms(start);
+    }
+    if (point_histogram_) {
+        e.samples = PointHistogram::samples;
+        e.ratio = point_histogram_->estimate({r.xmin, r.ymin, r.xmax, r.ymax}, *f);
+        // Do not trigger a cold full-source proof for an otherwise wide scan.
+        e.index_warm = !spatial_proof_.expired();
+    }
+    return e;
+}
+
 bool QueryEngine::spatial_candidates(const GdbBbox& box, std::vector<RowSlot>& output,
     std::string& reason, SpatialQueryMetrics& metrics) {
     const auto fail = [&](std::string message) {
@@ -131,6 +217,7 @@ bool QueryEngine::spatial_candidates(const GdbBbox& box, std::vector<RowSlot>& o
     if (!metrics.source_directory_hit)
         metrics.source_directory_build_ms = elapsed_ms(build_start);
     if (!built.index) return fail("spatial source proof failed: " + built.reason + "; sequential scan used");
+    spatial_proof_ = built.index;
     metrics.source_directory_bytes = built.index->bytes();
     metrics.source_directory_leaves = built.index->leaves();
     metrics.source_directory_entries = built.index->entries();
@@ -155,10 +242,11 @@ QueryResult QueryEngine::query_bbox_unified(
 }
 
 QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xmax, double ymax,
-    SpatialCandidatePlan* prepared) {
+    SpatialCandidatePlan* prepared, SpatialEstimate estimate) {
     QueryResult result;
     const auto total_start = SpatialClock::now();
-    const double preparation_ms = prepared ? prepared->metrics.candidate_lookup_ms : 0.0;
+    result.spatial_metrics.point_estimate = estimate;
+    const double preparation_ms = (prepared ? prepared->metrics.candidate_lookup_ms : 0.0);
     const bool profile_stages =
         env_flag_enabled("FAST_GDB_SPATIAL_PROFILE");
     if (feature_cursor_active()) {
@@ -195,7 +283,7 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
     result.spatial_metrics.feature_count = feature_count;
     if (feature_count == 0) {
         result.execution_path = kPathBboxModelEmpty;
-        result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms;
+        result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms + estimate.build_ms;
         return result;
     }
 
@@ -211,7 +299,7 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         *geom_field, xmin, ymin, xmax, ymax);
     const bool planner_direct_scan =
         feature_count >= kMinimumAdaptiveFeatureCount &&
-        result.spatial_metrics.estimated_coverage >=
+        estimate.planning_ratio(result.spatial_metrics.estimated_coverage) >=
             direct_scan_coverage_threshold();
     result.spatial_metrics.spx_bypassed = planner_direct_scan;
 
@@ -457,7 +545,7 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         result.status = QueryStatus::Unsupported;
         result.error = "source geometry predicate could not be evaluated completely";
         result.matched_fids.clear();
-        result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms;
+        result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms + estimate.build_ms;
         return result;
     }
 
@@ -486,7 +574,7 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
             ? "source geometry predicate could not be evaluated completely"
             : "source geometry row could not be read completely";
         result.matched_fids.clear();
-        result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms;
+        result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms + estimate.build_ms;
         return result;
     }
 
@@ -502,7 +590,7 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         result.error = "query source changed; reopen the dataset";
         result.matched_fids.clear();
     }
-    result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms;
+    result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms + estimate.build_ms;
     return result;
 }
 

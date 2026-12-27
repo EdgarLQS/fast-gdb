@@ -4,7 +4,10 @@ from pathlib import Path
 from osgeo import ogr, osr
 
 ogr.UseExceptions()
+if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--clustered"):
+    raise SystemExit("generate.py path.gdb [--clustered]")
 path = Path(sys.argv[1])
+clustered = len(sys.argv) == 3 and sys.argv[2] == "--clustered"
 if path.exists() or path.suffix != ".gdb":
     raise SystemExit("Pass a new path ending in .gdb")
 db = ogr.GetDriverByName("OpenFileGDB").CreateDataSource(str(path))
@@ -16,7 +19,10 @@ point = ogr.Geometry(ogr.wkbPoint)
 definition = layer.GetLayerDefn()
 for i in range(1_000_000):
     f = ogr.Feature(definition)
-    point.SetPoint_2D(0, i % 1000, i // 1000)
+    x = i % 1000
+    if clustered:
+        x = x / 8 if x < 800 else 100 + (x - 800) * 4.5
+    point.SetPoint_2D(0, x, i // 1000)
     f.SetGeometry(point)
     f.SetField(0, (i * 37 + i // 1000) % 1000)
     layer.CreateFeature(f)

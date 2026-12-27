@@ -496,6 +496,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     }
 
     const auto predicate = expression.indexable_predicate();
+    const auto estimate = estimate_points(request);
     std::optional<SpatialCandidatePlan> spatial_plan;
 
     // Selective SPX candidates can be spatially checked and WHERE-rechecked
@@ -526,7 +527,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             geom_field != nullptr && feature_count != 0 &&
             fid_slot_count != 0 &&
             geometry_field_index < parser_->fields().size() &&
-            estimated_coverage <= kFusedCoverageThreshold &&
+            estimate.planning_ratio(estimated_coverage) <= kFusedCoverageThreshold &&
             resolved_.has_spatial_index != false;
 
         if (fused_shape_supported) {
@@ -549,6 +550,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                           candidates.size() <= kFusedSmallCandidateLimit))) {
                         QueryResult fused;
                         fused.spatial_metrics = prepared.metrics;
+                        fused.spatial_metrics.point_estimate = estimate;
                         fused.execution_path =
                             kPathSpatialWhereSpatialCandidates;
                         fused.combined_metrics.used_spatial_index = true;
@@ -672,7 +674,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     const auto spatial_start = CombinedClock::now();
     QueryResult spatial = query_bbox_prepared(
         request.xmin, request.ymin, request.xmax, request.ymax,
-        spatial_plan ? &*spatial_plan : nullptr);
+        spatial_plan ? &*spatial_plan : nullptr, estimate);
     result.combined_metrics.spatial_ms = elapsed_ms(spatial_start) +
         (spatial_plan ? spatial_plan->metrics.candidate_lookup_ms : 0.0);
     result.spatial_metrics = spatial.spatial_metrics;

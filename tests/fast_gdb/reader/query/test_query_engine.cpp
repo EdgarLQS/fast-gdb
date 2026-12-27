@@ -184,6 +184,50 @@ TEST(QueryEngineTest, SpatialWhereAtxPolicyKeepsExactResults) {
     }
 }
 
+TEST(QueryEngineTest, PointDensityIsOnlyAPlanningHint) {
+    SpatialEstimate e;
+    EXPECT_EQ(e.planning_ratio(0.7), 0.7);
+    e.samples = 4096;
+    e.ratio = 0.8;
+    EXPECT_EQ(e.planning_ratio(0.1), 0.8);
+    e.ratio = 0.05;
+    EXPECT_EQ(e.planning_ratio(0.7), 0.7);
+    e.index_warm = true;
+    EXPECT_EQ(e.planning_ratio(0.7), 0.05);
+    e.ratio = 0.28;
+    EXPECT_EQ(e.planning_ratio(0.29), 0.29);
+}
+
+TEST(QueryEngineTest, SmallTablesKeepSpatialPlansWithoutSampling) {
+    auto root = std::filesystem::absolute(__FILE__).parent_path();
+    for (int i = 0; i < 4; ++i) root = root.parent_path();
+    GdbCatalog catalog;
+    ASSERT_TRUE(catalog.scan((root / "test_data/gdb/acceptance_metadata.gdb").string()));
+    CatalogResolver resolver(catalog);
+    ASSERT_TRUE(resolver.load());
+    const auto layer = resolver.resolve("root_points");
+    ASSERT_TRUE(layer.has_value());
+    QueryEngine engine(catalog, *layer);
+    ASSERT_TRUE(engine.open());
+    for (const auto kind : {QueryKind::SpatialBbox, QueryKind::SpatialWhere}) {
+        QueryRequest q;
+        q.kind = kind;
+        q.xmin = -180;
+        q.ymin = -90;
+        q.xmax = 180;
+        q.ymax = 90;
+        q.where_clause = "point_id >= 2";
+        const auto base = engine.query(q);
+        ASSERT_EQ(base.status, QueryStatus::Ok);
+        q.sample_point_density = true;
+        const auto r = engine.query(q);
+        ASSERT_EQ(r.status, QueryStatus::Ok);
+        EXPECT_EQ(r.spatial_metrics.point_estimate.samples, 0u);
+        EXPECT_EQ(r.execution_path, base.execution_path);
+        EXPECT_EQ(r.matched_fids, base.matched_fids);
+    }
+}
+
 TEST(QueryEngineTest, AdaptiveAtxLearnsOnlySuccessfulRequests) {
     auto root = std::filesystem::absolute(__FILE__).parent_path();
     for (int i = 0; i < 4; ++i) root = root.parent_path();

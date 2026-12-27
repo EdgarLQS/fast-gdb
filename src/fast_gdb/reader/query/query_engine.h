@@ -27,6 +27,7 @@ class CompiledWhere;
 
 namespace detail {
 class QueryPreparationCache;
+class SpatialSourceIndex;
 std::shared_ptr<QueryPreparationCache> make_query_preparation_cache();
 }  // namespace detail
 
@@ -117,6 +118,20 @@ struct QueryRequest {
     bool profile_feature_reads = false;
     AtxPolicy atx_policy = AtxPolicy::Legacy;
     AtxEstimate atx_estimate;
+    // Opt in to bounded stratified sampling for spatial point queries.
+    bool sample_point_density = false;
+};
+
+struct SpatialEstimate {
+    size_t samples = 0;
+    double ratio = -1;
+    double build_ms = 0;
+    bool index_warm = false;
+    double planning_ratio(double area) const {
+        // Keep the area plan within two percentage points of the sample.
+        if (!samples || (ratio <= area + 0.02 && area <= ratio + 0.02)) return area;
+        return index_warm || ratio > area ? ratio : area;
+    }
 };
 
 /** 空间查询候选、精确过滤和回退路径的诊断指标。 */
@@ -143,6 +158,7 @@ struct SpatialQueryMetrics {
     double bbox_filter_ms = 0.0;
     double exact_filter_ms = 0.0;
     double total_ms = 0.0;
+    SpatialEstimate point_estimate;
 };
 
 /** SpatialWhere 规划、索引和融合扫描的诊断指标。 */
@@ -232,6 +248,14 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         " tested=" + std::to_string(m.attribute_tested) +
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
+    const auto& spatial = result.spatial_metrics;
+    if (spatial.point_estimate.samples) {
+        text += " area_ratio=" + std::to_string(spatial.estimated_coverage) +
+                " point_ratio=" + std::to_string(spatial.point_estimate.ratio) +
+                " planning_ratio=" + std::to_string(spatial.point_estimate.planning_ratio(
+                    spatial.estimated_coverage)) +
+                " histogram_build_ms=" + std::to_string(spatial.point_estimate.build_ms);
+    }
     if (t.direct_us >= 0) {
         text += " direct_us=" + std::to_string(t.direct_us) +
                 " indexed_us=" + std::to_string(t.indexed_us);
@@ -444,7 +468,12 @@ private:
         SpatialQueryMetrics metrics;
     };
     QueryResult query_bbox_prepared(double xmin, double ymin, double xmax, double ymax,
-                                   SpatialCandidatePlan* prepared);
+                                   SpatialCandidatePlan* prepared, SpatialEstimate estimate = {});
+    struct PointHistogram;
+    std::shared_ptr<const PointHistogram> point_histogram_;
+    std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;
+    bool histogram_failed_ = false;
+    SpatialEstimate estimate_points(const QueryRequest& request);
     const FieldDescriptor* geometry_field() const;
     bool feature_intersects(RowSlot fid,
                             double xmin, double ymin,
