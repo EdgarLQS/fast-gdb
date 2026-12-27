@@ -17,6 +17,9 @@ struct SpatialSourceInput {
     std::function<bool()> source_stable;
     // Only the native point reader opts into the one-pass bijection proof.
     bool dense_point_source = false;
+    // Opt in only when scan_source supplies canonical bounds for every
+    // active row, including rows not referenced by the SPX.
+    bool allow_shared_leaves = false;
 };
 class SpatialSourceIndex;
 struct SpatialSourceBuildResult {

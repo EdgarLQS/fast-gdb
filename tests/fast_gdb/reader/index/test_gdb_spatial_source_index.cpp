@@ -511,3 +511,54 @@ TEST(SpatialSourceCacheTest, CatalogCopiesShareProofsButRescanStartsEmptyEvenFor
     EXPECT_FALSE(hit); EXPECT_NE(rebuilt.index, built.index);
     std::filesystem::remove_all(root);
 }
+
+TEST(SpatialSourceIndexTest, SharedMappingUsesOnlyOneCanonicalScanAndRejectsStaleSources) {
+    for (uint32_t version : {1U, 2U}) {
+        Fixture fixture(version);
+        fixture.input.allow_shared_leaves = true;
+        fixture.input.read_bounds = [](const auto&, auto&) { ADD_FAILURE(); return false; };
+        const auto scan = fixture.input.scan_source;
+        size_t scans = 0;
+        bool stable = true;
+        fixture.input.source_stable = [&] { return stable; };
+        fixture.input.scan_source = [&](const auto& callback) {
+            ++scans;
+            return scan(callback);
+        };
+        const auto built = SpatialSourceIndex::build(fixture.path.string(), fixture.input);
+        ASSERT_NE(built.index, nullptr);
+        EXPECT_EQ(scans, 1U);
+        std::vector<RowSlot> hits;
+        ASSERT_TRUE(built.index->query({75, 75, 76, 76}, fixture.input.source_stable, hits));
+        EXPECT_EQ(hits, (std::vector<RowSlot>{0, 1}));
+        fixture.input.scan_source = [&](const auto& callback) {
+            const bool ok = scan(callback);
+            stable = false;
+            return ok;
+        };
+        EXPECT_EQ(SpatialSourceIndex::build(fixture.path.string(), fixture.input).index, nullptr);
+        for (int damage : {1, 2, 3, 4}) {
+            Fixture broken(version, damage);
+            broken.input.allow_shared_leaves = true;
+            EXPECT_EQ(SpatialSourceIndex::build(broken.path.string(), broken.input).index, nullptr);
+        }
+    }
+}
+
+TEST(SpatialSourceIndexTest, OversizedReverseMapKeepsThePerLeafProof) {
+    Fixture fixture;
+    fixture.input.allow_shared_leaves = true;
+    fixture.input.slots = SpatialSourceDirectoryBuilder::kMaxSlots;
+    const auto read = fixture.input.read_bounds;
+    size_t reads = 0;
+    fixture.input.read_bounds = [&](const auto& fids, auto& output) {
+        ++reads;
+        return read(fids, output);
+    };
+    const auto built = SpatialSourceIndex::build(fixture.path.string(), fixture.input);
+    ASSERT_NE(built.index, nullptr);
+    EXPECT_EQ(reads, 2U);
+    std::vector<RowSlot> hits;
+    ASSERT_TRUE(built.index->query({300, 300, 300, 300}, fixture.input.source_stable, hits));
+    EXPECT_EQ(hits, (std::vector<RowSlot>{2}));
+}

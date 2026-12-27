@@ -188,3 +188,66 @@ TEST(SpatialSourceDirectoryTest, DenseFailureNeverPublishesPartialProof) {
     EXPECT_FALSE(short_scan.observe_source(1, std::nullopt));
     EXPECT_EQ(short_scan.finish(), nullptr);
 }
+
+TEST(SpatialSourceDirectoryTest, SharedOwnersMatchEveryCanonicalLeaf) {
+    const GdbBbox a{0, 0, 2, 2}, b{50, 10, 60, 20}, c{90, 1, 100, 2};
+    SpatialSourceDirectoryBuilder shared(6, 5, 4, 8), reference(6, 5, 4, 8);
+    ASSERT_TRUE(shared.add_shared_leaf(2, {1, 0, 1}));
+    ASSERT_TRUE(shared.add_shared_leaf(4, {1, 3}));
+    ASSERT_TRUE(shared.add_shared_leaf(1, {3, 4}));
+    ASSERT_TRUE(shared.add_shared_leaf(3, {4}));
+    ASSERT_TRUE(reference.add_leaf(2, {{1, b}, {0, a}, {1, b}}));
+    ASSERT_TRUE(reference.add_leaf(4, {{1, b}, {3, c}}));
+    ASSERT_TRUE(reference.add_leaf(1, {{3, c}, {4, std::nullopt}}));
+    ASSERT_TRUE(reference.add_leaf(3, {{4, std::nullopt}}));
+    for (auto* builder : {&shared, &reference}) {
+        ASSERT_TRUE(builder->observe_source(4, std::nullopt));
+        ASSERT_TRUE(builder->observe_source(3, c));
+        ASSERT_TRUE(builder->observe_source(0, a));
+        ASSERT_TRUE(builder->observe_source(1, b));
+        ASSERT_TRUE(builder->observe_source(5, std::nullopt));
+    }
+    auto actual = shared.finish();
+    auto expected = reference.finish();
+    ASSERT_NE(actual, nullptr);
+    ASSERT_NE(expected, nullptr);
+    ASSERT_EQ(actual->leaves().size(), 3U);
+    EXPECT_EQ(actual->entries(), 7U);
+    for (const auto& window : {a, b, c, GdbBbox{2, 2, 50, 10}, GdbBbox{200, 10, 201, 11}}) {
+        const auto hits = actual->select(window);
+        const auto wanted = expected->select(window);
+        ASSERT_EQ(hits.size(), wanted.size());
+        for (size_t i = 0; i < hits.size(); ++i)
+            EXPECT_EQ(actual->leaves()[hits[i]].page, expected->leaves()[wanted[i]].page);
+    }
+}
+
+TEST(SpatialSourceDirectoryTest, SharedMapRejectsIncompleteOrMixedProofs) {
+    const GdbBbox box{1, 2, 3, 4};
+    SpatialSourceDirectoryBuilder missing(2, 2, 1, 2);
+    ASSERT_TRUE(missing.add_shared_leaf(1, {0, 0}));
+    ASSERT_TRUE(missing.observe_source(0, box));
+    EXPECT_FALSE(missing.observe_source(1, box));
+    EXPECT_EQ(missing.finish(), nullptr);
+    SpatialSourceDirectoryBuilder deleted(2, 1, 1, 2);
+    ASSERT_TRUE(deleted.add_shared_leaf(1, {0, 1}));
+    ASSERT_TRUE(deleted.observe_source(0, box));
+    EXPECT_EQ(deleted.finish(), nullptr);
+    SpatialSourceDirectoryBuilder mixed(2, 2, 2, 2);
+    ASSERT_TRUE(mixed.add_shared_leaf(1, {0}));
+    EXPECT_FALSE(mixed.add_dense_leaf(2, {1}));
+    EXPECT_EQ(mixed.finish(), nullptr);
+    SpatialSourceDirectoryBuilder huge(1, 1, 1, std::numeric_limits<uint64_t>::max());
+    EXPECT_FALSE(huge.can_map_shared());
+}
+
+TEST(SpatialSourceDirectoryTest, CompactPointOwnersRespectPageWidthAndRejectDuplicates) {
+    const size_t slots = SpatialSourceDirectoryBuilder::kMaxDenseSlots + 1;
+    SpatialSourceDirectoryBuilder compact(slots, slots, 65535, slots);
+    ASSERT_TRUE(compact.can_map_dense());
+    ASSERT_TRUE(compact.add_dense_leaf(65535, {slots - 1}));
+    EXPECT_FALSE(compact.add_dense_leaf(1, {slots - 1}));
+    EXPECT_EQ(compact.finish(), nullptr);
+    SpatialSourceDirectoryBuilder wide(slots, slots, 65536, slots);
+    EXPECT_FALSE(wide.can_map_dense());
+}

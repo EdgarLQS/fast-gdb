@@ -86,8 +86,8 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
             id = integer(page.data() + (trailer.version == 1 ? 8 : 12), trailer.object_id_size);
         }
         const bool dense = source.dense_point_source && source.slots >= 4096 &&
-            source.slots <= SpatialSourceDirectoryBuilder::kMaxDenseSlots &&
-            source.slots == source.active_rows && source.slots == trailer.total_value_count;
+            builder.can_map_dense();
+        const bool shared = !dense && source.allow_shared_leaves && builder.can_map_shared();
         while (id) {
             if (!visit(id)) { result.reason = "invalid or cyclic SPX leaf chain"; return result; }
             const size_t count = integer(page.data() + trailer.object_id_size, 4);
@@ -99,8 +99,10 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
                 if (!oid || oid - 1 >= source.slots) { result.reason = "invalid SPX row slot"; return result; }
                 fids.push_back(oid - 1);
             }
-            if (dense) {
-                if (!builder.add_dense_leaf(id, fids)) {
+            if (dense || shared) {
+                const bool added = dense ? builder.add_dense_leaf(id, fids)
+                                         : builder.add_shared_leaf(id, fids);
+                if (!added) {
                     result.reason = builder.failure_reason();
                     return result; // caller falls back to the exact source scan
                 }
