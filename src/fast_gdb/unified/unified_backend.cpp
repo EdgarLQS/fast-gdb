@@ -77,6 +77,7 @@ Result<QueryPlan> plan_query(const detail::LayerState& state, const Query& query
     if (plan.backend == Backend::FastGdb) {
         if (query.spatial_filter && !query.attribute_filter.empty()) {
             plan.execution_path = "fast/spatial_where";
+            plan.native_auto_order = query.spatial_where.auto_order;
         } else if (query.spatial_filter) {
             plan.execution_path = "fast/spatial_bbox";
         } else if (!query.attribute_filter.empty()) {

@@ -29,6 +29,46 @@ namespace {
 
 using namespace fast_gdb::unified;
 
+TEST(UnifiedFastFacadeTest, OptInSpatialWhereReportsNativePlan) {
+    OpenOptions options;
+    options.backend = BackendPreference::FastOnly;
+    auto dataset = Dataset::open(explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb").string(), options);
+    ASSERT_TRUE(dataset);
+    auto layer = dataset.value().open_layer("roads");
+    ASSERT_TRUE(layer);
+    Query q;
+    q.spatial_filter = Envelope{-180, -90, 180, 90};
+    q.attribute_filter = "road_id >= 2";
+    std::vector<Fid> baseline;
+    for (bool enable : {false, true}) {
+        q.spatial_where.auto_order = enable;
+        q.spatial_where.sample_joint = enable;
+        q.spatial_where.sample_attributes = enable;
+        q.spatial_where.explain = enable;
+        auto plan = layer.value().explain(q);
+        ASSERT_TRUE(plan);
+        EXPECT_EQ(plan.value().native_auto_order, enable);
+        auto cursor = layer.value().open_cursor(q);
+        ASSERT_TRUE(cursor);
+        const auto& details = cursor.value().query_report().spatial_where_details;
+        if (enable) {
+            EXPECT_NE(details.find("joint_samples=6"), std::string::npos);
+            EXPECT_NE(details.find("attribute_samples=6"), std::string::npos);
+        } else EXPECT_TRUE(details.empty());
+        std::vector<Fid> ids;
+        while (true) {
+            auto item = cursor.value().next();
+            ASSERT_TRUE(item);
+            if (!item.value()) break;
+            ids.push_back(item.value()->fid);
+        }
+        EXPECT_EQ(ids.size(), 4u);
+        if (enable) EXPECT_EQ(ids, baseline);
+        else baseline = ids;
+    }
+}
+
 std::string fixture_path() {
     return explorgdb_test_paths::test_data_path(
         "test_data/benchmark/wide_50_gdal.gdb").string();

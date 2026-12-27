@@ -1,6 +1,6 @@
 # 联合查询执行顺序
 
-原生 Reader 的 SpatialWhere 新增两种可选策略。默认 Legacy 不变，调用方和库需同步重编。统一接口和 GDAL 后端尚未提供该开关。
+原生 Reader 的 SpatialWhere 新增两种可选策略。默认 Legacy 不变，调用方和库需同步重编。统一接口自 P16 提供原生 AutoOrder 开关，GDAL 后端保留自身策略。
 
 ```cpp
 explorgdb::QueryRequest q;
@@ -158,3 +158,22 @@ export_attribute_stats() 返回带版本、表和偏移表文件身份的整数�
 ## P15 可选并行冷扫描
 
 原生 AutoOrder 的 cold-fused 路径支持 scan_workers，默认 1，上限 8，每个工作分区至少约 65536 行。仅并行读取连续活动行的完整映射。按 64 行块切分，按逻辑顺序汇总后统一分页。映射不适用、读取不完整或线程启动失败时丢弃临时分区并串行重试。不会并发调用同一 QueryEngine 的多个 query。
+
+## P16 统一接口
+
+```cpp
+fast_gdb::unified::Query q;
+q.attribute_filter = "score < 10";
+q.spatial_filter = fast_gdb::unified::Envelope{0, 0, 999, 999};
+q.spatial_where.auto_order = true;
+q.spatial_where.sample_points = true;
+q.spatial_where.sample_attributes = true;
+q.spatial_where.sample_joint = true;
+q.spatial_where.scan_workers = 4;
+q.spatial_where.explain = true;
+auto plan = layer.explain(q);
+auto cursor = layer.open_cursor(q);
+if (cursor) std::cout << cursor.value().query_report().spatial_where_details;
+```
+
+预执行计划 native_auto_order 表示原生后端选路意图，实际执行路径见 query_report().execution_path。默认关闭选项并使用单线程。GDAL 回退时不填原生详情。统一游标独立打开图层，需要跨请求校准、窗口反馈或统计导入导出时请复用原生 QueryEngine。公共类型布局已改变，使用方需重新编译。

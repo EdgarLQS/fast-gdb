@@ -32,11 +32,22 @@ struct ConsistencyReport {
     std::uint64_t generation = 0;
 };
 
+// Native execution hints only. Other backends keep their own planner.
+struct SpatialWhereOptions {
+    bool auto_order = false;
+    bool sample_points = false;
+    bool sample_attributes = false;
+    bool sample_joint = false;
+    unsigned scan_workers = 1;
+    bool explain = false;
+};
+
 struct QueryReport {
     std::string execution_path;
     std::uint64_t feature_count = 0;
     std::uint64_t materialized_bytes = 0;
     bool query_preparation_cache_hit = false;
+    std::string spatial_where_details;
 };
 
 struct CapabilityReport {
@@ -53,6 +64,7 @@ struct QueryPlan {
     std::string execution_path;
     bool materializes_fids = false;
     bool fallback_possible_before_publication = false;
+    bool native_auto_order = false;
 };
 
 struct Query {
@@ -69,6 +81,7 @@ struct Query {
     bool include_geometry = true;
     std::function<bool()> cancel_requested;
     std::optional<std::chrono::steady_clock::time_point> deadline;
+    SpatialWhereOptions spatial_where;
 };
 
 struct ReadAllOptions {

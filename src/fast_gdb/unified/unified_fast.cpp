@@ -124,6 +124,12 @@ Error build_fast_query(const Query& query,
     }
     if (query.spatial_filter && !query.attribute_filter.empty()) {
         request.kind = explorgdb::QueryKind::SpatialWhere;
+        const auto& options = query.spatial_where;
+        if (options.auto_order) request.atx_policy = explorgdb::AtxPolicy::AutoOrder;
+        request.sample_point_density = options.sample_points;
+        request.sample_attribute_density = options.sample_attributes;
+        request.sample_joint_density = options.sample_joint;
+        request.scan_workers = options.scan_workers;
     } else if (query.spatial_filter) {
         request.kind = explorgdb::QueryKind::SpatialBbox;
     } else if (!query.attribute_filter.empty()) {
@@ -197,6 +203,8 @@ CursorResult open_fast_cursor(
                           result.error);
     }
     cursor->query_report.execution_path = result.execution_path;
+    if (request.kind == explorgdb::QueryKind::SpatialWhere && query.spatial_where.explain)
+        cursor->query_report.spatial_where_details = explorgdb::explain_spatial_where(result);
     cursor->query_report.query_preparation_cache_hit =
         result.query_preparation_cache_hit;
     return std::shared_ptr<detail::CursorState>(std::move(cursor));
