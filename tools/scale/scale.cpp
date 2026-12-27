@@ -10,6 +10,7 @@
 #endif
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -29,9 +30,11 @@ int main(int argc, char** argv) {
     bool compare_atx = false;
     bool check_blocks = false;
     bool pan_loop = false;
+    bool profile = false;
     bool cold_window = false;
 #ifndef SCALE_OGR
-    pan_loop = argc == 4 && std::string(argv[3]) == "--pan-loop";
+    profile = argc == 4 && std::string(argv[3]) == "--profile-pan";
+    pan_loop = profile || (argc == 4 && std::string(argv[3]) == "--pan-loop");
     compare_atx = argc == 4 && std::string(argv[3]) == "--compare-atx";
     cold_window = argc == 4 && std::string(argv[3]) == "--cold-window";
     check_blocks = argc == 4 && std::string(argv[3]) == "--check-blocks";
@@ -101,7 +104,8 @@ int main(int argc, char** argv) {
 #endif
     const double open_ms = elapsed(start);
     std::cout << "layer,scenario,rows,open_ms,query_ms,peak_kib,path"
-              << (pan_loop ? ",candidate_lookup_ms" : "") << '\n';
+              << (pan_loop ? ",candidate_lookup_ms" : "")
+              << (profile ? ",profiled,candidates,where_tests,scan_ms,spatial_predicate_ms,where_ms,row_overhead_ms,sort_unique_ms" : "") << '\n';
     for (const auto& w : windows) {
         const std::string clause = "score < " + std::to_string(w.cutoff);
         std::vector<uint64_t> ids;
@@ -129,6 +133,7 @@ int main(int argc, char** argv) {
         q.atx_policy = std::string(w.name) == "forced"
             ? AtxPolicy::AttributeFirst : AtxPolicy::AutoOrder;
         q.sample_point_density = true;
+        q.profile_fused_scan = profile && scenario == "pan";
         auto result = engine.query(q);
         if (result.status != QueryStatus::Ok) {
             std::cerr << result.error << '\n';
@@ -137,6 +142,15 @@ int main(int argc, char** argv) {
         ids = std::move(result.matched_fids);
         path = result.execution_path;
         if (pan_loop && scenario == "pan" && path != "spatial-where:scan-blocks") return 5;
+        const auto& m = result.combined_metrics;
+        if (m.fused_scan_profiled != q.profile_fused_scan) return 7;
+        if (m.fused_scan_profiled) {
+            const double sum = m.fused_spatial_predicate_ms + m.fused_where_ms + m.fused_row_overhead_ms;
+            if (!std::isfinite(sum) || std::abs(sum - m.fused_candidate_scan_ms) > 1e-6 ||
+                m.fused_row_overhead_ms < 0 || m.fused_sort_unique_ms < 0 ||
+                m.attribute_tested > m.fused_candidate_count || m.attribute_tested < ids.size()) return 7;
+        } else if (m.fused_spatial_predicate_ms || m.fused_where_ms ||
+                   m.fused_row_overhead_ms || m.fused_sort_unique_ms) return 7;
         if (cold_window) {
             const std::string expected = scenario == "pan1" ? "spatial-where:cold-fused" :
                 scenario == "expanded" ? "spatial-where:source-mask" : "spatial-where:scan-blocks";
@@ -210,6 +224,12 @@ int main(int argc, char** argv) {
                   << ms << ',' << rss << ',' << path;
 #ifndef SCALE_OGR
         if (pan_loop) std::cout << ',' << result.spatial_metrics.candidate_lookup_ms;
+        if (profile) {
+            std::cout << ',' << m.fused_scan_profiled << ',' << m.fused_candidate_count
+                      << ',' << m.attribute_tested << ',' << m.fused_candidate_scan_ms
+                      << ',' << m.fused_spatial_predicate_ms << ',' << m.fused_where_ms
+                      << ',' << m.fused_row_overhead_ms << ',' << m.fused_sort_unique_ms;
+        }
 #endif
         std::cout << std::endl;
     }

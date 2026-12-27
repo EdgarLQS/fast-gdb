@@ -19,6 +19,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <type_traits>
 
 namespace explorgdb {
 namespace {
@@ -487,39 +488,40 @@ std::optional<QueryResult> scan_joint_candidates(
 
     const auto scan_start = CombinedClock::now();
     fused.matched_fids.reserve(std::min(candidates.size(), kBlockBatchRows));
-    const uint64_t scanned =
-        scan_rows(table, candidates,
-            [&](RowSlot fid,
-                const FieldRef* fields,
-                int field_count) {
-                if (fields == nullptr ||
-                    geometry_field_index >=
-                        static_cast<size_t>(field_count)) {
+    CombinedClock::duration spatial_time{}, where_time{};
+    // Dispatch once per scan. The ordinary callback has no per-row clock reads.
+    const auto scan = [&](auto profile) {
+        constexpr bool timed = decltype(profile)::value;
+        return scan_rows(table, candidates,
+            [&](RowSlot fid, const FieldRef* fields, int field_count) {
+                if (!fields || geometry_field_index >= static_cast<size_t>(field_count))
                     return false;
-                }
-                const SpatialRefDecision decision =
-                    evaluate_spatial_ref(
-                        fields[geometry_field_index],
-                        decoder,
-                        request.xmin, request.ymin,
-                        request.xmax, request.ymax,
-                        fused.spatial_metrics);
+
+                CombinedClock::time_point start;
+                if constexpr (timed) start = CombinedClock::now();
+                const auto decision = evaluate_spatial_ref(
+                    fields[geometry_field_index], decoder,
+                    request.xmin, request.ymin, request.xmax, request.ymax,
+                    fused.spatial_metrics);
+                if constexpr (timed) spatial_time += CombinedClock::now() - start;
                 if (decision == SpatialRefDecision::Invalid) {
                     fused.status = QueryStatus::Unsupported;
                     fused.error = "source geometry predicate could not be evaluated completely";
                     return false;
                 }
-                if (decision != SpatialRefDecision::Match)
-                    return true;
+                if (decision != SpatialRefDecision::Match) return true;
 
                 ++fused.combined_metrics.spatial_match_count;
                 ++fused.combined_metrics.attribute_tested;
-                if (evaluate_where(
-                        expression, fields, field_count)) {
-                    fused.matched_fids.push_back(fid);
-                }
+                if constexpr (timed) start = CombinedClock::now();
+                const bool match = evaluate_where(expression, fields, field_count);
+                if constexpr (timed) where_time += CombinedClock::now() - start;
+                if (match) fused.matched_fids.push_back(fid);
                 return true;
             });
+    };
+    const uint64_t scanned = request.profile_fused_scan
+        ? scan(std::true_type{}) : scan(std::false_type{});
     const double fused_scan_ms = elapsed_ms(scan_start);
 
     if (fused.status != QueryStatus::Ok) {
@@ -529,12 +531,23 @@ std::optional<QueryResult> scan_joint_candidates(
     }
 
     if (scanned == candidates.size()) {
+        CombinedClock::time_point sort_start;
+        if (request.profile_fused_scan) sort_start = CombinedClock::now();
         std::sort(fused.matched_fids.begin(),
                   fused.matched_fids.end());
         fused.matched_fids.erase(
             std::unique(fused.matched_fids.begin(),
                         fused.matched_fids.end()),
             fused.matched_fids.end());
+        if (request.profile_fused_scan) {
+            auto& m = fused.combined_metrics;
+            m.fused_sort_unique_ms = elapsed_ms(sort_start);
+            m.fused_scan_profiled = true;
+            using Millis = std::chrono::duration<double, std::milli>;
+            m.fused_spatial_predicate_ms = Millis(spatial_time).count();
+            m.fused_where_ms = Millis(where_time).count();
+            m.fused_row_overhead_ms = std::max(0.0, fused_scan_ms - Millis(spatial_time + where_time).count());
+        }
         fused.combined_metrics.final_match_count =
             fused.matched_fids.size();
         fused.combined_metrics.fused_candidate_scan_ms =

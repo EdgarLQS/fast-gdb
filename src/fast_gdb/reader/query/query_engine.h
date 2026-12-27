@@ -121,6 +121,8 @@ struct QueryRequest {
     AtxEstimate atx_estimate;
     // Opt in to bounded stratified sampling for spatial point queries.
     bool sample_point_density = false;
+    // Per-row clocks are expensive. Only profile fused candidate scans on request.
+    bool profile_fused_scan = false;
 };
 
 struct SpatialEstimate {
@@ -200,6 +202,14 @@ struct CombinedQueryMetrics {
     size_t attribute_string_validation_rows = 0;
     size_t attribute_string_directory_bytes = 0;
     AtxTrace atx_trace;
+
+    // Only populated after a complete, profiled joint candidate scan.
+    bool fused_scan_profiled = false;
+    double fused_spatial_predicate_ms = 0.0;
+    double fused_where_ms = 0.0;
+    // Residual includes batching, row lookup, field refs and callback overhead.
+    double fused_row_overhead_ms = 0.0;
+    double fused_sort_unique_ms = 0.0;
 };
 
 /** 仅在 QueryRequest::profile_feature_reads=true 时累计。 */

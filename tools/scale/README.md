@@ -186,3 +186,39 @@ Linux x86-64、GCC 14、-O2，交替调换执行顺序共六轮。每轮剔除�
 线、面候选查找仅节省约 2–3 微秒。点层候选查找略慢，整次查询的波动远大于筛选差异，无法据此认定有稳定的整体收益。建议下一步分开测量候选行读取、属性判定和几何解码。
 
 直接用 g++ 构建。开启实验后运行三轮常规、冷窗口和分块回归，含跨批次分页。两种配置均用 UBSan 和独立断言程序运行新增测试，覆盖四块的全部命中组合、提前停止、尾块和 13000 个随机窗口。未运行完整 CMake 和 GTest。
+
+## P11.3 联合候选扫描分阶段计时
+
+`QueryRequest::profile_fused_scan` 默认关闭。启用后，只有完整执行 scan_joint_candidates 的结果才会设置 `combined_metrics.fused_scan_profiled`。覆盖分块、掩码、SPX 和 ATX 优先的联合候选扫描。冷启动全表扫描不在范围内。旧的 geometry_scan_ms 保持原有口径，包含整段联合扫描。新增字段改变内部 C++ 结构体布局，使用这些头文件的组件需一起重新编译。
+
+- `fused_spatial_predicate_ms` 计量空间判断，包括必要的几何解码。
+- `fused_where_ms` 计量通过空间判断后的 WHERE 求值。
+- `fused_row_overhead_ms` 为 fused_candidate_scan_ms 减去以上两项，包含批次构建、行定位、字段引用解析、回调、收集 FID 及部分计时开销。不能据此推算磁盘读取时间。
+- `fused_sort_unique_ms` 单独计量扫描后的 FID 排序去重。
+
+使用前述合成图层，默认关闭 AVX2。每次进程先全图预热，再平移 180 次。仅在 --profile-pan 的平移窗口开启计时。工具逐个校验 FID、执行路径和扫描分项之和。请在命令成功退出后汇总。
+
+```bash
+set -eu
+mkdir -p profiles
+for n in 1 2 3; do
+    for k in points lines parcels; do
+        modes="pan-loop profile-pan"
+        if [ "$n" = 2 ]; then modes="profile-pan pan-loop"; fi
+        for mode in $modes; do
+            build/fast_gdb_scale "$k" "$k.gdb" "--$mode" > "profiles/$k-$mode-$n.csv"
+        done
+    done
+done
+python3 tools/scale/profile_summary.py profiles
+```
+
+Linux x86-64，g++ -O2。先按窗口取中位数，再按三轮取中位数，各列独立统计，单位 ms。除常规总耗时外均来自开启计时的运行。
+
+|图层|常规总耗时|计时总耗时|候选查找|联合扫描|空间判断|WHERE|扫描剩余开销|排序去重|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|千万点|1.902|4.309|0.257|3.819|1.023|0.290|1.935|0.0016|
+|百万线|1.927|4.406|0.030|4.251|1.294|0.298|1.955|0.0018|
+|百万双部件带洞面|1.962|4.744|0.027|4.510|1.378|0.326|2.386|0.0017|
+
+三个图层每窗口候选行中位数均为 21632，进入 WHERE 判断的为 10000。逐行计时让整次查询耗时增至约 2.3–2.4 倍，分项仅用于诊断。下一步可用按批次计时和关闭诊断的对照实验检验行定位与字段解析成本。独立运行常规、冷窗口、分块分页和 ATX 对照，并用临时测试程序验证掩码、分块、SPX、ATX 路径在开启计时后结果一致。未运行完整 CMake 和 GTest。
