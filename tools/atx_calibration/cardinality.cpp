@@ -26,6 +26,7 @@ int main(int argc, char** argv) {
     q.xmin = q.ymin = -1;
     q.xmax = q.ymax = 1000;
     q.sample_attribute_density = true;
+    q.use_window_feedback = true;
     struct Case { const char* clause; bool (*match)(int); };
     const Case cases[] = {
         {"score = 7", [](int x) { return x == 7; }},
@@ -51,6 +52,8 @@ int main(int argc, char** argv) {
         const auto r = engine.query(q);
         const auto& stats = r.combined_metrics.attribute_estimate;
         const auto& plan = r.combined_metrics.order_plan;
+        if ((iteration == 0 && stats.observed_spatial_rows) ||
+            (iteration == 1 && stats.observed_spatial_rows != 1000000u)) return 7;
         if (r.status != QueryStatus::Ok || r.matched_fids != expected ||
             stats.samples != 8192 || stats.cache_hit != (iteration != 0) ||
             !std::isfinite(stats.estimated_rows) || stats.estimated_rows < 0 ||
@@ -105,6 +108,7 @@ int main(int argc, char** argv) {
     }
     if (!engine.open()) return 2;
     const auto reopened = engine.query(q);
+    if (reopened.combined_metrics.attribute_estimate.observed_spatial_rows) return 8;
     return reopened.status == QueryStatus::Ok && reopened.combined_metrics.attribute_estimate.samples &&
         !reopened.combined_metrics.attribute_estimate.cache_hit ? 0 : 1;
 }

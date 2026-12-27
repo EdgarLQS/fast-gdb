@@ -849,7 +849,15 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             metrics.candidate_lookup_ms = elapsed_ms(lookup);
             return scan_fused(slots, metrics, CandidateSource::Mask);
         };
-        const double planned = estimate.planning_ratio(estimated_coverage);
+        double planned = estimate.planning_ratio(estimated_coverage);
+        if (automatic && request.use_window_feedback && feature_count) {
+            for (const auto& window : window_counts_) {
+                if (!window.matches(request) || window.rows > feature_count) continue;
+                stats.observed_spatial_rows = window.rows;
+                planned = static_cast<double>(window.rows) / feature_count;
+                break;
+            }
+        }
         if (automatic && geom_field && geometry_field_index < parser_->fields().size() &&
             feature_count == fid_slot_count && feature_count >= 65536 &&
             feature_count <= kMaxBlockBytes / sizeof(GdbBbox) * kRowsPerBlock &&
@@ -935,7 +943,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             !early_read_failed && geom_field != nullptr && feature_count != 0 &&
             fid_slot_count != 0 &&
             geometry_field_index < parser_->fields().size() &&
-            estimate.planning_ratio(estimated_coverage) <= kFusedCoverageThreshold &&
+            planned <= kFusedCoverageThreshold &&
             resolved_.has_spatial_index != false;
 
         if (fused_shape_supported) {

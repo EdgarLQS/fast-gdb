@@ -182,6 +182,7 @@ bool QueryEngine::open() {
     point_histogram_.reset();
     attribute_stats_.reset();
     scattered_ = contiguous_ = {};
+    window_counts_.clear();
     spatial_proof_.reset();
     std::vector<GdbBbox>().swap(scan_blocks_);
     std::vector<uint64_t>().swap(scan_masks_);
@@ -339,6 +340,23 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
         else if (output.execution_path == "spatial-where:scan-blocks" &&
                  m.fused_candidate_count == output.spatial_metrics.candidate_count)
             contiguous_.learn(m.fused_candidate_scan_ms, m.fused_candidate_count);
+    }
+    // Only complete spatial stages are independent of WHERE. Masks, sparse
+    // blocks and ATX-first have already discarded some window members.
+    if (request.kind == QueryKind::SpatialWhere && request.use_window_feedback &&
+        request.atx_policy == AtxPolicy::AutoOrder && output.status == QueryStatus::Ok &&
+        !request.cancel_requested && !request.max_result_features &&
+        (!output.combined_metrics.fused_spatial_attribute_scan ||
+         output.execution_path == "spatial-where:cold-fused" ||
+         output.execution_path == "spatial-where:spatial-candidates")) {
+        const size_t rows = output.combined_metrics.spatial_match_count;
+        auto found = std::find_if(window_counts_.begin(), window_counts_.end(),
+            [&](const WindowCount& item) { return item.matches(request); });
+        if (found != window_counts_.end()) found->rows = rows;
+        else {
+            if (window_counts_.size() == 16) window_counts_.erase(window_counts_.begin());
+            window_counts_.push_back({request.xmin, request.ymin, request.xmax, request.ymax, rows});
+        }
     }
     // Only learn global counts from complete validated index reads. Neither
     // pagination nor the spatial window changes this pre-intersection count.

@@ -148,11 +148,13 @@ struct QueryRequest {
     bool sample_attribute_density = false;
     bool sample_joint_density = false;
     bool calibrate_order = false;
+    bool use_window_feedback = false;
 };
 
 struct AttributeEstimate {
     size_t joint_samples = 0, window_samples = 0, joint_hits = 0;
     double joint_rows = 0, joint_ms = 0;
+    std::optional<size_t> observed_spatial_rows;
     size_t samples = 0;
     double null_ratio = 0;
     double distinct_values = 0;
@@ -303,6 +305,8 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
     const auto& stats = m.attribute_estimate;
+    if (stats.observed_spatial_rows)
+        text += " observed_spatial_rows=" + std::to_string(*stats.observed_spatial_rows);
     if (stats.joint_samples) {
         text += " joint_samples=" + std::to_string(stats.joint_samples) +
                 " window_samples=" + std::to_string(stats.window_samples) +
@@ -590,6 +594,14 @@ private:
         void learn(double ms, size_t rows);
     };
     ScanRate scattered_, contiguous_;
+    struct WindowCount {
+        double xmin, ymin, xmax, ymax;
+        size_t rows;
+        bool matches(const QueryRequest& r) const {
+            return xmin == r.xmin && ymin == r.ymin && xmax == r.xmax && ymax == r.ymax;
+        }
+    };
+    std::vector<WindowCount> window_counts_;
     std::shared_ptr<const detail::IntegerStats> attribute_stats_;
     AttributeEstimate estimate_attribute(const CompiledWhere& expression);
     std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;
