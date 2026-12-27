@@ -70,6 +70,21 @@ int main(int argc, char** argv) {
                   << ',' << stats.distinct_values << ',' << stats.null_ratio << ',' << stats.samples
                   << ',' << stats.cache_hit << ',' << stats.build_ms << ',' << r.execution_path << '\n';
     }
+    {
+        auto compound = q;
+        compound.sample_joint_density = true;
+        compound.where_clause = "(score BeTwEeN 7 AND 9 AND score != 8) OR score IN (7,91)";
+        const auto result = engine.query(compound);
+        std::vector<RowSlot> expected;
+        for (int i = skew ? 700000 : 0; i < 1000000; ++i) {
+            const int v = (i * 37 + i / 1000) % 1000;
+            if (v == 7 || v == 9 || v == 91) expected.push_back(i);
+        }
+        if (result.status != QueryStatus::Ok || result.matched_fids != expected ||
+            result.combined_metrics.attribute_estimate.window_samples != 8192) return 5;
+        compound.where_clause = "score BETWEEN 7 AND";
+        if (engine.query(compound).status == QueryStatus::Ok) return 6;
+    }
     if (skew) {
         QueryRequest local = q;
         local.sample_joint_density = true;

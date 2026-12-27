@@ -740,7 +740,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     // Pair spatial and attribute outcomes from the SAME active slots. A
     // spatially clustered value can be locally dense even when rare globally.
     if (request.sample_joint_density && !request.cancel_requested && geometry_field() &&
-        expression.integer_predicate()) {
+        request.where_clause.size() <= 4096) {
         const auto start = CombinedClock::now();
         const auto rows = parser_->active_feature_count();
         const auto slots = detail::sample_active_slots(*parser_, rows);
@@ -1109,7 +1109,13 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     }
 
     const auto attribute_eval_start = CombinedClock::now();
-    result.matched_fids.reserve(evaluation_candidates.size());
+    // A joint estimate is a capacity hint, never a result limit.
+    size_t reserve = evaluation_candidates.size();
+    if (stats.window_samples >= 64) {
+        const auto ratio = double(stats.joint_hits + 1) / (stats.window_samples + 1);
+        if (ratio < 1.0) reserve = static_cast<size_t>(reserve * ratio);
+    }
+    result.matched_fids.reserve(reserve);
     const uint64_t scanned = parser_->scan_projected_candidates(
         evaluation_candidates, expression.referenced_field_indexes(),
         [&](RowSlot fid, const FieldRef* fields, int field_count) {

@@ -413,6 +413,25 @@ private:
         const std::string field_name = current().text;
         ++index_;
 
+        // Contextual keyword so a column named BETWEEN remains addressable.
+        if (current().kind == TokenKind::Identifier &&
+            lower_copy(current().text) == "between") {
+            ++index_;
+            auto range = std::make_unique<Expr>();
+            range->kind = ExprKind::And;
+            range->left = std::make_unique<Expr>();
+            range->right = std::make_unique<Expr>();
+            auto& lo = *range->left;
+            auto& hi = *range->right;
+            lo.kind = hi.kind = ExprKind::Comparison;
+            lo.field_name = hi.field_name = field_name;
+            lo.op = AttrOp::Ge;
+            hi.op = AttrOp::Le;
+            if (!parse_literal(lo.literal) || !match(TokenKind::KeywordAnd) ||
+                !parse_literal(hi.literal)) return nullptr;
+            return range;
+        }
+
         if (match(TokenKind::KeywordIn)) {
             if (!match(TokenKind::LParen)) return nullptr;
             std::vector<Literal> values;

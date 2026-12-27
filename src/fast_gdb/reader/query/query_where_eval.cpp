@@ -345,6 +345,7 @@ TruthValue evaluate_expr(const Expr& expression,
                 return TruthValue::False;
             const TruthValue left =
                 evaluate_expr(*expression.left, fields, field_count);
+            if (left == TruthValue::False) return left;
             const TruthValue right =
                 evaluate_expr(*expression.right, fields, field_count);
             return logical_and(left, right);
@@ -354,6 +355,7 @@ TruthValue evaluate_expr(const Expr& expression,
                 return TruthValue::False;
             const TruthValue left =
                 evaluate_expr(*expression.left, fields, field_count);
+            if (left == TruthValue::True) return left;
             const TruthValue right =
                 evaluate_expr(*expression.right, fields, field_count);
             return logical_or(left, right);
@@ -385,6 +387,7 @@ TruthValue evaluate_expr(const Expr& expression, const FeatureRecord& record) {
             if (!expression.left || !expression.right)
                 return TruthValue::False;
             const TruthValue left = evaluate_expr(*expression.left, record);
+            if (left == TruthValue::False) return left;
             const TruthValue right = evaluate_expr(*expression.right, record);
             return logical_and(left, right);
         }
@@ -392,6 +395,7 @@ TruthValue evaluate_expr(const Expr& expression, const FeatureRecord& record) {
             if (!expression.left || !expression.right)
                 return TruthValue::False;
             const TruthValue left = evaluate_expr(*expression.left, record);
+            if (left == TruthValue::True) return left;
             const TruthValue right = evaluate_expr(*expression.right, record);
             return logical_or(left, right);
         }
