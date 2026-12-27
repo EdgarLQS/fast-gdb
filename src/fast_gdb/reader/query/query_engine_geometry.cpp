@@ -266,6 +266,22 @@ bool QueryEngine::spatial_candidates(const GdbBbox& box, std::vector<RowSlot>& o
     return true;
 }
 
+bool QueryEngine::append_scan_bound(std::vector<GdbBbox>& blocks, size_t index,
+                                    const std::optional<GdbBbox>& bounds) {
+    if (!bounds || !std::isfinite(bounds->xmin) || !std::isfinite(bounds->ymin) ||
+        !std::isfinite(bounds->xmax) || !std::isfinite(bounds->ymax) ||
+        bounds->xmin > bounds->xmax || bounds->ymin > bounds->ymax) return false;
+    if (index % kRowsPerBlock == 0) blocks.push_back(*bounds);
+    else {
+        auto& b = blocks.back();
+        b.xmin = std::min(b.xmin, bounds->xmin);
+        b.ymin = std::min(b.ymin, bounds->ymin);
+        b.xmax = std::max(b.xmax, bounds->xmax);
+        b.ymax = std::max(b.ymax, bounds->ymax);
+    }
+    return true;
+}
+
 QueryResult QueryEngine::query_bbox_unified(
     double xmin, double ymin, double xmax, double ymax) {
     return query_bbox_prepared(xmin, ymin, xmax, ymax, nullptr);
@@ -428,22 +444,8 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
             bounds = decoder.peek_bbox(blob, blob_size);
         }
         if (collect_blocks) {
-            if (fid != observed || !bounds ||
-                !std::isfinite(bounds->xmin) || !std::isfinite(bounds->ymin) ||
-                !std::isfinite(bounds->xmax) || !std::isfinite(bounds->ymax) ||
-                bounds->xmin > bounds->xmax || bounds->ymin > bounds->ymax) {
-                collect_blocks = false;
-            } else {
-                if (observed % kRowsPerBlock == 0) blocks.push_back(*bounds);
-                else {
-                    auto& b = blocks.back();
-                    b.xmin = std::min(b.xmin, bounds->xmin);
-                    b.ymin = std::min(b.ymin, bounds->ymin);
-                    b.xmax = std::max(b.xmax, bounds->xmax);
-                    b.ymax = std::max(b.ymax, bounds->ymax);
-                }
-                ++observed;
-            }
+            collect_blocks = fid == observed && append_scan_bound(blocks, observed, bounds);
+            if (collect_blocks) ++observed;
         }
         if (bounds.has_value()) {
             if (bbox_disjoint(*bounds, xmin, ymin, xmax, ymax)) {

@@ -181,6 +181,8 @@ bool QueryEngine::open() {
     point_histogram_.reset();
     spatial_proof_.reset();
     std::vector<GdbBbox>().swap(scan_blocks_);
+    std::vector<uint64_t>().swap(scan_masks_);
+    scan_clause_.clear();
     histogram_failed_ = false;
     parser_.reset();
     source_tablx_identity_.reset();

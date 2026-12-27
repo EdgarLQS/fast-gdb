@@ -484,6 +484,15 @@ private:
     static constexpr size_t kRowsPerBlock = 64;
     static constexpr size_t kMaxBlockBytes = 8U * 1024U * 1024U;
     std::vector<GdbBbox> scan_blocks_;
+    // Per-open, global (before spatial filtering) WHERE bits from one
+    // complete dense source scan. Used only to prune, never as final hits.
+    std::vector<uint64_t> scan_masks_;
+    std::string scan_clause_;
+    static bool append_scan_bound(std::vector<GdbBbox>& blocks, size_t index,
+                                  const std::optional<GdbBbox>& bounds);
+    std::optional<QueryResult> cold_joint_scan(const QueryRequest& request,
+        const CompiledWhere& expression, const FieldDescriptor& geometry,
+        size_t field, size_t rows, double coverage, SpatialEstimate estimate);
     struct PointHistogram;
     std::shared_ptr<const PointHistogram> point_histogram_;
     std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;

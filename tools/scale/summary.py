@@ -34,9 +34,10 @@ for layer in ("points", "lines", "parcels"):
             if args.check_plan and reader == "scale":
                 if any(r["path"] != "spatial-where:scan-blocks" for r in rows[2:6]):
                     raise SystemExit(f"{path}: expected scan blocks on pan and dense")
-            if args.check_plan and reader == "scale" and layer == "points":
-                if rows[1]["path"] != "spatial-where:atx-first":
-                    raise SystemExit(f"{path}: expected ATX on repeat")
+                if rows[0]["path"] != "spatial-where:cold-fused":
+                    raise SystemExit(f"{path}: expected cold joint scan")
+                if rows[1]["path"] != "spatial-where:source-mask":
+                    raise SystemExit(f"{path}: expected source mask on repeat")
             times = [float(rows[0]["open_ms"]), *(float(r["query_ms"]) for r in rows)]
             if not all(math.isfinite(t) and t >= 0 for t in times):
                 raise SystemExit(f"{path}: invalid timing")

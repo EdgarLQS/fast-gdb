@@ -32,6 +32,12 @@ public:
         const SpatialSourceKey& key, const SpatialSourceInput& source, bool* hit = nullptr);
     size_t bytes() const;
     size_t entries() const;
+    // Planning hint only. Actual reads still go through get_or_build and
+    // recheck the source identity even if an entry is present here.
+    bool contains(const SpatialSourceKey& key) const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return entries_.find(key) != entries_.end();
+    }
 private:
     struct Entry {
         std::shared_ptr<const SpatialSourceIndex> index;

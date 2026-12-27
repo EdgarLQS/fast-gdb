@@ -28,11 +28,13 @@ struct Window { const char* name; double x, y, right, top; int cutoff; };
 int main(int argc, char** argv) {
     bool compare_atx = false;
     bool check_blocks = false;
+    bool cold_window = false;
 #ifndef SCALE_OGR
     compare_atx = argc == 4 && std::string(argv[3]) == "--compare-atx";
+    cold_window = argc == 4 && std::string(argv[3]) == "--cold-window";
     check_blocks = argc == 4 && std::string(argv[3]) == "--check-blocks";
 #endif
-    if (argc != 3 && !compare_atx && !check_blocks) return 2;
+    if (argc != 3 && !compare_atx && !check_blocks && !cold_window) return 2;
     const std::string kind = argv[1];
     if (kind != "points" && kind != "lines" && kind != "parcels") return 2;
     const int height = kind == "points" ? 10000 : 1000;
@@ -58,6 +60,12 @@ int main(int argc, char** argv) {
         windows.resize(3);
         windows.push_back({"overflow", -0.5,999.5,7999.5,1999.5,900});
         windows.push_back({"reopen", 999.5,999.5,1999.5,1999.5,10});
+    }
+    if (cold_window) {
+        windows.erase(windows.begin(), windows.begin() + 2);
+        windows.resize(3);
+        windows.push_back({"expanded", -0.5,-0.5,9999.5,top,10});
+        windows.push_back({"changed", 999.5,999.5,1999.5,1999.5,900});
     }
     const auto start = Clock::now();
 #ifdef SCALE_OGR
@@ -114,13 +122,24 @@ int main(int argc, char** argv) {
         }
         ids = std::move(result.matched_fids);
         path = result.execution_path;
+        if (cold_window) {
+            const std::string expected = scenario == "pan1" ? "spatial-where:cold-fused" :
+                scenario == "expanded" ? "spatial-where:source-mask" : "spatial-where:scan-blocks";
+            if (path != expected || result.combined_metrics.used_attribute_index ||
+                result.combined_metrics.used_spatial_index) {
+                std::cerr << scenario << " unexpected path " << path << '\n';
+                return 5;
+            }
+        }
         if (check_blocks) {
             const bool blocks = path == "spatial-where:scan-blocks";
             if (blocks != (scenario == "pan1") ||
                 (blocks && (!result.spatial_metrics.spx_bypassed ||
                             result.spatial_metrics.source_index_pages_read != 0 ||
                             result.combined_metrics.used_spatial_index)) ||
-                (scenario == "overflow" && !result.combined_metrics.used_spatial_index)) {
+                (scenario == "overflow" && (!result.combined_metrics.used_spatial_index ||
+                                             result.combined_metrics.used_attribute_index)) ||
+                (scenario == "reopen" && !result.spatial_metrics.source_directory_hit)) {
                 std::cerr << scenario << " unexpected path " << path << '\n';
                 return 5;
             }
