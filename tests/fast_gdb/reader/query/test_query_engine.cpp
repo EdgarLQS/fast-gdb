@@ -183,3 +183,59 @@ TEST(QueryEngineTest, SpatialWhereAtxPolicyKeepsExactResults) {
         EXPECT_EQ(invalid.matched_fids, reference.matched_fids);
     }
 }
+
+TEST(QueryEngineTest, AdaptiveAtxLearnsOnlySuccessfulRequests) {
+    auto root = std::filesystem::absolute(__FILE__).parent_path();
+    for (int i = 0; i < 4; ++i) root = root.parent_path();
+    GdbCatalog catalog;
+    ASSERT_TRUE(catalog.scan((root / "test_data/gdb/acceptance_metadata.gdb").string()));
+    CatalogResolver resolver(catalog);
+    ASSERT_TRUE(resolver.load());
+    const auto roads = resolver.resolve("roads");
+    ASSERT_TRUE(roads.has_value());
+    QueryEngine engine(catalog, *roads);
+    ASSERT_TRUE(engine.open());
+    QueryRequest q;
+    q.kind = QueryKind::SpatialWhere;
+    q.xmin = -180;
+    q.ymin = -90;
+    q.xmax = 180;
+    q.ymax = 90;
+    q.where_clause = "road_id >= 2";
+    q.limit = 1;
+    q.offset = 1;
+    const auto baseline = engine.query(q);
+    ASSERT_EQ(baseline.status, QueryStatus::Ok);
+    ASSERT_EQ(baseline.matched_fids.size(), 1u);
+    q.atx_policy = AtxPolicy::Adaptive;
+    q.cancel_requested = [] { return true; };
+    ASSERT_EQ(engine.query(q).status, QueryStatus::Cancelled);
+    q.cancel_requested = {};
+    for (size_t i = 0; i < 34; ++i) {
+        const auto r = engine.query(q);
+        ASSERT_EQ(r.status, QueryStatus::Ok);
+        EXPECT_EQ(r.matched_fids, baseline.matched_fids);
+        const auto& t = r.combined_metrics.atx_trace;
+        EXPECT_EQ(t.prior_samples, i);
+        EXPECT_EQ(t.sampling, i < 4 || i == 32);
+        if (i >= 4) {
+            EXPECT_TRUE(t.direct_us >= 0 && t.indexed_us >= 0);
+            EXPECT_EQ(t.estimated_candidate_ratio, 4.0 / 5.0);
+            EXPECT_EQ(r.combined_metrics.used_attribute_index,
+                      i == 32 ? t.indexed_us >= t.direct_us : t.indexed_us < t.direct_us);
+        }
+    }
+    q.xmax = 179;
+    EXPECT_EQ(engine.query(q).combined_metrics.atx_trace.prior_samples, 0u);
+    q.xmax = 180;
+    q.where_clause = "road_id = 9999";
+    for (size_t i = 0; i < 5; ++i) {
+        const auto r = engine.query(q);
+        ASSERT_EQ(r.status, QueryStatus::Ok);
+        EXPECT_TRUE(r.matched_fids.empty());
+        EXPECT_EQ(r.combined_metrics.atx_trace.prior_samples, i);
+        if (i == 4) EXPECT_EQ(r.combined_metrics.atx_trace.estimated_candidate_ratio, 0.0);
+    }
+    ASSERT_TRUE(engine.open());
+    EXPECT_EQ(engine.query(q).combined_metrics.atx_trace.prior_samples, 0u);
+}

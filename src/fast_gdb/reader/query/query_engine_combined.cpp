@@ -415,6 +415,60 @@ void record_attribute_index_metrics(
 
 // 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
+bool QueryEngine::AtxHistory::matches(const QueryRequest& r, size_t n) const {
+    return rows == n && clause == r.where_clause && xmin == r.xmin &&
+           ymin == r.ymin && xmax == r.xmax && ymax == r.ymax;
+}
+
+AtxTrace QueryEngine::adaptive_atx(const QueryRequest& request, size_t rows,
+                                   bool legacy_skip) const {
+    auto t = decide_atx(AtxPolicy::Legacy, {}, rows, legacy_skip);
+    if (request.where_clause.size() > 4096) return t;
+    t.sampling = true;
+    for (const auto& h : atx_history_) {
+        if (!h.matches(request, rows)) continue;
+        t.prior_samples = h.direct_count + h.indexed_count;
+        t.estimated_candidate_ratio = h.ratio;
+        // The first run can include index validation. Sample both paths twice.
+        bool skip = h.direct_count < h.indexed_count;
+        if (h.direct_count >= 2 && h.indexed_count >= 2) {
+            t.direct_us = h.direct_us;
+            t.indexed_us = h.indexed_us;
+            skip = t.direct_us <= t.indexed_us;
+            t.sampling = t.prior_samples % 32 == 0;
+            if (t.sampling) skip = !skip;
+        }
+        t.decision = skip ? AtxDecision::CostSkip : AtxDecision::CostProbe;
+        break;
+    }
+    return t;
+}
+
+void QueryEngine::observe_atx(const QueryRequest& request, const QueryResult& result) {
+    const auto& m = result.combined_metrics;
+    const auto& t = m.atx_trace;
+    if (!std::isfinite(t.observed_stage_us) || t.observed_stage_us < 0 ||
+        !t.input_rows || request.where_clause.size() > 4096 ||
+        (!m.used_attribute_index && !m.attribute_index_bypassed)) return;
+    auto it = std::find_if(atx_history_.begin(), atx_history_.end(),
+        [&](const AtxHistory& h) { return h.matches(request, t.input_rows); });
+    if (it == atx_history_.end()) {
+        if (atx_history_.size() >= 16) atx_history_.erase(atx_history_.begin());
+        atx_history_.push_back({request.where_clause, request.xmin, request.ymin,
+                                request.xmax, request.ymax, t.input_rows});
+        it = atx_history_.end() - 1;
+    }
+    auto& h = *it;
+    auto& count = m.used_attribute_index ? h.indexed_count : h.direct_count;
+    auto& cost = m.used_attribute_index ? h.indexed_us : h.direct_us;
+    // Replace the cold observation on the second visit, then smooth updates.
+    ++count;
+    cost = count <= 2 ? t.observed_stage_us : 0.75 * cost + 0.25 * t.observed_stage_us;
+    // Candidates after intersection, before WHERE recheck and pagination.
+    if (m.used_attribute_index)
+        h.ratio = static_cast<double>(m.attribute_tested) / t.input_rows;
+}
+
 QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     QueryResult result;
     const auto total_start = CombinedClock::now();
@@ -448,8 +502,9 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     // from one parsed row. This removes the old geometry pass followed by a
     // second nullable/layout/field pass. All output remains local until the
     // complete candidate scan succeeds; any failure falls through unchanged.
-    // Non-default policies compare the same exact spatial input.
-    if (predicate.has_value() && request.atx_policy == AtxPolicy::Legacy) {
+    // Preserve fusion for adaptive queries. Forced policies exercise stage two.
+    if (predicate.has_value() && (request.atx_policy == AtxPolicy::Legacy ||
+                                  request.atx_policy == AtxPolicy::Adaptive)) {
         const FieldDescriptor* geom_field = geometry_field();
         const size_t feature_count = parser_->active_feature_count();
         const RowSlot fid_slot_count = parser_->feature_count();
@@ -654,6 +709,13 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
         evaluation_candidates.end());
 
     bool attribute_index_used = false;
+    CombinedClock::time_point stage_start;
+    auto& trace = result.combined_metrics.atx_trace;
+    const auto finish_stage = [&]() {
+        if (request.atx_policy == AtxPolicy::Adaptive &&
+            trace.input_rows && trace.decision != AtxDecision::Unavailable)
+            trace.observed_stage_us = elapsed_ms(stage_start) * 1000.0;
+    };
     if (!evaluation_candidates.empty() && predicate.has_value()) {
         AttributeCandidatePlan attribute = resolve_attribute_index(
             catalog_, resolved_.id, parser_->fields(), *predicate);
@@ -661,11 +723,15 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             attribute.metadata_ms;
         result.combined_metrics.attribute_ms += attribute.metadata_ms;
 
-        auto& trace = result.combined_metrics.atx_trace;
         const bool legacy_skip = should_bypass_attribute_index(
             evaluation_candidates.size(), parser_->active_feature_count());
-        trace = decide_atx(request.atx_policy, request.atx_estimate,
-                           evaluation_candidates.size(), legacy_skip);
+        if (request.atx_policy == AtxPolicy::Adaptive && attribute.available) {
+            trace = adaptive_atx(request, evaluation_candidates.size(), legacy_skip);
+            stage_start = CombinedClock::now();
+        } else {
+            trace = decide_atx(request.atx_policy, request.atx_estimate,
+                               evaluation_candidates.size(), legacy_skip);
+        }
         if (!attribute.available) {
             trace.decision = AtxDecision::Unavailable;
             trace.direct_us = trace.indexed_us = -1;
@@ -706,6 +772,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     }
 
     if (evaluation_candidates.empty()) {
+        finish_stage();
         result.combined_metrics.final_match_count = 0;
         result.combined_metrics.total_ms = elapsed_ms(total_start);
         return result;
@@ -750,6 +817,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
         elapsed_ms(attribute_eval_start);
     result.combined_metrics.attribute_ms +=
         result.combined_metrics.attribute_recheck_ms;
+    finish_stage();
     result.combined_metrics.final_match_count = result.matched_fids.size();
     result.combined_metrics.total_ms = elapsed_ms(total_start);
     return result;

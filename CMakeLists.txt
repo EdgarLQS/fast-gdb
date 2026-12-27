@@ -268,6 +268,12 @@ target_link_libraries(fast_gdb_internal PUBLIC
 target_compile_features(fast_gdb_internal PUBLIC cxx_std_17)
 fast_gdb_enable_warnings(fast_gdb_internal)
 
+if(FAST_GDB_BUILD_TOOLS)
+    add_executable(fast_gdb_atx_benchmark EXCLUDE_FROM_ALL
+        tools/atx_calibration/benchmark.cpp)
+    target_link_libraries(fast_gdb_atx_benchmark PRIVATE fast_gdb_internal)
+endif()
+
 # These static libraries are linked into the shared runtime and GDAL module.
 set_target_properties(
     fast_gdb_geometry fast_gdb_common fast_gdb_internal

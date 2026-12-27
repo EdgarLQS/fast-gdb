@@ -176,6 +176,7 @@ bool QueryEngine::open() {
         ++cursor_control_->open_generation;
     }
     opened_ = false;
+    atx_history_.clear();
     parser_.reset();
     source_tablx_identity_.reset();
     capabilities_ = CapabilityReport{};
@@ -305,7 +306,11 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
     }
     if (check_sources && !source_current()) return changed_result();
     classify_query_status(request, result);
-    return apply_request_options(std::move(result), request, parser_.get());
+    auto output = apply_request_options(std::move(result), request, parser_.get());
+    if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::Adaptive &&
+        output.status == QueryStatus::Ok)
+        observe_atx(request, output);
+    return output;
 }
 
 bool QueryEngine::source_current() const {

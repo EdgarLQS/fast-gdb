@@ -56,7 +56,7 @@ enum class QueryStatus {
 const char* query_status_name(QueryStatus status) noexcept;
 
 // Controls the second stage of SpatialWhere only. Default keeps fused scans.
-enum class AtxPolicy { Legacy, RecheckOnly, PreferIndex, Cost };
+enum class AtxPolicy { Legacy, RecheckOnly, PreferIndex, Cost, Adaptive };
 enum class AtxDecision {
     NotApplicable, Fused, Unavailable, LegacySkip, LegacyProbe,
     RequestedSkip, RequestedProbe, CostSkip, CostProbe, InvalidEstimate
@@ -75,6 +75,11 @@ struct AtxTrace {
     size_t input_rows = 0;
     double direct_us = -1;
     double indexed_us = -1;
+    // Adaptive only: estimates before execution, measured cost after execution.
+    size_t prior_samples = 0;
+    double estimated_candidate_ratio = -1;
+    double observed_stage_us = -1;
+    bool sampling = false;
 };
 
 /** 查询参数；不同 QueryKind 只读取与自身相关的字段。 */
@@ -230,6 +235,13 @@ inline std::string explain_spatial_where(const QueryResult& result) {
     if (t.direct_us >= 0) {
         text += " direct_us=" + std::to_string(t.direct_us) +
                 " indexed_us=" + std::to_string(t.indexed_us);
+    }
+    if (t.observed_stage_us >= 0) {
+        text += " prior_samples=" + std::to_string(t.prior_samples) +
+                " sampling=" + (t.sampling ? "true" : "false") +
+                " observed_stage_us=" + std::to_string(t.observed_stage_us);
+        if (t.estimated_candidate_ratio >= 0)
+            text += " estimated_candidate_ratio=" + std::to_string(t.estimated_candidate_ratio);
     }
     if (!result.fallback_reason.empty()) text += " fallback=" + result.fallback_reason;
     return text;
@@ -448,6 +460,19 @@ private:
     uint64_t register_feature_cursor() noexcept;
     void release_feature_cursor(uint64_t generation) noexcept;
     bool feature_cursor_active() const noexcept;
+
+    // Per-open engine. Cache only exact query shapes, never FIDs or result data.
+    struct AtxHistory {
+        std::string clause;
+        double xmin, ymin, xmax, ymax;
+        size_t rows;
+        size_t direct_count = 0, indexed_count = 0;
+        double direct_us = -1, indexed_us = -1, ratio = -1;
+        bool matches(const QueryRequest&, size_t) const;
+    };
+    std::vector<AtxHistory> atx_history_;
+    AtxTrace adaptive_atx(const QueryRequest&, size_t, bool) const;
+    void observe_atx(const QueryRequest&, const QueryResult&);
 
     /** 引擎重开代次与单游标租约状态。 */
     struct CursorControl {
