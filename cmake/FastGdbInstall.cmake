@@ -215,7 +215,8 @@ if(TARGET fast_gdb_adaptive)
 endif()
 
 set(FAST_GDB_CONFIG_WITH_GDAL ${FAST_GDB_WITH_GDAL})
-set(FAST_GDB_CONFIG_WITH_THREADS ${FAST_GDB_BUILD_ADAPTIVE_READER})
+# The native static Reader exports Threads::Threads for parallel scans.
+set(FAST_GDB_CONFIG_WITH_THREADS ON)
 configure_package_config_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/cmake/fast_gdbConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/fast_gdbConfig.cmake

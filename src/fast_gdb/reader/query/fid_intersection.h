@@ -14,70 +14,70 @@ namespace explorgdb::detail {
 // writing only behind the read cursor. No third FID vector is allocated.
 using FidList = std::vector<RowSlot>;
 
-inline void merge_fids(FidList& small, const FidList& large) {
+inline void merge_fids(FidList& shorter, const FidList& longer) {
     size_t write = 0, j = 0;
-    for (const auto fid : small) {
-        while (j < large.size() && large[j] < fid) ++j;
-        if (j == large.size()) break;
-        if (large[j] == fid) {
-            small[write++] = fid;
+    for (const auto fid : shorter) {
+        while (j < longer.size() && longer[j] < fid) ++j;
+        if (j == longer.size()) break;
+        if (longer[j] == fid) {
+            shorter[write++] = fid;
             ++j;
         }
     }
-    small.resize(write);
+    shorter.resize(write);
 }
 
-inline void gallop_fids(FidList& small, const FidList& large) {
+inline void gallop_fids(FidList& shorter, const FidList& longer) {
     size_t write = 0;
-    auto pos = large.begin();
-    for (const auto fid : small) {
+    auto pos = longer.begin();
+    for (const auto fid : shorter) {
         // Exponential search stays local for nearby hits and skips long gaps.
         FidList::difference_type step = 1;
-        while (step < large.end() - pos && pos[step] < fid) {
+        while (step < longer.end() - pos && pos[step] < fid) {
             pos += step;
-            step += std::min(step, large.end() - pos);
+            step += std::min(step, longer.end() - pos);
         }
-        const auto bound = pos + std::min(step, large.end() - pos);
+        const auto bound = pos + std::min(step, longer.end() - pos);
         pos = std::lower_bound(pos, bound, fid);
-        if (pos == large.end()) break;
+        if (pos == longer.end()) break;
         if (*pos == fid) {
-            small[write++] = fid;
+            shorter[write++] = fid;
             ++pos;
         }
     }
-    small.resize(write);
+    shorter.resize(write);
 }
 
 // Absolute FIDs may span the full uint64_t range. Only allocate a 4 KiB tile
 // and skip unoccupied tiles without iterating over the gaps between them.
-inline void bitmap_fids(FidList& small, const FidList& large) {
+inline void bitmap_fids(FidList& shorter, const FidList& longer) {
     constexpr unsigned shift = 15;
     constexpr size_t words = (1U << shift) / 64;
     std::array<uint64_t, words> bits;
     size_t i = 0, j = 0, write = 0;
-    while (i < small.size() && j < large.size()) {
-        const auto a = small[i] >> shift;
-        const auto b = large[j] >> shift;
+    while (i < shorter.size() && j < longer.size()) {
+        const auto a = shorter[i] >> shift;
+        const auto b = longer[j] >> shift;
         if (a < b) {
-            do { ++i; } while (i < small.size() && small[i] >> shift == a);
+            do { ++i; } while (i < shorter.size() && shorter[i] >> shift == a);
             continue;
         }
         if (b < a) {
-            do { ++j; } while (j < large.size() && large[j] >> shift == b);
+            do { ++j; } while (j < longer.size() && longer[j] >> shift == b);
             continue;
         }
         bits.fill(0);
         do {
-            const auto fid = large[j++];
+            const auto fid = longer[j++];
             bits[(fid >> 6) & (words - 1)] |= uint64_t{1} << (fid & 63);
-        } while (j < large.size() && large[j] >> shift == a);
+        } while (j < longer.size() && longer[j] >> shift == a);
         do {
-            const auto fid = small[i++];
-            small[write] = fid;
+            const auto fid = shorter[i++];
+            shorter[write] = fid;
             write += (bits[(fid >> 6) & (words - 1)] >> (fid & 63)) & 1U;
-        } while (i < small.size() && small[i] >> shift == a);
+        } while (i < shorter.size() && shorter[i] >> shift == a);
     }
-    small.resize(write);
+    shorter.resize(write);
 }
 
 // Long consecutive runs favor a predictable merge. Sample evenly across

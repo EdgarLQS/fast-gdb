@@ -450,13 +450,13 @@ TEST(SpatialSourceCacheTest, LruAndByteBudgetEvictionKeepExistingReadersValid) {
     // must evict by bytes even though the entry-count limit is not reached.
     SpatialSourceCache measure;
     ASSERT_NE(measure.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
-    SpatialSourceCache small(measure.bytes());
-    ASSERT_NE(small.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
+    SpatialSourceCache limited_cache(measure.bytes());
+    ASSERT_NE(limited_cache.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
     ++key.field;
-    ASSERT_NE(small.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
-    EXPECT_EQ(small.entries(), 1U); EXPECT_EQ(small.bytes(), measure.bytes());
+    ASSERT_NE(limited_cache.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
+    EXPECT_EQ(limited_cache.entries(), 1U); EXPECT_EQ(limited_cache.bytes(), measure.bytes());
     --key.field;
-    ASSERT_NE(small.get_or_build(fixture.path.string(), key, fixture.input, &hit).index, nullptr);
+    ASSERT_NE(limited_cache.get_or_build(fixture.path.string(), key, fixture.input, &hit).index, nullptr);
     EXPECT_FALSE(hit);
     SpatialSourceCache disabled(0);
     EXPECT_NE(disabled.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);

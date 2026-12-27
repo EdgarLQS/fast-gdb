@@ -94,7 +94,7 @@ inline RecheckPlan plan_recheck(AtxPolicy policy, const AtxEstimate& estimate,
     RecheckPlan plan;
     auto& t = plan.trace;
     t.input_rows = input.rows;
-    const bool small = small_spatial_set(input.rows, input.active);
+    const bool small_set = small_spatial_set(input.rows, input.active);
     if (!input.available) {
         t.decision = AtxDecision::Unavailable;
     } else if (input.locally_dense) {
@@ -110,7 +110,7 @@ inline RecheckPlan plan_recheck(AtxPolicy policy, const AtxEstimate& estimate,
     } else if (policy == AtxPolicy::PreferIndex) {
         t.decision = AtxDecision::RequestedProbe;
     } else if (policy == AtxPolicy::Adaptive) {
-        t = adaptive(small);
+        t = adaptive(small_set);
     } else if (policy == AtxPolicy::Cost) {
         t.decision = AtxDecision::InvalidEstimate;
         if (valid_cost(estimate.index_and_merge_us) && valid_cost(estimate.recheck_per_row_us) &&
@@ -119,12 +119,12 @@ inline RecheckPlan plan_recheck(AtxPolicy policy, const AtxEstimate& estimate,
                 estimate.index_and_merge_us + estimate.expected_survivors * estimate.recheck_per_row_us);
         }
     } else {
-        t.decision = small ? AtxDecision::LegacySkip : AtxDecision::LegacyProbe;
+        t.decision = small_set ? AtxDecision::LegacySkip : AtxDecision::LegacyProbe;
     }
     plan.probe = t.decision == AtxDecision::LegacyProbe ||
                  t.decision == AtxDecision::RequestedProbe ||
                  t.decision == AtxDecision::CostProbe ||
-                 (t.decision == AtxDecision::InvalidEstimate && !small);
+                 (t.decision == AtxDecision::InvalidEstimate && !small_set);
     return plan;
 }
 

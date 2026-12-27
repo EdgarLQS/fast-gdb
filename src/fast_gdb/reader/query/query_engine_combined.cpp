@@ -1183,7 +1183,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             automatic && !scan_masks_.empty() && result.combined_metrics.used_spatial_index,
             automatic && stats.window_samples >= 64 && stats.joint_hits * 2 >= stats.window_samples};
         const auto recheck = detail::plan_recheck(policy, request.atx_estimate, input,
-            [&](bool small) { return adaptive_atx(request, input.rows, small); });
+            [&](bool small_set) { return adaptive_atx(request, input.rows, small_set); });
         trace = recheck.trace;
         if (policy == AtxPolicy::Adaptive && attribute.available) stage_start = CombinedClock::now();
         if (!attribute.available) {
