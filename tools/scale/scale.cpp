@@ -27,6 +27,7 @@ static double elapsed(Clock::time_point start) {
 struct Window { const char* name; double x, y, right, top; int cutoff; };
 
 int main(int argc, char** argv) {
+    bool parallel = false;
     bool compare_atx = false;
     bool check_blocks = false;
     bool pan_loop = false;
@@ -39,6 +40,7 @@ int main(int argc, char** argv) {
         if (value != "1" && value != "10" && value != "90") return 2;
         selectivity = std::stoi(value);
     }
+    parallel = argc == 4 && std::string(argv[3]) == "--parallel";
     profile = argc == 4 && std::string(argv[3]) == "--profile-pan";
     pan_loop = profile || (argc == 4 && std::string(argv[3]) == "--pan-loop");
     compare_atx = argc == 4 && std::string(argv[3]) == "--compare-atx";
@@ -46,7 +48,7 @@ int main(int argc, char** argv) {
     check_blocks = argc == 4 && std::string(argv[3]) == "--check-blocks";
 #endif
     const bool check_wide = argc == 4 && std::string(argv[3]) == "--check-wide";
-    if (argc != 3 && !selectivity && !check_wide && !compare_atx && !check_blocks && !cold_window && !pan_loop) return 2;
+    if (argc != 3 && !parallel && !selectivity && !check_wide && !compare_atx && !check_blocks && !cold_window && !pan_loop) return 2;
     const std::string kind = argv[1];
     const bool wide = kind == "wide50" || kind == "wide100";
     if ((wide && argc != 3 && !check_wide) || (check_wide && !wide)) return 2;
@@ -166,6 +168,7 @@ int main(int argc, char** argv) {
         q.atx_policy = std::string(w.name) == "forced"
             ? AtxPolicy::AttributeFirst : AtxPolicy::AutoOrder;
         q.sample_point_density = true;
+        if (parallel) q.scan_workers = 4;
         q.profile_fused_scan = profile && scenario == "pan";
         auto result = engine.query(q);
         if (result.status != QueryStatus::Ok) {
@@ -176,6 +179,7 @@ int main(int argc, char** argv) {
         path = result.execution_path;
         if (pan_loop && scenario == "pan" && path != "spatial-where:scan-blocks") return 5;
         const auto& m = result.combined_metrics;
+        if (parallel && scenario == "first" && m.scan_workers_used != 4) return 8;
         if (selectivity && path != (scenario == "first" ?
                 "spatial-where:cold-fused" : "spatial-where:scan-blocks")) return 5;
         if (wide && !compound && (!m.fused_spatial_attribute_scan ||

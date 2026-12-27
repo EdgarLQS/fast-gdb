@@ -264,8 +264,9 @@ target_include_directories(fast_gdb_internal PUBLIC
     ${FAST_GDB_READER_INCLUDE_DIRS})
 target_include_directories(fast_gdb_internal PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/pugixml/src)
+find_package(Threads REQUIRED)
 target_link_libraries(fast_gdb_internal PUBLIC
-    fast_gdb_common fast_gdb_geometry)
+    fast_gdb_common fast_gdb_geometry Threads::Threads)
 target_compile_features(fast_gdb_internal PUBLIC cxx_std_17)
 if(FAST_GDB_ENABLE_BLOCK_AVX2)
     target_compile_definitions(fast_gdb_internal PUBLIC FAST_GDB_ENABLE_BLOCK_AVX2)

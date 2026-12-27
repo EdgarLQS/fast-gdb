@@ -27,6 +27,7 @@ int main(int argc, char** argv) {
     q.xmax = q.ymax = 1000;
     q.sample_attribute_density = true;
     q.use_window_feedback = true;
+    q.scan_workers = 4;
     struct Case { const char* clause; bool (*match)(int); };
     const Case cases[] = {
         {"score = 7", [](int x) { return x == 7; }},
@@ -52,6 +53,7 @@ int main(int argc, char** argv) {
         const auto r = engine.query(q);
         const auto& stats = r.combined_metrics.attribute_estimate;
         const auto& plan = r.combined_metrics.order_plan;
+        if (!iteration && r.combined_metrics.scan_workers_used != 4) return 11;
         if ((iteration == 0 && stats.observed_spatial_rows) ||
             (iteration == 1 && stats.observed_spatial_rows != 1000000u)) return 7;
         if (r.status != QueryStatus::Ok || r.matched_fids != expected ||

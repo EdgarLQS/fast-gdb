@@ -21,6 +21,8 @@
 #include <optional>
 #include <sstream>
 #include <locale>
+#include <future>
+#include <system_error>
 #include <string>
 #include <utility>
 #include <type_traits>
@@ -616,41 +618,99 @@ std::optional<QueryResult> QueryEngine::cold_joint_scan(const QueryRequest& requ
     static_assert(kRowsPerBlock == 64, "one predicate word per scan block");
     const auto start = CombinedClock::now();
     const auto type = parser_->header().geom_type_full;
-    GdbGeomDecoder decoder(geometry.xorig, geometry.yorig, geometry.xyscale,
-        geometry.zorig, geometry.zscale, geometry.morig, geometry.mscale,
-        (type & (1U << 31)) != 0, (type & (1U << 30)) != 0);
     QueryResult result;
     result.execution_path = "spatial-where:cold-fused";
     auto& m = result.combined_metrics;
     auto& spatial = result.spatial_metrics;
     const size_t count = (rows + kRowsPerBlock - 1) / kRowsPerBlock;
-    std::vector<GdbBbox> blocks;
-    blocks.reserve(count);
     std::vector<uint64_t> masks(count);
-    size_t seen = 0;
-    const auto visit = [&](RowSlot fid, const FieldRef* fields, int n) {
-        if (fid != seen || seen >= rows || !fields || n <= 0 ||
-            field >= static_cast<size_t>(n)) return false;
-        std::optional<GdbBbox> bounds;
-        const auto decision = evaluate_spatial_ref(fields[field], decoder,
-            request.xmin, request.ymin, request.xmax, request.ymax, spatial, &bounds);
-        if (decision == SpatialRefDecision::Invalid ||
-            !append_scan_bound(blocks, seen, bounds)) return false;
-        // Include attribute matches OUTSIDE the current window. A later
-        // request may expand the window or change its pagination.
-        const bool match = evaluate_where(expression, fields, n);
-        if (match) masks[seen / kRowsPerBlock] |= uint64_t{1} << (seen % kRowsPerBlock);
-        if (decision == SpatialRefDecision::Match) {
-            ++m.spatial_match_count;
-            if (match) result.matched_fids.push_back(fid);
-        }
-        ++seen;
-        return true;
+    struct Partition {
+        std::vector<GdbBbox> blocks;
+        std::vector<RowSlot> fids;
+        SpatialQueryMetrics metrics;
+        size_t spatial_matches = 0;
     };
-    BlockRuns all;
-    all.append(0, rows);
-    if (scan_rows(*parser_, all, visit) != rows) return std::nullopt;
-    if (seen != rows || !source_current()) return std::nullopt;
+    // Bound concurrency and keep each mask word owned by one worker.
+    // Only the const mapped reader can run concurrently. All decode state,
+    // field buffers and output vectors are private to a partition.
+    const size_t workers = std::clamp<size_t>(request.scan_workers, 1,
+        std::max<size_t>(1, std::min<size_t>(8, rows / 65536)));
+    std::vector<Partition> parts(workers);
+    const auto run = [&](size_t i) {
+        const size_t begin = count * i / workers * kRowsPerBlock;
+        const size_t end = std::min(rows, count * (i + 1) / workers * kRowsPerBlock);
+        auto& part = parts[i];
+        part.blocks.reserve((end - begin + kRowsPerBlock - 1) / kRowsPerBlock);
+        auto& spatial = part.metrics;
+        GdbGeomDecoder decoder(geometry.xorig, geometry.yorig, geometry.xyscale,
+            geometry.zorig, geometry.zscale, geometry.morig, geometry.mscale,
+            (type & (1U << 31)) != 0, (type & (1U << 30)) != 0);
+        size_t seen = begin;
+        const auto visit = [&](RowSlot fid, const FieldRef* fields, int n) {
+            if (fid != seen || seen >= end || !fields || n <= 0 ||
+                field >= static_cast<size_t>(n)) return false;
+            std::optional<GdbBbox> bounds;
+            const auto decision = evaluate_spatial_ref(fields[field], decoder,
+                request.xmin, request.ymin, request.xmax, request.ymax, spatial, &bounds);
+            if (decision == SpatialRefDecision::Invalid ||
+                !append_scan_bound(part.blocks, seen - begin, bounds)) return false;
+            // Include attribute matches OUTSIDE the current window. A later
+            // request may expand the window or change its pagination.
+            const bool match = evaluate_where(expression, fields, n);
+            if (match) masks[seen / kRowsPerBlock] |= uint64_t{1} << (seen % kRowsPerBlock);
+            if (decision == SpatialRefDecision::Match) {
+                ++part.spatial_matches;
+                if (match) part.fids.push_back(fid);
+            }
+            ++seen;
+            return true;
+        };
+        BlockRuns range;
+        range.append(begin, end);
+        const auto scanned = workers == 1 ? scan_rows(*parser_, range, visit)
+            : parser_->try_scan_mapped_ranges(range.ranges, visit).value_or(0);
+        return scanned == end - begin && seen == end;
+    };
+    const auto retry_serial = [&] {
+        auto serial = request;
+        serial.scan_workers = 1;
+        return cold_joint_scan(serial, expression, geometry, field, rows, coverage, estimate);
+    };
+    if (workers == 1) {
+        if (!run(0)) return std::nullopt;
+    } else {
+        bool complete = true;
+        try {
+            std::vector<std::future<bool>> jobs;
+            for (size_t i = 1; i < workers; ++i)
+                jobs.emplace_back(std::async(std::launch::async, run, i));
+            complete = run(0);
+            for (auto& job : jobs) if (!job.get()) complete = false;
+        } catch (const std::system_error&) {
+            complete = false;
+        }
+        if (!complete) {
+            parts.clear();
+            return retry_serial();
+        }
+    }
+    if (!source_current()) return std::nullopt;
+    m.scan_workers_used = static_cast<unsigned>(workers);
+    // Contiguous partitions preserve logical FID order before pagination.
+    auto blocks = std::move(parts.front().blocks);
+    result.matched_fids = std::move(parts.front().fids);
+    for (size_t i = 0; i < workers; ++i) {
+        const auto& part = parts[i];
+        if (i) {
+            blocks.insert(blocks.end(), part.blocks.begin(), part.blocks.end());
+            result.matched_fids.insert(result.matched_fids.end(), part.fids.begin(), part.fids.end());
+        }
+        m.spatial_match_count += part.spatial_matches;
+        spatial.bbox_rejected += part.metrics.bbox_rejected;
+        spatial.bbox_contained += part.metrics.bbox_contained;
+        spatial.exact_tested += part.metrics.exact_tested;
+        spatial.invalid_geometries += part.metrics.invalid_geometries;
+    }
     scan_clause_ = request.where_clause;
     scan_masks_ = std::move(masks);
     scan_blocks_ = std::move(blocks);

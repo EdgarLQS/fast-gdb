@@ -315,7 +315,7 @@ public:
     // Ordered, non-overlapping half-open ranges. nullopt means unsupported
     // before any callback. A short count must never be retried in place.
     std::optional<uint64_t> try_scan_mapped_ranges(
-        const std::vector<FieldRange>& ranges, const ScanCallback& callback);
+        const std::vector<FieldRange>& ranges, const ScanCallback& callback) const;
 
     /** Reads one Binary value while skipping oversized payloads without copying. */
     bool read_binary_field_by_fid(RowSlot fid,

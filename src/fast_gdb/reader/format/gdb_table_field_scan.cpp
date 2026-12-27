@@ -280,7 +280,7 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
 } // namespace
 
 std::optional<uint64_t> GdbTableParser::try_scan_mapped_ranges(
-    const std::vector<FieldRange>& ranges, const ScanCallback& callback) {
+    const std::vector<FieldRange>& ranges, const ScanCallback& callback) const {
     if (!mapped_data_ || !active_feature_fids_dense_ || !feature_offsets_ ||
         !feature_block_bitmap_.empty()) return std::nullopt;
     if (!callback || ranges.empty() || fields_.empty()) return 0;

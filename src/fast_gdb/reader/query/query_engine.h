@@ -149,6 +149,7 @@ struct QueryRequest {
     bool sample_joint_density = false;
     bool calibrate_order = false;
     bool use_window_feedback = false;
+    unsigned scan_workers = 1;
 };
 
 struct AttributeEstimate {
@@ -250,6 +251,7 @@ struct CombinedQueryMetrics {
     double fused_sort_unique_ms = 0.0;
     CandidateOrderPlan order_plan;
     AttributeEstimate attribute_estimate;
+    unsigned scan_workers_used = 1;
 };
 
 /** 仅在 QueryRequest::profile_feature_reads=true 时累计。 */
@@ -304,6 +306,8 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         " tested=" + std::to_string(m.attribute_tested) +
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
+    if (m.scan_workers_used > 1)
+        text += " scan_workers=" + std::to_string(m.scan_workers_used);
     const auto& stats = m.attribute_estimate;
     if (stats.observed_spatial_rows)
         text += " observed_spatial_rows=" + std::to_string(*stats.observed_spatial_rows);
