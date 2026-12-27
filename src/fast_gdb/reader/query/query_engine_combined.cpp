@@ -2,6 +2,7 @@
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
 #include "query_engine.h"
+#include "query_cost.h"
 #include "block_filter.h"
 #include "fid_intersection.h"
 #include "gdb_indexes.h"
@@ -72,53 +73,6 @@ bool is_exactly_representable_as_double(int64_t value) {
     if (converted < kInt64Min || converted >= kInt64UpperBound)
         return false;
     return static_cast<int64_t>(converted) == value;
-}
-
-bool should_bypass_attribute_index(size_t spatial_matches,
-                                   size_t active_features) {
-    if (spatial_matches == 0 || active_features == 0) return false;
-    return spatial_matches <= kAtxBypassMaxCandidates &&
-           spatial_matches <=
-               active_features / kAtxBypassRatioDenominator;
-}
-
-// Evaluate only after spatial verification and deduplication. An estimate
-// never excludes rows. The executor always rechecks the original WHERE.
-AtxTrace decide_atx(AtxPolicy policy, const AtxEstimate& e,
-                    size_t rows, bool legacy_skip) {
-    AtxTrace trace;
-    trace.input_rows = rows;
-    if (policy == AtxPolicy::Legacy) {
-        trace.decision = legacy_skip ? AtxDecision::LegacySkip : AtxDecision::LegacyProbe;
-    } else if (policy == AtxPolicy::RecheckOnly) {
-        trace.decision = AtxDecision::RequestedSkip;
-    } else if (policy == AtxPolicy::PreferIndex) {
-        trace.decision = AtxDecision::RequestedProbe;
-    } else {
-        trace.decision = AtxDecision::InvalidEstimate;
-        if (std::isfinite(e.index_and_merge_us) && e.index_and_merge_us >= 0 &&
-            std::isfinite(e.recheck_per_row_us) && e.recheck_per_row_us >= 0 &&
-            std::isfinite(e.expected_survivors) && e.expected_survivors >= 0 &&
-            e.expected_survivors <= static_cast<double>(rows)) {
-            const double direct = rows * e.recheck_per_row_us;
-            const double indexed = e.index_and_merge_us +
-                                   e.expected_survivors * e.recheck_per_row_us;
-            if (std::isfinite(direct) && std::isfinite(indexed)) {
-                trace.direct_us = direct;
-                trace.indexed_us = indexed;
-                trace.decision = direct <= indexed ? AtxDecision::CostSkip : AtxDecision::CostProbe;
-            }
-        }
-    }
-    return trace;
-}
-
-bool skip_atx(AtxDecision decision, bool legacy_skip) {
-    return decision == AtxDecision::LegacySkip ||
-           decision == AtxDecision::RequestedSkip ||
-           decision == AtxDecision::DenseSkip ||
-           decision == AtxDecision::CostSkip ||
-           (decision == AtxDecision::InvalidEstimate && legacy_skip);
 }
 
 bool bbox_disjoint(const GdbBbox& bounds,
@@ -602,7 +556,9 @@ bool QueryEngine::AtxHistory::matches(const QueryRequest& r, size_t n) const {
 
 AtxTrace QueryEngine::adaptive_atx(const QueryRequest& request, size_t rows,
                                    bool legacy_skip) const {
-    auto t = decide_atx(AtxPolicy::Legacy, {}, rows, legacy_skip);
+    AtxTrace t;
+    t.input_rows = rows;
+    t.decision = legacy_skip ? AtxDecision::LegacySkip : AtxDecision::LegacyProbe;
     if (request.where_clause.size() > 4096) return t;
     t.sampling = true;
     for (const auto& h : atx_history_) {
@@ -612,9 +568,9 @@ AtxTrace QueryEngine::adaptive_atx(const QueryRequest& request, size_t rows,
         // The first run can include index validation. Sample both paths twice.
         bool skip = h.direct_count < h.indexed_count;
         if (h.direct_count >= 2 && h.indexed_count >= 2) {
-            t.direct_us = h.direct_us;
-            t.indexed_us = h.indexed_us;
-            skip = t.direct_us <= t.indexed_us;
+            t.decision = detail::compare_recheck_costs(t, h.direct_us, h.indexed_us);
+            if (t.decision == AtxDecision::InvalidEstimate) return t;
+            skip = t.decision == AtxDecision::CostSkip;
             t.sampling = t.prior_samples % 32 == 0;
             if (t.sampling) skip = !skip;
         }
@@ -743,7 +699,6 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     const bool automatic = request.atx_policy == AtxPolicy::AutoOrder;
     const bool prefer_attribute = request.atx_policy == AtxPolicy::AttributeFirst;
     const auto policy = automatic || prefer_attribute ? AtxPolicy::Legacy : request.atx_policy;
-    bool dense_attribute = false;
     bool early_read_failed = false;
     // Selective SPX candidates can be spatially checked and WHERE-rechecked
     // from one parsed row. This removes the old geometry pass followed by a
@@ -778,6 +733,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             else if (source == CandidateSource::Mask) fused.execution_path = "spatial-where:source-mask";
             else fused.execution_path = "spatial-where:scan-blocks";
             auto& m = fused.combined_metrics;
+            m.order_plan = result.combined_metrics.order_plan;
             m.used_spatial_index = spx;
             m.attribute_index_bypassed = true;
             m.fused_spatial_attribute_scan = true;
@@ -856,27 +812,18 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
         }
         // Global ATX cardinality is comparable across windows on this open table.
         // Re-read the index even for a prior zero: history never supplies FIDs.
-        bool try_atx = prefer_attribute;
-        if (automatic && feature_count != 0) {
+        std::optional<size_t> prior;
+        if (automatic) {
             for (const auto& item : atx_cardinalities_) {
                 if (item.clause != request.where_clause) continue;
-                const double fraction = static_cast<double>(item.candidates) / feature_count;
-                const double spatial_ratio = estimate.planning_ratio(estimated_coverage);
-                // Require a threefold reduction to offset scattered row reads.
-                // These bounds are plan preferences, never result limits.
-                // At 10M points even 1% exceeds the normal cap. Double the
-                // planning cap only for sampled, near-global views.
-                const bool wide_points = estimate.samples != 0 &&
-                    spatial_ratio >= 0.90 && fraction <= 0.01;
-                const size_t limit = wide_points
-                    ? 2 * kAtxBypassMaxCandidates : kAtxBypassMaxCandidates;
-                try_atx = item.candidates <= limit &&
-                    fraction <= 0.02 && fraction * 3.0 < spatial_ratio;
-                dense_attribute = fraction >= 0.5;
+                prior = item.candidates;
                 break;
             }
         }
-        if (try_atx && geom_field && feature_count && fid_slot_count &&
+        auto& order = result.combined_metrics.order_plan;
+        order = detail::plan_candidate_order(request.atx_policy, feature_count,
+                                             planned, estimate.samples != 0, prior);
+        if (order.attribute_first() && geom_field && feature_count && fid_slot_count &&
             geometry_field_index < parser_->fields().size()) {
             auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);
             if (atx.available && query_attribute_candidates(
@@ -885,6 +832,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 QueryResult early;
                 early.execution_path = "spatial-where:atx-first";
                 auto& m = early.combined_metrics;
+                m.order_plan = order;
                 record_attribute_index_metrics(atx, m);
                 m.used_attribute_index = true;
                 m.attribute_ms = atx.metadata_ms + atx.index_metrics.total_ms;
@@ -965,7 +913,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                     const auto& candidates = prepared.fids;
 
                     if (!candidates.empty() &&
-                        (should_bypass_attribute_index(candidates.size(), feature_count) ||
+                        (detail::small_spatial_set(candidates.size(), feature_count) ||
                          (feature_count >= kAtxBypassRatioDenominator &&
                           candidates.size() <= kFusedSmallCandidateLimit))) {
                         if (auto completed = scan_fused(candidates, prepared.metrics,
@@ -1032,30 +980,17 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             attribute.metadata_ms;
         result.combined_metrics.attribute_ms += attribute.metadata_ms;
 
-        const bool legacy_skip = should_bypass_attribute_index(
-            evaluation_candidates.size(), parser_->active_feature_count());
-        // A block overflow can leave a modest spatial set. Rechecking it
-        // avoids building a second full-table directory on the same query.
-        const bool direct_after_spx = automatic && !scan_masks_.empty() &&
-            result.combined_metrics.used_spatial_index &&
-            evaluation_candidates.size() <= 2 * kAtxBypassMaxCandidates &&
-            evaluation_candidates.size() <= parser_->active_feature_count() / kAtxBypassRatioDenominator;
-        if (dense_attribute || early_read_failed || direct_after_spx) {
-            trace = decide_atx(AtxPolicy::RecheckOnly, {}, evaluation_candidates.size(), legacy_skip);
-            if (dense_attribute) trace.decision = AtxDecision::DenseSkip;
-            else if (direct_after_spx) trace.decision = AtxDecision::CostSkip;
-        } else if (policy == AtxPolicy::Adaptive && attribute.available) {
-            trace = adaptive_atx(request, evaluation_candidates.size(), legacy_skip);
-            stage_start = CombinedClock::now();
-        } else {
-            trace = decide_atx(policy, request.atx_estimate,
-                               evaluation_candidates.size(), legacy_skip);
-        }
+        const detail::RecheckContext input{
+            evaluation_candidates.size(), parser_->active_feature_count(), attribute.available,
+            result.combined_metrics.order_plan, early_read_failed,
+            automatic && !scan_masks_.empty() && result.combined_metrics.used_spatial_index};
+        const auto recheck = detail::plan_recheck(policy, request.atx_estimate, input,
+            [&](bool small) { return adaptive_atx(request, input.rows, small); });
+        trace = recheck.trace;
+        if (policy == AtxPolicy::Adaptive && attribute.available) stage_start = CombinedClock::now();
         if (!attribute.available) {
-            trace.decision = AtxDecision::Unavailable;
-            trace.direct_us = trace.indexed_us = -1;
             if (!early_read_failed) append_reason(result.fallback_reason, attribute.reason);
-        } else if (skip_atx(trace.decision, legacy_skip)) {
+        } else if (!recheck.probe) {
             result.combined_metrics.attribute_index_bypassed = true;
         } else {
             (void)query_attribute_candidates(

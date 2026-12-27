@@ -8,8 +8,8 @@
 
 using namespace explorgdb;
 
-// Run on generate.py's uniform grid. An initial full-width query trains
-// AutoOrder. The following narrower windows share only the WHERE expression.
+// The sparse full-width query builds a source mask. The first half-width
+// query supplies the validated ATX cardinality for subsequent windows.
 int main(int argc, char** argv) {
     if (argc != 2 && argc != 3) return 2;
     const std::string single = argc == 3 ? argv[2] : "";
@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
     const AtxPolicy policies[] = {AtxPolicy::Legacy, AtxPolicy::AutoOrder,
                                   AtxPolicy::AttributeFirst};
     const char* names[] = {"legacy", "auto", "attribute"};
-    std::cout << "cutoff,width,iteration,policy,ms,rows,atx_candidates,spatial_candidates,first,used_atx\n";
+    std::cout << "cutoff,width,iteration,policy,ms,rows,atx_candidates,spatial_candidates,first,used_atx,path,estimated_spatial_rows,weighted_atx_rows\n";
     for (int cutoff : {1, 900}) {
         for (int width : {1000, 500, 50, 5, 2}) {
             const int left = (1000 - width) / 2;
@@ -53,10 +53,17 @@ int main(int argc, char** argv) {
                         std::chrono::steady_clock::now() - start).count();
                     const auto& m = r.combined_metrics;
                     const bool first = m.atx_trace.decision == AtxDecision::AttributeFirst;
-                    const bool expected_first = k == 2 || (k == 1 && cutoff == 1 &&
-                        width >= 5 && !(width == 1000 && i == 0));
+                    const bool sparse_auto = k == 1 && cutoff == 1;
+                    const bool expected_first = k == 2 || (sparse_auto &&
+                        width >= 5 && width <= 500 && !(width == 500 && i == 0));
+                    const auto& order = m.order_plan;
+                    const bool mask_run = sparse_auto && width == 1000;
+                    const bool wrong_mask = mask_run && r.execution_path !=
+                        (i == 0 ? "spatial-where:cold-fused" : "spatial-where:source-mask");
                     if (r.status != QueryStatus::Ok || r.matched_fids != expected ||
-                        first != expected_first || (first && !m.used_attribute_index)) {
+                        wrong_mask || first != expected_first || (first && !m.used_attribute_index) ||
+                        order.attribute_first() != expected_first ||
+                        (sparse_auto && width == 500 && i == 0 && !m.used_attribute_index)) {
                         std::cerr << names[k] << " width=" << width << " cutoff=" << cutoff
                                   << " expected=" << expected.size() << " " << r.error
                                   << " " << explain_spatial_where(r) << '\n';
@@ -65,7 +72,8 @@ int main(int argc, char** argv) {
                     std::cout << cutoff << ',' << width << ',' << i << ',' << names[k] << ','
                               << ms << ',' << expected.size() << ',' << m.attribute_candidate_count
                               << ',' << m.spatial_candidate_count << ',' << first << ','
-                              << m.used_attribute_index << '\n';
+                              << m.used_attribute_index << ',' << r.execution_path << ','
+                              << order.spatial_rows << ',' << order.attribute_work_rows << '\n';
                     if (argc == 3) return 0; // First full-window sparse query in a fresh engine.
                 }
             }

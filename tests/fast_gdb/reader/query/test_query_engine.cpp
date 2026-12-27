@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include "attribute_index_binding.h"
 #include "query_engine.h"
+#include "query_cost.h"
 #include "block_filter.h"
 #include <random>
 #include "fid_intersection.h"
@@ -181,6 +182,7 @@ TEST(QueryEngineTest, SpatialWhereAtxPolicyKeepsExactResults) {
         EXPECT_FALSE(tie.combined_metrics.used_attribute_index);
         EXPECT_EQ(tie.matched_fids, reference.matched_fids);
         EXPECT_NE(explain_spatial_where(tie).find("cost_skip"), std::string::npos);
+        EXPECT_NE(explain_spatial_where(tie).find("cost_source=caller"), std::string::npos);
         query.atx_estimate.index_and_merge_us = std::numeric_limits<double>::infinity();
         const auto invalid = engine.query(query);
         ASSERT_EQ(invalid.status, QueryStatus::Ok);
@@ -343,6 +345,9 @@ TEST(QueryEngineTest, AutoOrderRechecksCandidatesAndResetsOnOpen) {
     ASSERT_EQ(empty.status, QueryStatus::Ok);
     EXPECT_EQ(empty.combined_metrics.atx_trace.decision, AtxDecision::AttributeFirst);
     EXPECT_TRUE(empty.combined_metrics.used_attribute_index);
+    EXPECT_EQ(empty.combined_metrics.order_plan.reason, OrderReason::AttributeCheaper);
+    EXPECT_EQ(empty.combined_metrics.order_plan.attribute_rows, 0u);
+    EXPECT_NE(explain_spatial_where(empty).find("planned_first=atx"), std::string::npos);
     EXPECT_TRUE(empty.matched_fids.empty());
     ASSERT_TRUE(engine.open());
     EXPECT_NE(engine.query(q).combined_metrics.atx_trace.decision, AtxDecision::AttributeFirst);
@@ -554,4 +559,53 @@ TEST(BlockFilter, SparseMaskTrimsTailAndRejectsDenseBlocks) {
     EXPECT_TRUE(append_sparse_block(box, box, 0xff80, 64, 72, budget, append));
     EXPECT_EQ(slots, (std::vector<size_t>{71}));
     EXPECT_EQ(budget, 63u);
+}
+
+TEST(QueryCost, OrderUsesValidatedCountsAndConservativeTies) {
+    const auto automatic = AtxPolicy::AutoOrder;
+    EXPECT_EQ(plan_candidate_order(automatic, 1000, 1, false, std::nullopt).reason,
+              OrderReason::NoHistory);
+    EXPECT_EQ(plan_candidate_order(automatic, 1000, 0.03, false, 10).reason,
+              OrderReason::SpatialCheaper);
+    const auto rare = plan_candidate_order(automatic, 1000, 0.04, false, 10);
+    EXPECT_TRUE(rare.attribute_first());
+    EXPECT_EQ(rare.attribute_work_rows, 30.0);
+    EXPECT_EQ(rare.spatial_rows, 40.0);
+    EXPECT_EQ(plan_candidate_order(automatic, 1000, 1, false, 21).reason,
+              OrderReason::AttributeDensity);
+    EXPECT_EQ(plan_candidate_order(automatic, 10000000, 0.9, false, 100000).reason,
+              OrderReason::CandidateCap);
+    EXPECT_TRUE(plan_candidate_order(automatic, 10000000, 0.9, true, 100000).attribute_first());
+    EXPECT_FALSE(plan_candidate_order(automatic, 10000000, 0.89, true, 100000).attribute_first());
+    EXPECT_EQ(plan_candidate_order(automatic, 1, 1, false, 2).reason, OrderReason::InvalidEstimate);
+    EXPECT_EQ(plan_candidate_order(automatic, 0, 1, false, 0).reason, OrderReason::InvalidEstimate);
+    EXPECT_EQ(plan_candidate_order(automatic, 100, std::numeric_limits<double>::quiet_NaN(),
+                                   false, 0).reason, OrderReason::InvalidEstimate);
+}
+
+TEST(QueryCost, RecheckHandlesOverflowAndIndexAvailability) {
+    const CandidateOrderPlan order;
+    RecheckContext ctx{10, 1000, true, order, false, false};
+    const auto unused = [](bool) { ADD_FAILURE(); return AtxTrace{}; };
+    const auto cost = [&](AtxEstimate e) {
+        return plan_recheck(AtxPolicy::Cost, e, ctx, unused);
+    };
+    const auto tie = cost({5, 1, 5});
+    EXPECT_FALSE(tie.probe);
+    EXPECT_EQ(tie.trace.decision, AtxDecision::CostSkip);
+    EXPECT_TRUE(cost({4, 1, 5}).probe);
+    const auto overflow = cost({0, std::numeric_limits<double>::max(), 1});
+    EXPECT_EQ(overflow.trace.decision, AtxDecision::InvalidEstimate);
+    EXPECT_FALSE(overflow.probe);
+    EXPECT_EQ(overflow.trace.direct_us, -1);
+    EXPECT_FALSE(cost({0, 1, 11}).probe);
+    ctx.rows = 500;
+    EXPECT_TRUE(cost({-1, 1, 0}).probe);
+    ctx.available = false;
+    const auto missing = plan_recheck(AtxPolicy::Adaptive, {}, ctx, unused);
+    EXPECT_FALSE(missing.probe);
+    EXPECT_EQ(missing.trace.decision, AtxDecision::Unavailable);
+    ctx.available = true;
+    ctx.early_read_failed = true;
+    EXPECT_FALSE(plan_recheck(AtxPolicy::PreferIndex, {}, ctx, unused).probe);
 }

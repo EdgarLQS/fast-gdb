@@ -72,6 +72,24 @@ struct AtxEstimate {
     double expected_survivors = -1;
 };
 
+// Stage one compares estimated work in row units. Stage two compares
+// elapsed microseconds only when caller or adaptive estimates are available.
+enum class OrderReason {
+    NotApplicable, Forced, NoHistory, InvalidEstimate, CandidateCap,
+    AttributeDensity, SpatialCheaper, AttributeCheaper
+};
+
+struct CandidateOrderPlan {
+    OrderReason reason = OrderReason::NotApplicable;
+    double spatial_rows = -1;
+    double attribute_work_rows = -1;
+    size_t attribute_rows = 0;
+    size_t candidate_cap = 0;
+    bool attribute_first() const {
+        return reason == OrderReason::Forced || reason == OrderReason::AttributeCheaper;
+    }
+};
+
 struct AtxTrace {
     AtxDecision decision = AtxDecision::NotApplicable;
     size_t input_rows = 0;
@@ -210,6 +228,7 @@ struct CombinedQueryMetrics {
     // Residual includes batching, row lookup, field refs and callback overhead.
     double fused_row_overhead_ms = 0.0;
     double fused_sort_unique_ms = 0.0;
+    CandidateOrderPlan order_plan;
 };
 
 /** 仅在 QueryRequest::profile_feature_reads=true 时累计。 */
@@ -264,6 +283,28 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         " tested=" + std::to_string(m.attribute_tested) +
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
+    const auto& order = m.order_plan;
+    if (order.reason != OrderReason::NotApplicable) {
+        const char* label = "unknown";
+        switch (order.reason) {
+            case OrderReason::NotApplicable: break;
+            case OrderReason::Forced: label = "forced"; break;
+            case OrderReason::NoHistory: label = "no_history"; break;
+            case OrderReason::InvalidEstimate: label = "invalid_estimate"; break;
+            case OrderReason::CandidateCap: label = "candidate_cap"; break;
+            case OrderReason::AttributeDensity: label = "attribute_density"; break;
+            case OrderReason::SpatialCheaper: label = "spatial_cost_or_tie"; break;
+            case OrderReason::AttributeCheaper: label = "attribute_cost"; break;
+        }
+        text += std::string(" planned_first=") + (order.attribute_first() ? "atx" : "spatial") +
+                " order_reason=" + label;
+        if (order.spatial_rows >= 0)
+            text += " estimated_spatial_rows=" + std::to_string(order.spatial_rows);
+        if (order.attribute_work_rows >= 0)
+            text += " prior_atx_rows=" + std::to_string(order.attribute_rows) +
+                    " weighted_atx_rows=" + std::to_string(order.attribute_work_rows) +
+                    " atx_cap=" + std::to_string(order.candidate_cap);
+    }
     if (!m.intersection_method.empty())
         text += " intersection=" + m.intersection_method +
                 " intersection_ms=" + std::to_string(m.intersection_ms);
@@ -276,6 +317,7 @@ inline std::string explain_spatial_where(const QueryResult& result) {
                 " histogram_build_ms=" + std::to_string(spatial.point_estimate.build_ms);
     }
     if (t.direct_us >= 0) {
+        text += std::string(" cost_source=") + (t.prior_samples ? "adaptive" : "caller");
         text += " direct_us=" + std::to_string(t.direct_us) +
                 " indexed_us=" + std::to_string(t.indexed_us);
     }
