@@ -891,8 +891,10 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             }
         }
         auto& order = result.combined_metrics.order_plan;
+        const double weight = request.calibrate_order && scattered_.samples >= 2 &&
+            contiguous_.samples >= 2 ? scattered_.ms_per_row / contiguous_.ms_per_row : 3.0;
         order = detail::plan_candidate_order(request.atx_policy, feature_count,
-                                             planned, estimate.samples != 0, prior, stats);
+                                             planned, estimate.samples != 0, prior, stats, weight);
         if (order.attribute_first() && geom_field && feature_count && fid_slot_count &&
             geometry_field_index < parser_->fields().size()) {
             auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);

@@ -2,6 +2,7 @@
 
 #include "explorgdb_constants.h"
 #include "query_engine.h"
+#include <algorithm>
 #include <cmath>
 #include <optional>
 
@@ -11,7 +12,7 @@ namespace explorgdb::detail {
 // access path, then microseconds for a possible probe after spatial filtering.
 inline CandidateOrderPlan plan_candidate_order(AtxPolicy policy, size_t active,
         double spatial_ratio, bool sampled, std::optional<size_t> prior,
-        const AttributeEstimate& stats = {}) {
+        const AttributeEstimate& stats = {}, double read_weight = 3.0) {
     CandidateOrderPlan plan;
     if (policy == AtxPolicy::AttributeFirst) {
         plan.reason = OrderReason::Forced;
@@ -42,9 +43,10 @@ inline CandidateOrderPlan plan_candidate_order(AtxPolicy policy, size_t active,
     const bool wide_points = sampled && spatial_ratio >= 0.90 && fraction <= 0.01;
     plan.candidate_cap = kAtxBypassMaxCandidates * (wide_points ? 2 : 1);
     plan.attribute_rows = *prior;
-    // Retain the existing random-read penalty. Compare normalized costs
-    // to preserve the rounding and strict tie rule of AutoOrder.
-    constexpr double scattered_read_weight = 3.0;
+    // Keep the historical penalty until both access patterns are measured.
+    const double scattered_read_weight = plan.read_weight =
+        std::isfinite(read_weight) && read_weight > 0
+            ? std::clamp(read_weight, 1.0, 16.0) : 3.0;
     plan.attribute_work_rows = scattered_read_weight * *prior;
     if (*prior > plan.candidate_cap) plan.reason = OrderReason::CandidateCap;
     else if (fraction > 0.02) plan.reason = OrderReason::AttributeDensity;

@@ -87,6 +87,7 @@ struct CandidateOrderPlan {
     size_t attribute_rows = 0;
     size_t candidate_cap = 0;
     bool from_sample = false;
+    double read_weight = 3.0;
     bool attribute_first() const {
         return reason == OrderReason::Forced || reason == OrderReason::AttributeCheaper;
     }
@@ -146,6 +147,7 @@ struct QueryRequest {
     // Opt in to bounded sampling of one integer WHERE column in SpatialWhere.
     bool sample_attribute_density = false;
     bool sample_joint_density = false;
+    bool calibrate_order = false;
 };
 
 struct AttributeEstimate {
@@ -336,6 +338,7 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         if (order.attribute_work_rows >= 0)
             text += std::string(order.from_sample ? " sampled_plan_rows=" : " prior_atx_rows=") +
                     std::to_string(order.attribute_rows) +
+                    " read_weight=" + std::to_string(order.read_weight) +
                     " weighted_atx_rows=" + std::to_string(order.attribute_work_rows) +
                     " atx_cap=" + std::to_string(order.candidate_cap);
     }
@@ -581,6 +584,12 @@ private:
         size_t field, size_t rows, double coverage, SpatialEstimate estimate);
     struct PointHistogram;
     std::shared_ptr<const PointHistogram> point_histogram_;
+    struct ScanRate {
+        double ms_per_row = 0;
+        unsigned samples = 0;
+        void learn(double ms, size_t rows);
+    };
+    ScanRate scattered_, contiguous_;
     std::shared_ptr<const detail::IntegerStats> attribute_stats_;
     AttributeEstimate estimate_attribute(const CompiledWhere& expression);
     std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;

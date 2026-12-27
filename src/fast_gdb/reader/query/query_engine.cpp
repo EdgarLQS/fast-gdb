@@ -3,6 +3,7 @@
 
 #include "query_engine.h"
 #include "query_engine_internal.h"
+#include <cmath>
 
 #include "attribute_index_binding.h"
 #include "catalog_resolver.h"
@@ -180,6 +181,7 @@ bool QueryEngine::open() {
     atx_cardinalities_.clear();
     point_histogram_.reset();
     attribute_stats_.reset();
+    scattered_ = contiguous_ = {};
     spatial_proof_.reset();
     std::vector<GdbBbox>().swap(scan_blocks_);
     std::vector<uint64_t>().swap(scan_masks_);
@@ -229,6 +231,13 @@ bool QueryEngine::open() {
 // ────────────────────────────────────────────────
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
+void QueryEngine::ScanRate::learn(double ms, size_t rows) {
+    if (rows < 256 || !std::isfinite(ms) || ms <= 0) return;
+    const double rate = ms / rows;
+    ms_per_row = samples ? 0.75 * ms_per_row + 0.25 * rate : rate;
+    if (samples < 2) ++samples;
+}
+
 QueryResult QueryEngine::query(const QueryRequest& request) {
     return query_impl(request, std::nullopt);
 }
@@ -318,6 +327,19 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
     if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::Adaptive &&
         output.status == QueryStatus::Ok)
         observe_atx(request, output);
+    if (request.kind == QueryKind::SpatialWhere && request.calibrate_order &&
+        request.atx_policy == AtxPolicy::AutoOrder && !request.profile_fused_scan &&
+        output.status == QueryStatus::Ok) {
+        const auto& m = output.combined_metrics;
+        if (output.execution_path == "spatial-where:atx-first" ||
+            output.execution_path == "spatial-where:source-mask")
+            scattered_.learn(m.fused_candidate_scan_ms, m.fused_candidate_count);
+        else if (output.execution_path == "spatial-where:cold-fused")
+            contiguous_.learn(m.fused_candidate_scan_ms, m.fused_candidate_count);
+        else if (output.execution_path == "spatial-where:scan-blocks" &&
+                 m.fused_candidate_count == output.spatial_metrics.candidate_count)
+            contiguous_.learn(m.fused_candidate_scan_ms, m.fused_candidate_count);
+    }
     // Only learn global counts from complete validated index reads. Neither
     // pagination nor the spatial window changes this pre-intersection count.
     if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::AutoOrder &&

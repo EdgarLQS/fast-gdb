@@ -703,3 +703,16 @@ TEST(AttributeStats, SmallTableCacheIsOptionalAndClearedOnOpen) {
     q.where_clause = "status = 'OPEN'";
     EXPECT_EQ(engine.query(q).combined_metrics.attribute_estimate.samples, 0u);
 }
+
+TEST(QueryCost, CalibratedReadWeightPreservesSafetyCaps) {
+    auto plan = [](double weight) {
+        return plan_candidate_order(AtxPolicy::AutoOrder, 1000000, 0.002, false, 1000, {}, weight);
+    };
+    EXPECT_FALSE(plan(3).attribute_first());
+    EXPECT_TRUE(plan(1).attribute_first());
+    EXPECT_EQ(plan(100).read_weight, 16.0);
+    EXPECT_EQ(plan(-1).read_weight, 3.0);
+    EXPECT_EQ(plan(std::numeric_limits<double>::quiet_NaN()).read_weight, 3.0);
+    EXPECT_FALSE(plan_candidate_order(AtxPolicy::AutoOrder, 10000000, 1, false,
+                                       100000, {}, 1).attribute_first());
+}
