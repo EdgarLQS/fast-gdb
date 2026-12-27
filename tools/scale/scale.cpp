@@ -1,0 +1,146 @@
+// Build twice, once per reader, so peak resident memory is attributable.
+#ifdef SCALE_OGR
+#include <gdal.h>
+#include <ogr_api.h>
+#include <cpl_error.h>
+#else
+#include "catalog_resolver.h"
+#include "gdb_catalog.h"
+#include "query_engine.h"
+#endif
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
+#ifdef __linux__
+#include <sys/resource.h>
+#endif
+
+using Clock = std::chrono::steady_clock;
+static double elapsed(Clock::time_point start) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+}
+struct Window { const char* name; double x, y, right, top; int cutoff; };
+
+int main(int argc, char** argv) {
+    bool compare_atx = false;
+#ifndef SCALE_OGR
+    compare_atx = argc == 4 && std::string(argv[3]) == "--compare-atx";
+#endif
+    if (argc != 3 && !compare_atx) return 2;
+    const std::string kind = argv[1];
+    if (kind != "points" && kind != "lines" && kind != "parcels") return 2;
+    const int height = kind == "points" ? 10000 : 1000;
+    const double top = height * 10.0 - 0.5;
+    std::vector<Window> windows = {
+        {"first", -0.5,-0.5,9999.5,top,10},
+        {"repeat", -0.5,-0.5,9999.5,top,10},
+        {"pan1", 999.5,999.5,1999.5,1999.5,10},
+        {"pan2", 1499.5,999.5,2499.5,1999.5,10},
+        {"pan3", 1999.5,999.5,2999.5,1999.5,10},
+        {"dense", 999.5,999.5,1999.5,1999.5,900},
+        {"gap", 2,2,3,3,900},
+        {"part", 7.25,0.10,7.50,0.25,900},
+        {"vertex", 3.9,7.9,4.1,8.1,900},
+        {"outside", -20,-20,-10,-10,900}
+    };
+    if (compare_atx) {
+        windows.resize(2);
+        windows.push_back({"forced", -0.5,-0.5,9999.5,top,10});
+        windows.push_back({"control", -0.5,-0.5,9999.5,top,10});
+    }
+    const auto start = Clock::now();
+#ifdef SCALE_OGR
+    GDALAllRegister();
+    const char* drivers[] = {"OpenFileGDB", nullptr};
+    auto ds = GDALOpenEx(argv[2], GDAL_OF_VECTOR, drivers, nullptr, nullptr);
+    if (!ds) return 2;
+    auto layer = GDALDatasetGetLayerByName(ds, "grid");
+    if (!layer) return 2;
+#else
+    using namespace explorgdb;
+    GdbCatalog catalog;
+    if (!catalog.scan(argv[2])) return 2;
+    CatalogResolver resolver(catalog);
+    if (!resolver.load()) return 2;
+    auto table = resolver.resolve("grid");
+    if (!table) return 2;
+    QueryEngine engine(catalog, *table);
+    if (!engine.open()) return 2;
+#endif
+    const double open_ms = elapsed(start);
+    std::cout << "layer,scenario,rows,open_ms,query_ms,peak_kib,path\n";
+    for (const auto& w : windows) {
+        const std::string clause = "score < " + std::to_string(w.cutoff);
+        std::vector<uint64_t> ids;
+        std::string path = "OpenFileGDB";
+        const auto t = Clock::now();
+#ifdef SCALE_OGR
+        CPLErrorReset();
+        OGR_L_SetSpatialFilterRect(layer, w.x, w.y, w.right, w.top);
+        if (OGR_L_SetAttributeFilter(layer, clause.c_str()) != OGRERR_NONE) return 3;
+        OGR_L_ResetReading(layer);
+        while (auto item = OGR_L_GetNextFeature(layer)) {
+            const auto fid = OGR_F_GetFID(item);
+            OGR_F_Destroy(item);
+            if (fid <= 0) return 3;
+            ids.push_back(static_cast<uint64_t>(fid - 1));
+        }
+        if (CPLGetLastErrorType() >= CE_Failure) return 3;
+#else
+        QueryRequest q;
+        q.kind = QueryKind::SpatialWhere;
+        q.xmin = w.x; q.ymin = w.y; q.xmax = w.right; q.ymax = w.top;
+        q.where_clause = clause;
+        q.atx_policy = std::string(w.name) == "forced"
+            ? AtxPolicy::AttributeFirst : AtxPolicy::AutoOrder;
+        q.sample_point_density = true;
+        auto result = engine.query(q);
+        if (result.status != QueryStatus::Ok) {
+            std::cerr << result.error << '\n';
+            return 3;
+        }
+        ids = std::move(result.matched_fids);
+        path = result.execution_path;
+#endif
+        const double ms = elapsed(t);
+        long rss = -1;
+#ifdef __linux__
+        rusage usage{};
+        if (!getrusage(RUSAGE_SELF, &usage)) rss = usage.ru_maxrss;
+#endif
+        std::sort(ids.begin(), ids.end());
+        size_t n = 0;
+        // Large windows lie between cells. Tiny probes touch only cell zero.
+        if (w.right > 100) {
+            for (int y = int((w.y + 0.5) / 10); y < int((w.top + 0.5) / 10); ++y)
+                for (int x = int((w.x + 0.5) / 10); x < int((w.right + 0.5) / 10); ++x) {
+                    const int i = y * 1000 + x;
+                    if ((i * 37 + y) % 1000 >= w.cutoff) continue;
+                    if (n >= ids.size() || ids[n++] != static_cast<uint64_t>(i)) {
+                        std::cerr << kind << ' ' << w.name << " expected slot " << i << '\n';
+                        return 4;
+                    }
+                }
+        } else {
+            const std::string test = w.name;
+            if ((test == "part" && kind == "parcels") ||
+                (test == "vertex" && kind != "points")) {
+                if (ids.empty() || ids[0] != 0) return 4;
+                n = 1;
+            }
+        }
+        if (n != ids.size()) {
+            std::cerr << kind << ' ' << w.name << " expected " << n << " actual " << ids.size() << '\n';
+            return 4;
+        }
+        std::cout << kind << ',' << w.name << ',' << n << ',' << open_ms << ','
+                  << ms << ',' << rss << ',' << path << std::endl;
+    }
+#ifdef SCALE_OGR
+    GDALClose(ds);
+#endif
+}

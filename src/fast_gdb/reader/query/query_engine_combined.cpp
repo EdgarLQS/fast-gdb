@@ -635,7 +635,13 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 const double spatial_ratio = estimate.planning_ratio(estimated_coverage);
                 // Require a threefold reduction to offset scattered row reads.
                 // These bounds are plan preferences, never result limits.
-                try_atx = item.candidates <= kAtxBypassMaxCandidates &&
+                // At 10M points even 1% exceeds the normal cap. Double the
+                // planning cap only for sampled, near-global views.
+                const bool wide_points = estimate.samples != 0 &&
+                    spatial_ratio >= 0.90 && fraction <= 0.01;
+                const size_t limit = wide_points
+                    ? 2 * kAtxBypassMaxCandidates : kAtxBypassMaxCandidates;
+                try_atx = item.candidates <= limit &&
                     fraction <= 0.02 && fraction * 3.0 < spatial_ratio;
                 dense_attribute = fraction >= 0.5;
                 break;
