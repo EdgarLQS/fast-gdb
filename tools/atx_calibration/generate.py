@@ -4,9 +4,10 @@ from pathlib import Path
 from osgeo import ogr, osr
 
 ogr.UseExceptions()
-if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--clustered", "--permuted")):
-    raise SystemExit("generate.py path.gdb [--clustered|--permuted]")
+if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--clustered", "--permuted", "--skew-null")):
+    raise SystemExit("generate.py path.gdb [--clustered|--permuted|--skew-null]")
 path = Path(sys.argv[1])
+skew_null = len(sys.argv) == 3 and sys.argv[2] == "--skew-null"
 clustered = len(sys.argv) == 3 and sys.argv[2] == "--clustered"
 if path.exists() or path.suffix != ".gdb":
     raise SystemExit("Pass a new path ending in .gdb")
@@ -26,7 +27,8 @@ for i in range(1_000_000):
         x = x / 8 if x < 800 else 100 + (x - 800) * 4.5
     point.SetPoint_2D(0, x, i // 1000)
     f.SetGeometry(point)
-    f.SetField(0, (i * 37 + i // 1000) % 1000)
+    if not skew_null or i >= 100_000:
+        f.SetField(0, 0 if skew_null and i < 700_000 else (i * 37 + i // 1000) % 1000)
     layer.CreateFeature(f)
 f = definition = layer = None
 db.ExecuteSQL("CREATE INDEX idx_score ON grid(score)")

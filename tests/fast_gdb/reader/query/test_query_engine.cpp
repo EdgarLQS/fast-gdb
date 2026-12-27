@@ -5,6 +5,7 @@
 #include "attribute_index_binding.h"
 #include "query_engine.h"
 #include "query_cost.h"
+#include "attribute_stats.h"
 #include "block_filter.h"
 #include <random>
 #include "fid_intersection.h"
@@ -608,4 +609,97 @@ TEST(QueryCost, RecheckHandlesOverflowAndIndexAvailability) {
     ctx.available = true;
     ctx.early_read_failed = true;
     EXPECT_FALSE(plan_recheck(AtxPolicy::PreferIndex, {}, ctx, unused).probe);
+}
+
+TEST(AttributeStats, IntegerLiteralsAndBoundedListsOnly) {
+    const std::vector<FieldDescriptor> fields{field("v", FieldType::Int32)};
+    const auto list = compile_where("v IN (7, 3, 7, -1)", fields).integer_predicate();
+    ASSERT_TRUE(list.has_value());
+    EXPECT_EQ(list->op, AttrOp::Eq);
+    EXPECT_EQ(list->literals, (std::vector<int64_t>{-1, 3, 7}));
+    for (const auto* text : {"v < 1.5", "v = 1 OR v = 2", "v = 9223372036854775808"})
+        EXPECT_FALSE(compile_where(text, fields).integer_predicate());
+    std::string long_list = "v IN (0";
+    for (int i = 1; i <= 256; ++i) long_list += ",1";
+    EXPECT_FALSE(compile_where(long_list + ")", fields).integer_predicate());
+}
+
+TEST(AttributeStats, RankCountsMatchDirectScanAcrossTiesHotValuesAndNulls) {
+    std::vector<int64_t> values(400, -9);
+    for (int i = 0; i < 4000; ++i) values.push_back(i / 7);
+    values.push_back(std::numeric_limits<int64_t>::min());
+    values.push_back(std::numeric_limits<int64_t>::max());
+    const IntegerStats stats(0, 5000, 5000, values);
+    EXPECT_EQ(stats.frequent.size(), 1u);
+    EXPECT_EQ(stats.ndv, 575.0);
+    for (int64_t key = -10; key < 580; ++key) {
+        const size_t eq = std::count(values.begin(), values.end(), key);
+        const size_t lt = std::count_if(values.begin(), values.end(),
+                                        [key](int64_t x) { return x < key; });
+        EXPECT_EQ(stats.matches(AttrOp::Eq, key), eq);
+        EXPECT_EQ(stats.matches(AttrOp::Ne, key), values.size() - eq);
+        EXPECT_EQ(stats.matches(AttrOp::Lt, key), lt);
+        EXPECT_EQ(stats.matches(AttrOp::Le, key), lt + eq);
+        EXPECT_EQ(stats.matches(AttrOp::Gt, key), values.size() - lt - eq);
+        EXPECT_EQ(stats.matches(AttrOp::Ge, key), values.size() - lt);
+    }
+    EXPECT_EQ(stats.matches(AttrOp::Ge, std::numeric_limits<int64_t>::max()), 1u);
+    const IntegerStats empty(1, 10000, 8192, {});
+    EXPECT_EQ(empty.matches(AttrOp::Ne, 0), 0u);
+    EXPECT_EQ(empty.ndv, 0.0);
+}
+
+TEST(AttributeStats, MissesDoNotProveZeroAndValidatedCardinalityWins) {
+    AttributeEstimate stats;
+    stats.samples = 8192;
+    const auto plan = [&](std::optional<size_t> prior) {
+        return plan_candidate_order(AtxPolicy::AutoOrder, 1000000, 1, false, prior, stats);
+    };
+    const auto miss = plan(std::nullopt);
+    EXPECT_TRUE(miss.from_sample);
+    EXPECT_TRUE(miss.attribute_rows > 0);
+    EXPECT_TRUE(miss.attribute_first());
+    EXPECT_FALSE(plan(0).from_sample);
+    EXPECT_EQ(plan(0).attribute_rows, 0u);
+    EXPECT_FALSE(plan(800000).attribute_first());
+    stats.estimated_rows = 900000;
+    EXPECT_FALSE(plan(std::nullopt).attribute_first());
+    EXPECT_TRUE(plan(10).attribute_first());
+    stats.estimated_rows = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_EQ(plan(std::nullopt).reason, OrderReason::NoHistory);
+}
+
+TEST(AttributeStats, SmallTableCacheIsOptionalAndClearedOnOpen) {
+    auto root = std::filesystem::absolute(__FILE__).parent_path();
+    for (int i = 0; i < 4; ++i) root = root.parent_path();
+    GdbCatalog catalog;
+    ASSERT_TRUE(catalog.scan((root / "test_data/gdb/acceptance_metadata.gdb").string()));
+    CatalogResolver resolver(catalog);
+    ASSERT_TRUE(resolver.load());
+    const auto roads = resolver.resolve("roads");
+    ASSERT_TRUE(roads.has_value());
+    QueryEngine engine(catalog, *roads);
+    ASSERT_TRUE(engine.open());
+    QueryRequest q;
+    q.kind = QueryKind::SpatialWhere;
+    q.xmin = -180; q.ymin = -90; q.xmax = 180; q.ymax = 90;
+    q.where_clause = "road_id >= 2";
+    const auto baseline = engine.query(q);
+    EXPECT_EQ(baseline.combined_metrics.attribute_estimate.samples, 0u);
+    q.sample_attribute_density = true;
+    const auto sampled = engine.query(q);
+    ASSERT_EQ(sampled.status, QueryStatus::Ok);
+    EXPECT_EQ(sampled.matched_fids, baseline.matched_fids);
+    // All six active rows contribute, including road 4 with NULL geometry.
+    EXPECT_EQ(sampled.combined_metrics.attribute_estimate.samples, 6u);
+    EXPECT_EQ(sampled.combined_metrics.attribute_estimate.estimated_rows, 5.0);
+    EXPECT_EQ(sampled.matched_fids.size(), 4u);
+    q.where_clause = "road_id IN (1, 2, 2)";
+    const auto list = engine.query(q);
+    EXPECT_TRUE(list.combined_metrics.attribute_estimate.cache_hit);
+    EXPECT_EQ(list.combined_metrics.attribute_estimate.estimated_rows, 2.0);
+    ASSERT_TRUE(engine.open());
+    EXPECT_FALSE(engine.query(q).combined_metrics.attribute_estimate.cache_hit);
+    q.where_clause = "status = 'OPEN'";
+    EXPECT_EQ(engine.query(q).combined_metrics.attribute_estimate.samples, 0u);
 }

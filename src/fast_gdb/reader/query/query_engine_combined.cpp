@@ -3,6 +3,7 @@
 
 #include "query_engine.h"
 #include "query_cost.h"
+#include "attribute_stats.h"
 #include "block_filter.h"
 #include "fid_intersection.h"
 #include "gdb_indexes.h"
@@ -666,6 +667,47 @@ std::optional<QueryResult> QueryEngine::cold_joint_scan(const QueryRequest& requ
     return result;
 }
 
+AttributeEstimate QueryEngine::estimate_attribute(const CompiledWhere& expression) {
+    AttributeEstimate result;
+    const auto predicate = expression.integer_predicate();
+    if (!predicate || predicate->field >= parser_->fields().size()) return result;
+    const size_t field = predicate->field;
+    const auto type = parser_->fields()[field].type;
+    if (type != FieldType::Int16 && type != FieldType::Int32 && type != FieldType::Int64)
+        return result;
+    const size_t rows = parser_->active_feature_count();
+    if (!rows) return result;
+    if (!attribute_stats_ || attribute_stats_->field != field) {
+        const auto start = CombinedClock::now();
+        const auto slots = detail::sample_active_slots(*parser_, rows);
+        std::vector<int64_t> values;
+        values.reserve(slots.size());
+        const auto scanned = parser_->scan_projected_candidates(slots, {field},
+            [&](RowSlot, const FieldRef* fields, int n) {
+                if (!fields || field >= static_cast<size_t>(n)) return false;
+                const auto& value = fields[field];
+                if (value.is_null) return true;
+                if (value.type != type || !value.data) return false;
+                values.push_back(type == FieldType::Int16 ? value.as_i16() :
+                                 type == FieldType::Int32 ? value.as_i32() : value.as_i64());
+                return true;
+            });
+        if (scanned != slots.size() || !source_current()) return result;
+        attribute_stats_ = std::make_shared<detail::IntegerStats>(
+            field, rows, slots.size(), std::move(values));
+        result.build_ms = elapsed_ms(start);
+    } else result.cache_hit = true;
+
+    const auto& stats = *attribute_stats_;
+    size_t matches = 0;
+    for (auto key : predicate->literals) matches += stats.matches(predicate->op, key);
+    result.samples = stats.samples;
+    result.null_ratio = double(stats.samples - stats.nonnull) / stats.samples;
+    result.distinct_values = stats.ndv;
+    result.estimated_rows = static_cast<double>(matches) * rows / stats.samples;
+    return result;
+}
+
 QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     QueryResult result;
     const auto total_start = CombinedClock::now();
@@ -692,6 +734,9 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
         return result;
     }
 
+    auto& stats = result.combined_metrics.attribute_estimate;
+    if (request.sample_attribute_density && !request.cancel_requested)
+        stats = estimate_attribute(expression);
     const auto predicate = expression.indexable_predicate();
     const auto estimate = estimate_points(request);
     std::optional<SpatialCandidatePlan> spatial_plan;
@@ -734,6 +779,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             else fused.execution_path = "spatial-where:scan-blocks";
             auto& m = fused.combined_metrics;
             m.order_plan = result.combined_metrics.order_plan;
+            m.attribute_estimate = stats;
             m.used_spatial_index = spx;
             m.attribute_index_bypassed = true;
             m.fused_spatial_attribute_scan = true;
@@ -802,6 +848,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate).available) {
                 if (auto cold = cold_joint_scan(request, expression, *geom_field,
                         geometry_field_index, feature_count, estimated_coverage, estimate)) {
+                    cold->combined_metrics.attribute_estimate = stats;
                     cold->combined_metrics.total_ms = elapsed_ms(total_start);
                     return std::move(*cold);
                 }
@@ -822,7 +869,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
         }
         auto& order = result.combined_metrics.order_plan;
         order = detail::plan_candidate_order(request.atx_policy, feature_count,
-                                             planned, estimate.samples != 0, prior);
+                                             planned, estimate.samples != 0, prior, stats);
         if (order.attribute_first() && geom_field && feature_count && fid_slot_count &&
             geometry_field_index < parser_->fields().size()) {
             auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);
@@ -833,6 +880,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 early.execution_path = "spatial-where:atx-first";
                 auto& m = early.combined_metrics;
                 m.order_plan = order;
+                m.attribute_estimate = stats;
                 record_attribute_index_metrics(atx, m);
                 m.used_attribute_index = true;
                 m.attribute_ms = atx.metadata_ms + atx.index_metrics.total_ms;

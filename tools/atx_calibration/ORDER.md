@@ -84,3 +84,53 @@ Linux，GCC 14.2，C++17 -O2 直接链接原生 Reader。每个进程按全幅�
 | 90% | 0.2% | 0.4562 | 0.2721 | 104.5325 | 空间 |
 
 新进程只执行第一次全幅 score < 1，每种策略各三次，Legacy、AutoOrder 和 AttributeFirst 的中位数分别为 316.87、352.22 和 297.36 ms。操作系统缓存未清空。首次验证开销仍在，预热收益不能外推到首次请求。0.2% 窗口下自动选择偏保守，90% 命中率的 5% 窗口略有回退。建议先用生产图层验证阈值，尤其是大面、磁盘随机读及频繁更换 WHERE 的场景。
+
+## P12.2 整数列统计与基数估算
+
+原生 SpatialWhere 新增可选的列采样。默认关闭，QueryEngine、QueryRequest 和 QueryResult 的 C++ 布局有变，库和调用方需一起重新编译。
+
+```cpp
+explorgdb::QueryRequest q;
+q.kind = explorgdb::QueryKind::SpatialWhere;
+q.xmin = q.ymin = -1;
+q.xmax = q.ymax = 1000;
+q.where_clause = "score < 10";
+q.atx_policy = explorgdb::AtxPolicy::AutoOrder;
+q.sample_attribute_density = true;
+const auto result = engine.query(q);
+std::cout << explorgdb::explain_spatial_where(result) << '\n';
+```
+
+- 估算全表活动行中满足 WHERE 的行数，包括几何为空的记录。空间范围、分页和结果上限均不参与这个数字。支持 Int16、Int32、Int64 单列与整数常量的比较，以及最多 256 个整数常量的 IN，列表先去重。IN 只提供诊断，不扩展 ATX 的执行能力。复合表达式、其他类型和带取消回调的请求不采样。
+- 按活动行顺序分层，每层取一行，固定随机种子。最多 8192 行，小表全取。出现次数超过一次且至少占非空样本 1% 的值单列计数，其余样本排序后每 128 个组成一个等深桶。保留桶内键，用二分查找统计边界两侧的频数。NULL 不计入任何比较命中数。不同非空值数量用一阶 jackknife 估计，仅作为诊断。
+- 每个打开的引擎缓存最近一个成功采样的字段。换条件可复用同一列，重新打开时清空。读取不完整或数据源发生变化时不发布统计。attribute_samples 为 0 表示无统计。estimated_where_rows 是样本命中率乘以活动行数，stats_build_ms 为统计构建耗时。
+- 保留既有首次融合扫描和缓存位图的优先级。只有 AutoOrder 进入索引选序、且尚无已验证的全局 ATX 候选总数时，才用样本估值比较工作量。部分采样时给估值增加三个样本命中的余量再向上取整，输出为 sampled_plan_rows。这是保守的规划规则，不是置信区间。样本零命中也须执行真实查询。属性索引实际读取成功后，prior_atx_rows 优先于样本。样本不触发基于已验证高命中率的 DenseSkip。
+
+### 复现与误差
+
+```sh
+set -eu
+cmake --build build-atx --target fast_gdb_cardinality -j 4
+work=$(mktemp -d)
+python3 tools/atx_calibration/generate.py "$work/uniform.gdb"
+python3 tools/atx_calibration/generate.py "$work/hot.gdb" --skew-null
+./build-atx/fast_gdb_cardinality "$work/uniform.gdb"
+./build-atx/fast_gdb_cardinality "$work/hot.gdb" --skew-null
+```
+
+两张图层各 100 万点，空间窗口覆盖全图。偏斜图层前 10 万行属性为空，随后 60 万行固定为 0，其余沿用均匀规则。每层 10 次查询逐个核对预期有序 FID，另检查重开后统计失效。abs_error_pp 为估算命中率与实际命中率相差的百分点。下表估算行数取整。
+
+|分布|条件|实际行数|估算行数|误差（百分点）|
+|---|---|---:|---:|---:|
+|均匀|score = 7|1000|1099|0.0099|
+|均匀|score < 10|10000|9644|0.0356|
+|均匀|score > 899|100000|97412|0.2588|
+|偏斜|score = 0|600300|600220|0.0080|
+|偏斜|score = 7|300|488|0.0188|
+|偏斜|score IN (0,7,7,91)|600900|601196|0.0296|
+
+两层真实 NDV 均为 1000，估计约 1000 和 944。偏斜层 NULL 占比估计为 10.01%。稀有值相对误差可很大，例如偏斜层 score = 7 高估约 63%。本轮仅测试固定种子和两种分布。
+
+在均匀层对 score = 7 做三次新进程对照，预先让样本覆盖冷启动策略的试验版首查中位数为 411.75 ms。保留 cold-fused 的最终版开启采样后首查中位数为 88.39 ms，其中统计构建中位数为 6.49 ms。同期关闭采样为 105.22 ms。操作系统缓存未清空，样本量小且耗时波动大，不能推断采样本身会加速首查。
+
+Linux、g++ -O2 直接构建。环境缺少 Python osgeo，使用现有均匀图层及按上述规则通过 GDAL C API 新建的偏斜图层，Python 生成脚本仅做语法检查。未执行完整 CMake/GTest 和 Windows 构建。

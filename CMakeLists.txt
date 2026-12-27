@@ -283,6 +283,9 @@ if(FAST_GDB_BUILD_TOOLS)
         tools/atx_calibration/order.cpp)
     target_link_libraries(fast_gdb_order_benchmark PRIVATE fast_gdb_internal)
 
+    add_executable(fast_gdb_cardinality EXCLUDE_FROM_ALL tools/atx_calibration/cardinality.cpp)
+    target_link_libraries(fast_gdb_cardinality PRIVATE fast_gdb_internal)
+
     add_executable(fast_gdb_scale EXCLUDE_FROM_ALL tools/scale/scale.cpp)
     target_link_libraries(fast_gdb_scale PRIVATE fast_gdb_internal)
     if(FAST_GDB_WITH_GDAL)

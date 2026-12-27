@@ -10,7 +10,8 @@ namespace explorgdb::detail {
 // No I/O or row filtering here. Compare equivalent row work for the first
 // access path, then microseconds for a possible probe after spatial filtering.
 inline CandidateOrderPlan plan_candidate_order(AtxPolicy policy, size_t active,
-        double spatial_ratio, bool sampled, std::optional<size_t> prior) {
+        double spatial_ratio, bool sampled, std::optional<size_t> prior,
+        const AttributeEstimate& stats = {}) {
     CandidateOrderPlan plan;
     if (policy == AtxPolicy::AttributeFirst) {
         plan.reason = OrderReason::Forced;
@@ -23,6 +24,16 @@ inline CandidateOrderPlan plan_candidate_order(AtxPolicy policy, size_t active,
         return plan;
     }
     plan.spatial_rows = spatial_ratio * active;
+    if (!prior && stats.samples && stats.samples <= active &&
+        std::isfinite(stats.estimated_rows) && stats.estimated_rows >= 0 &&
+        stats.estimated_rows <= active) {
+        // A sample miss cannot establish an empty set. Allow three unseen
+        // hits when pricing a partial sample. Never use estimates as FIDs.
+        const double margin = stats.samples == active ? 0 : 3.0 * active / stats.samples;
+        const double upper = std::ceil(stats.estimated_rows + margin);
+        prior = upper >= static_cast<double>(active) ? active : static_cast<size_t>(upper);
+        plan.from_sample = true;
+    }
     if (!prior) {
         plan.reason = OrderReason::NoHistory;
         return plan;
@@ -83,7 +94,7 @@ inline RecheckPlan plan_recheck(AtxPolicy policy, const AtxEstimate& estimate,
     const bool small = small_spatial_set(input.rows, input.active);
     if (!input.available) {
         t.decision = AtxDecision::Unavailable;
-    } else if (input.order.attribute_work_rows >= 0 && input.active &&
+    } else if (!input.order.from_sample && input.order.attribute_work_rows >= 0 && input.active &&
                static_cast<double>(input.order.attribute_rows) / input.active >= 0.5) {
         t.decision = AtxDecision::DenseSkip;
     } else if (input.after_block_fallback && input.rows <= 2 * kAtxBypassMaxCandidates &&

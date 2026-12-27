@@ -1,0 +1,77 @@
+// Validate global WHERE estimates against generate.py's two million-row fixtures.
+#include "catalog_resolver.h"
+#include "gdb_catalog.h"
+#include "query_engine.h"
+#include <cmath>
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace explorgdb;
+
+int main(int argc, char** argv) {
+    const bool skew = argc == 3 && std::string(argv[2]) == "--skew-null";
+    if (argc != 2 && !skew) return 2;
+    GdbCatalog catalog;
+    if (!catalog.scan(argv[1])) return 2;
+    CatalogResolver resolver(catalog);
+    if (!resolver.load()) return 2;
+    const auto layer = resolver.resolve("grid");
+    if (!layer) return 2;
+    QueryEngine engine(catalog, *layer);
+    if (!engine.open()) return 2;
+    QueryRequest q;
+    q.kind = QueryKind::SpatialWhere;
+    q.atx_policy = AtxPolicy::AutoOrder;
+    q.xmin = q.ymin = -1;
+    q.xmax = q.ymax = 1000;
+    q.sample_attribute_density = true;
+    struct Case { const char* clause; bool (*match)(int); };
+    const Case cases[] = {
+        {"score = 7", [](int x) { return x == 7; }},
+        {"score = 7", [](int x) { return x == 7; }},
+        {"score = 0", [](int x) { return x == 0; }},
+        {"score = 0", [](int x) { return x == 0; }},
+        {"score < 10", [](int x) { return x < 10; }},
+        {"score <= 499", [](int x) { return x <= 499; }},
+        {"score > 899", [](int x) { return x > 899; }},
+        {"score >= 1000", [](int x) { return x >= 1000; }},
+        {"score != 0", [](int x) { return x != 0; }},
+        {"score IN (0,7,7,91)", [](int x) { return x == 0 || x == 7 || x == 91; }}
+    };
+    std::cout << "clause,actual,estimate,abs_error_pp,ndv,null_ratio,samples,cache_hit,build_ms,path\n";
+    size_t iteration = 0;
+    for (const auto& test : cases) {
+        q.where_clause = test.clause;
+        std::vector<RowSlot> expected;
+        for (int i = skew ? 100000 : 0; i < 1000000; ++i) {
+            const int value = skew && i < 700000 ? 0 : (i * 37 + i / 1000) % 1000;
+            if (test.match(value)) expected.push_back(i);
+        }
+        const auto r = engine.query(q);
+        const auto& stats = r.combined_metrics.attribute_estimate;
+        const auto& plan = r.combined_metrics.order_plan;
+        if (r.status != QueryStatus::Ok || r.matched_fids != expected ||
+            stats.samples != 8192 || stats.cache_hit != (iteration != 0) ||
+            !std::isfinite(stats.estimated_rows) || stats.estimated_rows < 0 ||
+            stats.estimated_rows > 1000000 ||
+            (iteration == 0 && r.execution_path != "spatial-where:cold-fused") ||
+            (iteration == 1 && r.execution_path != "spatial-where:source-mask") ||
+            (iteration == 2 && (!plan.from_sample || plan.attribute_first() == skew)) ||
+            (iteration == 3 && (plan.from_sample || plan.attribute_rows != expected.size()))) {
+            std::cerr << test.clause << " expected " << expected.size() << " got "
+                      << r.matched_fids.size() << " " << r.error << " "
+                      << explain_spatial_where(r) << '\n';
+            return 1;
+        }
+        ++iteration;
+        std::cout << '"' << test.clause << "\"," << expected.size() << ',' << stats.estimated_rows
+                  << ',' << std::abs(stats.estimated_rows - expected.size()) / 10000.0
+                  << ',' << stats.distinct_values << ',' << stats.null_ratio << ',' << stats.samples
+                  << ',' << stats.cache_hit << ',' << stats.build_ms << ',' << r.execution_path << '\n';
+    }
+    if (!engine.open()) return 2;
+    const auto reopened = engine.query(q);
+    return reopened.status == QueryStatus::Ok && reopened.combined_metrics.attribute_estimate.samples &&
+        !reopened.combined_metrics.attribute_estimate.cache_hit ? 0 : 1;
+}

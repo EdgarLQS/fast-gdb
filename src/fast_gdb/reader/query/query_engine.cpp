@@ -179,6 +179,7 @@ bool QueryEngine::open() {
     atx_history_.clear();
     atx_cardinalities_.clear();
     point_histogram_.reset();
+    attribute_stats_.reset();
     spatial_proof_.reset();
     std::vector<GdbBbox>().swap(scan_blocks_);
     std::vector<uint64_t>().swap(scan_masks_);

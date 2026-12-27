@@ -27,6 +27,7 @@ class CompiledWhere;
 
 namespace detail {
 class QueryPreparationCache;
+struct IntegerStats;
 class SpatialSourceIndex;
 std::shared_ptr<QueryPreparationCache> make_query_preparation_cache();
 }  // namespace detail
@@ -85,6 +86,7 @@ struct CandidateOrderPlan {
     double attribute_work_rows = -1;
     size_t attribute_rows = 0;
     size_t candidate_cap = 0;
+    bool from_sample = false;
     bool attribute_first() const {
         return reason == OrderReason::Forced || reason == OrderReason::AttributeCheaper;
     }
@@ -141,6 +143,17 @@ struct QueryRequest {
     bool sample_point_density = false;
     // Per-row clocks are expensive. Only profile fused candidate scans on request.
     bool profile_fused_scan = false;
+    // Opt in to bounded sampling of one integer WHERE column in SpatialWhere.
+    bool sample_attribute_density = false;
+};
+
+struct AttributeEstimate {
+    size_t samples = 0;
+    double null_ratio = 0;
+    double distinct_values = 0;
+    double estimated_rows = 0;
+    double build_ms = 0;
+    bool cache_hit = false;
 };
 
 struct SpatialEstimate {
@@ -229,6 +242,7 @@ struct CombinedQueryMetrics {
     double fused_row_overhead_ms = 0.0;
     double fused_sort_unique_ms = 0.0;
     CandidateOrderPlan order_plan;
+    AttributeEstimate attribute_estimate;
 };
 
 /** 仅在 QueryRequest::profile_feature_reads=true 时累计。 */
@@ -283,6 +297,15 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         " tested=" + std::to_string(m.attribute_tested) +
         " matched=" + std::to_string(m.final_match_count) +
         " total_ms=" + std::to_string(m.total_ms);
+    const auto& stats = m.attribute_estimate;
+    if (stats.samples) {
+        text += " attribute_samples=" + std::to_string(stats.samples) +
+                " null_ratio=" + std::to_string(stats.null_ratio) +
+                " estimated_ndv=" + std::to_string(stats.distinct_values) +
+                " estimated_where_rows=" + std::to_string(stats.estimated_rows) +
+                " stats_build_ms=" + std::to_string(stats.build_ms) +
+                " stats_cache_hit=" + (stats.cache_hit ? "true" : "false");
+    }
     const auto& order = m.order_plan;
     if (order.reason != OrderReason::NotApplicable) {
         const char* label = "unknown";
@@ -301,7 +324,8 @@ inline std::string explain_spatial_where(const QueryResult& result) {
         if (order.spatial_rows >= 0)
             text += " estimated_spatial_rows=" + std::to_string(order.spatial_rows);
         if (order.attribute_work_rows >= 0)
-            text += " prior_atx_rows=" + std::to_string(order.attribute_rows) +
+            text += std::string(order.from_sample ? " sampled_plan_rows=" : " prior_atx_rows=") +
+                    std::to_string(order.attribute_rows) +
                     " weighted_atx_rows=" + std::to_string(order.attribute_work_rows) +
                     " atx_cap=" + std::to_string(order.candidate_cap);
     }
@@ -547,6 +571,8 @@ private:
         size_t field, size_t rows, double coverage, SpatialEstimate estimate);
     struct PointHistogram;
     std::shared_ptr<const PointHistogram> point_histogram_;
+    std::shared_ptr<const detail::IntegerStats> attribute_stats_;
+    AttributeEstimate estimate_attribute(const CompiledWhere& expression);
     std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;
     bool histogram_failed_ = false;
     SpatialEstimate estimate_points(const QueryRequest& request);
