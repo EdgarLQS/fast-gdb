@@ -2,6 +2,7 @@
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
 #include "query_engine.h"
+#include "block_filter.h"
 #include "fid_intersection.h"
 #include "gdb_indexes.h"
 #include "gdb_spatial_source_table.h"
@@ -764,6 +765,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 geometry_field_index, slots, std::move(fused),
                 metrics.candidate_lookup_ms, total_start);
         };
+        const GdbBbox window{request.xmin, request.ymin, request.xmax, request.ymax};
         const auto try_mask = [&](CombinedClock::time_point lookup, bool filter_blocks)
                 -> std::optional<QueryResult> {
             if (scan_masks_.empty() || scan_clause_ != request.where_clause ||
@@ -771,15 +773,20 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             const size_t limit = std::min(2 * kAtxBypassMaxCandidates, feature_count / 50);
             std::vector<RowSlot> slots;
             slots.reserve(std::min(limit, kBlockBatchRows));
-            for (size_t i = 0; i < scan_masks_.size(); ++i) {
-                if (filter_blocks && bbox_disjoint(scan_blocks_[i], request.xmin, request.ymin,
-                                                   request.xmax, request.ymax)) continue;
+            const auto append_mask = [&](size_t i) {
                 uint64_t bits = scan_masks_[i];
                 for (size_t j = 0; bits; ++j, bits >>= 1) {
                     if (!(bits & 1U)) continue;
-                    if (slots.size() == limit) return std::nullopt;
+                    if (slots.size() == limit) return false;
                     slots.push_back(i * kRowsPerBlock + j);
                 }
+                return true;
+            };
+            if (filter_blocks) {
+                if (!detail::visit_blocks(scan_blocks_, window, append_mask)) return std::nullopt;
+            } else {
+                for (size_t i = 0; i < scan_masks_.size(); ++i)
+                    if (!append_mask(i)) return std::nullopt;
             }
             SpatialQueryMetrics metrics;
             metrics.candidate_lookup_ms = elapsed_ms(lookup);
@@ -889,14 +896,12 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 if (automatic && !scan_blocks_.empty() && spatial_proof_.expired()) {
                     const size_t limit = feature_count / kAtxBypassRatioDenominator;
                     BlockRuns runs;
-                    for (size_t i = 0; i < scan_blocks_.size(); ++i) {
-                        if (bbox_disjoint(scan_blocks_[i], request.xmin, request.ymin,
-                                          request.xmax, request.ymax)) continue;
+                    const bool complete = detail::visit_blocks(scan_blocks_, window, [&](size_t i) {
                         const size_t begin = i * kRowsPerBlock;
                         runs.append(begin, std::min(begin + kRowsPerBlock, feature_count));
-                        if (runs.size() > limit) break;
-                    }
-                    if (runs.size() <= limit) {
+                        return runs.size() <= limit;
+                    });
+                    if (complete) {
                         SpatialQueryMetrics metrics;
                         metrics.candidate_lookup_ms = elapsed_ms(candidate_start);
                         if (auto completed = scan_fused(runs, metrics, CandidateSource::Blocks,

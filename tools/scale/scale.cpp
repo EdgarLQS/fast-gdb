@@ -28,13 +28,15 @@ struct Window { const char* name; double x, y, right, top; int cutoff; };
 int main(int argc, char** argv) {
     bool compare_atx = false;
     bool check_blocks = false;
+    bool pan_loop = false;
     bool cold_window = false;
 #ifndef SCALE_OGR
+    pan_loop = argc == 4 && std::string(argv[3]) == "--pan-loop";
     compare_atx = argc == 4 && std::string(argv[3]) == "--compare-atx";
     cold_window = argc == 4 && std::string(argv[3]) == "--cold-window";
     check_blocks = argc == 4 && std::string(argv[3]) == "--check-blocks";
 #endif
-    if (argc != 3 && !compare_atx && !check_blocks && !cold_window) return 2;
+    if (argc != 3 && !compare_atx && !check_blocks && !cold_window && !pan_loop) return 2;
     const std::string kind = argv[1];
     if (kind != "points" && kind != "lines" && kind != "parcels") return 2;
     const int height = kind == "points" ? 10000 : 1000;
@@ -71,6 +73,13 @@ int main(int argc, char** argv) {
         windows.push_back({"expanded", -0.5,-0.5,9999.5,top,10});
         windows.push_back({"changed", 999.5,999.5,1999.5,1999.5,900});
     }
+    if (pan_loop) {
+        windows.resize(1);
+        for (int i = 0; i < 180; ++i) {
+            const double x = 50.0 * i - 0.5;
+            windows.push_back({"pan", x, 999.5, x + 1000, 1999.5, 10});
+        }
+    }
     const auto start = Clock::now();
 #ifdef SCALE_OGR
     GDALAllRegister();
@@ -91,7 +100,8 @@ int main(int argc, char** argv) {
     if (!engine.open()) return 2;
 #endif
     const double open_ms = elapsed(start);
-    std::cout << "layer,scenario,rows,open_ms,query_ms,peak_kib,path\n";
+    std::cout << "layer,scenario,rows,open_ms,query_ms,peak_kib,path"
+              << (pan_loop ? ",candidate_lookup_ms" : "") << '\n';
     for (const auto& w : windows) {
         const std::string clause = "score < " + std::to_string(w.cutoff);
         std::vector<uint64_t> ids;
@@ -126,6 +136,7 @@ int main(int argc, char** argv) {
         }
         ids = std::move(result.matched_fids);
         path = result.execution_path;
+        if (pan_loop && scenario == "pan" && path != "spatial-where:scan-blocks") return 5;
         if (cold_window) {
             const std::string expected = scenario == "pan1" ? "spatial-where:cold-fused" :
                 scenario == "expanded" ? "spatial-where:source-mask" : "spatial-where:scan-blocks";
@@ -196,7 +207,11 @@ int main(int argc, char** argv) {
             return 4;
         }
         std::cout << kind << ',' << w.name << ',' << n << ',' << open_ms << ','
-                  << ms << ',' << rss << ',' << path << std::endl;
+                  << ms << ',' << rss << ',' << path;
+#ifndef SCALE_OGR
+        if (pan_loop) std::cout << ',' << result.spatial_metrics.candidate_lookup_ms;
+#endif
+        std::cout << std::endl;
     }
 #ifdef SCALE_OGR
     GDALClose(ds);

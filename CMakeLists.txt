@@ -12,6 +12,7 @@ option(ENABLE_COVERAGE "Enable code coverage with gcov/lcov" OFF)
 option(FAST_GDB_WITH_GDAL
        "Build GDAL-backed Reader components and compatibility tests" ON)
 option(FAST_GDB_BUILD_TOOLS "Build command-line validation tools" ON)
+option(FAST_GDB_ENABLE_BLOCK_AVX2 "Try experimental AVX2 spatial block filtering on supported CPUs" OFF)
 option(FAST_GDB_BUILD_FULL_TESTS
        "Build the complete FileGDB Reader test suite" ON)
 option(FAST_GDB_BUILD_ADAPTIVE_READER
@@ -266,6 +267,9 @@ target_include_directories(fast_gdb_internal PRIVATE
 target_link_libraries(fast_gdb_internal PUBLIC
     fast_gdb_common fast_gdb_geometry)
 target_compile_features(fast_gdb_internal PUBLIC cxx_std_17)
+if(FAST_GDB_ENABLE_BLOCK_AVX2)
+    target_compile_definitions(fast_gdb_internal PUBLIC FAST_GDB_ENABLE_BLOCK_AVX2)
+endif()
 fast_gdb_enable_warnings(fast_gdb_internal)
 
 if(FAST_GDB_BUILD_TOOLS)

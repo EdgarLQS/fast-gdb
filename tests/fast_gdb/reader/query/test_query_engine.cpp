@@ -4,6 +4,8 @@
 #include <gtest/gtest.h>
 #include "attribute_index_binding.h"
 #include "query_engine.h"
+#include "block_filter.h"
+#include <random>
 #include "fid_intersection.h"
 #include <algorithm>
 #include <iterator>
@@ -385,4 +387,56 @@ TEST(QueryEngineTest, IntersectionReusesInputAndPreservesFullWidthIds) {
     for (auto& id : a) id = (id - (max - 69999)) << 32;
     for (auto& id : b) id = (id - (max - 69999)) << 32;
     verify(b, a, "merge");
+}
+
+TEST(BlockFilter, VisitsAllLaneCombinationsInOrderAndStopsImmediately) {
+    const GdbBbox q{-2, -1, 2, 1};
+    const GdbBbox touch[] = {{-3,-2,-2,-1}, {2,1,3,2}, {0,-1,0,-1}, {-2,0,-2,0}};
+    const GdbBbox miss[] = {{-4,0,-3,0}, {3,0,4,0}, {0,-3,0,-2}, {0,2,0,3}};
+    for (unsigned mask = 0; mask < 16; ++mask) {
+        std::vector<GdbBbox> boxes;
+        std::vector<size_t> expected;
+        for (size_t i = 0; i < 11; ++i) {
+            const bool hit = mask & (1u << (i % 4));
+            boxes.push_back(hit ? touch[i % 4] : miss[i % 4]);
+            if (hit) expected.push_back(i);
+            for (size_t limit = 1; limit <= expected.size() + 1; ++limit) {
+                std::vector<size_t> seen;
+                const bool complete = visit_blocks(boxes, q, [&](size_t index) {
+                    seen.push_back(index);
+                    return seen.size() < limit;
+                });
+                EXPECT_EQ(complete, expected.size() < limit);
+                EXPECT_EQ(seen, std::vector<size_t>(expected.begin(),
+                          expected.begin() + std::min(limit, expected.size())));
+            }
+        }
+    }
+}
+
+TEST(BlockFilter, MatchesScalarAcrossRandomWindowsAndTails) {
+    std::mt19937 rng(12345);
+    const auto box = [&]() {
+        const double x = int(rng() % 1000) - 500;
+        const double y = int(rng() % 1000) - 500;
+        return GdbBbox{x, y, x + rng() % 300, y + rng() % 300};
+    };
+    std::vector<GdbBbox> boxes;
+    for (size_t count = 0; count <= 129; ++count) {
+        for (int n = 0; n < 100; ++n) {
+            const auto q = box();
+            std::vector<size_t> expected, seen;
+            for (size_t i = 0; i < boxes.size(); ++i) {
+                const auto& b = boxes[i];
+                if (b.xmin <= q.xmax && b.xmax >= q.xmin &&
+                    b.ymin <= q.ymax && b.ymax >= q.ymin) expected.push_back(i);
+            }
+            EXPECT_TRUE(visit_blocks(boxes, q, [&](size_t i) {
+                seen.push_back(i);
+                return true;
+            }));
+            EXPECT_EQ(seen, expected);
+        }
+        boxes.push_back(box());
+    }
 }
