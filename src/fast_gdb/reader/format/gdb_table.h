@@ -225,7 +225,7 @@ public:
     /**
      * 定位一行中的规范几何 blob。
      *
-     * 非几何字段通过 field_layout.h::skip_field_value() 消耗，包括 10 字节
+     * 与批量扫描共用几何定位逻辑，非几何字段按物理宽度跳过，包括 10 字节
      * DateTimeWithOffset 物理表示。返回指针仅在解析器当前映射/缓冲有效期内有效。
      */
     /** 定位指定 FID 的原始几何 blob。
@@ -304,6 +304,12 @@ public:
     uint64_t scan_field_candidates(
         const std::vector<RowSlot>& candidates,
         ScanCallback callback);
+
+    // The callback may read only the requested original field slots.
+    // Empty selection retains the full scan contract.
+    uint64_t scan_projected_candidates(
+        const std::vector<RowSlot>& candidates,
+        const std::vector<size_t>& selected, ScanCallback callback);
 
     struct FieldRange { RowSlot begin, end; };
     // Ordered, non-overlapping half-open ranges. nullopt means unsupported

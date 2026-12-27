@@ -5,6 +5,7 @@
 #include "field_layout.h"
 
 #include <algorithm>
+#include <bitset>
 #include <cstring>
 #include <limits>
 #include <utility>
@@ -60,6 +61,89 @@ bool all_zero(const uint8_t* cursor, const uint8_t* end) {
 
 size_t bitmap_bytes_for(int nullable_count) {
     return static_cast<size_t>((nullable_count + 7) / 8);
+}
+
+// Compact physical layout for repeated candidate reads. An unselected
+// column still consumes its null bit, length prefix and payload bytes.
+struct ColumnStep {
+    FieldType type;
+    uint8_t width;
+    int null_bit;
+    bool selected;
+    size_t index;
+    unsigned count;
+    uint8_t null_mask;
+};
+
+std::vector<ColumnStep> projection_plan(const std::vector<FieldDescriptor>& fields,
+                                        const std::vector<size_t>& selected) {
+    if (selected.empty() || fields.size() <= 8 || selected.size() >= fields.size())
+        return {};
+    std::vector<ColumnStep> steps;
+    steps.reserve(fields.size());
+    std::vector<bool> needed(fields.size());
+    for (size_t index : selected) needed[index] = true;
+    int bit = 0;
+    for (size_t i = 0; i < fields.size(); ++i) {
+        const auto& f = fields[i];
+        const auto width = fixed_physical_width(f.type);
+        if (!width && f.type != FieldType::ObjectId && f.type != FieldType::String &&
+            f.type != FieldType::XML && f.type != FieldType::Binary &&
+            f.type != FieldType::Geometry && f.type != FieldType::Raster) return {};
+        const int null_bit = (f.flag & 1U) ? bit++ : -1;
+        const auto mask = static_cast<uint8_t>(null_bit < 0 ? 0 : 1U << (null_bit % 8));
+        // Combine unused equal-width columns only within one bitmap byte.
+        if (!needed[i] && width && !steps.empty()) {
+            auto& prev = steps.back();
+            if (!prev.selected && prev.width == width &&
+                ((null_bit < 0 && prev.null_bit < 0) ||
+                 (null_bit >= 0 && prev.null_bit >= 0 && null_bit / 8 == prev.null_bit / 8))) {
+                ++prev.count;
+                prev.null_mask |= mask;
+                continue;
+            }
+        }
+        steps.push_back({f.type, static_cast<uint8_t>(width), null_bit, needed[i], i, 1, mask});
+    }
+    return steps;
+}
+
+// Only accept the canonical decoder's first interpretation with zero padding.
+// Shortened bitmaps, padded rows and malformed data need the full decoder.
+bool parse_projected_refs(const std::vector<ColumnStep>& steps, size_t bitmap_bytes,
+                          RowSlot fid, const uint8_t* row, size_t size,
+                          std::vector<FieldRef>& refs) {
+    if (!row || size < bitmap_bytes) return false;
+    const auto* cursor = row + bitmap_bytes;
+    const auto* end = row + size;
+    for (const auto& step : steps) {
+        const auto nulls = step.null_bit < 0 ? 0 : row[step.null_bit / 8] & step.null_mask;
+        if (step.count > 1) {
+            const size_t present = step.count - (nulls ? std::bitset<8>(nulls).count() : 0);
+            const uint64_t skip = static_cast<uint64_t>(present) * step.width;
+            if (skip > static_cast<uint64_t>(end - cursor)) return false;
+            cursor += skip;
+            continue;
+        }
+        const bool missing = nulls != 0;
+        const bool implicit = step.type == FieldType::ObjectId;
+        uint64_t bytes = 0;
+        if (!missing && !implicit) {
+            bytes = step.width;
+            if (!bytes && !read_varuint_checked(cursor, end, bytes)) return false;
+            if (bytes > static_cast<uint64_t>(end - cursor)) return false;
+        }
+        if (step.selected) {
+            const bool is_null = missing || step.type == FieldType::Raster;
+            const bool stored = !is_null && !implicit;
+            refs[step.index] = FieldRef{
+                step.type, stored ? cursor : nullptr,
+                stored ? static_cast<size_t>(bytes) : 0, is_null,
+                static_cast<int64_t>(fid + 1U)};
+        }
+        cursor += bytes;
+    }
+    return cursor == end;
 }
 
 bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
@@ -235,6 +319,14 @@ std::optional<uint64_t> GdbTableParser::try_scan_mapped_ranges(
 uint64_t GdbTableParser::scan_field_candidates(
     const std::vector<RowSlot>& candidates,
     ScanCallback callback) {
+    return scan_projected_candidates(candidates, {}, std::move(callback));
+}
+
+uint64_t GdbTableParser::scan_projected_candidates(
+    const std::vector<RowSlot>& candidates,
+    const std::vector<size_t>& selected, ScanCallback callback) {
+    for (size_t index : selected)
+        if (index >= fields_.size()) return 0;
     if (!callback || candidates.empty() || fields_.empty() ||
         active_feature_count() == 0) {
         return 0;
@@ -248,11 +340,15 @@ uint64_t GdbTableParser::scan_field_candidates(
     std::vector<uint8_t> row_bytes;
     uint64_t scanned = 0;
 
+    const auto steps = projection_plan(fields_, selected);
+    const size_t bitmap_bytes = bitmap_bytes_for(nullable_count);
     auto emit_candidate = [&](RowSlot fid,
                               const uint8_t* row_begin,
                               size_t row_size) -> bool {
-        if (!parse_row_refs(fields_, nullable_count, fid,
-                            row_begin, row_size, refs, scratch)) {
+        const bool projected = !steps.empty() &&
+            parse_projected_refs(steps, bitmap_bytes, fid, row_begin, row_size, refs);
+        if (!projected && !parse_row_refs(fields_, nullable_count, fid,
+                                         row_begin, row_size, refs, scratch)) {
             return false;
         }
         if (!callback(fid, refs.data(), field_count)) return false;

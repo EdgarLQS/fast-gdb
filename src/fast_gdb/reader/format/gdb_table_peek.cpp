@@ -2,21 +2,11 @@
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
 #include "gdb_table.h"
-#include "field_layout.h"
+#include "gdb_table_geometry_scan_internal.h"
 #include <algorithm>
 #include <cstring>
 
 namespace explorgdb {
-namespace {
-
-bool is_zero_padding(const uint8_t* cursor, const uint8_t* end) {
-    while (cursor < end) {
-        if (*cursor++ != 0) return false;
-    }
-    return true;
-}
-
-} // namespace
 
 bool GdbTableParser::read_raw_record_by_fid(
         RowSlot fid, std::vector<uint8_t>& raw_record,
@@ -164,115 +154,21 @@ bool GdbTableParser::peek_geometry_blob(RowSlot fid,
         row_size = blob_len;
     }
 
-    try {
-        const int nullable_count = nullable_field_count();
-        const size_t max_bitmap_size =
-            static_cast<size_t>((nullable_count + 7) / 8);
-        const uint8_t* best_blob = nullptr;
-        size_t best_size = 0;
-        size_t best_padding = row_size + 1;
-        bool best_geometry_found = false;
-        bool best_geometry_is_null = false;
-
-        for (size_t bitmap_size = max_bitmap_size;; --bitmap_size) {
-            if (bitmap_size > row_size) {
-                if (bitmap_size == 0) break;
-                continue;
-            }
-
-            const int max_present_bits =
-                std::min(nullable_count, static_cast<int>(bitmap_size * 8));
-            for (int present_bits = max_present_bits;
-                 present_bits >= 0;
-                 --present_bits) {
-                BinaryReader reader(row_data, row_size);
-                const uint8_t* nullable_bitmap = nullptr;
-                if (bitmap_size > 0) {
-                    nullable_bitmap = reader.data() + reader.tell();
-                    reader.skip(bitmap_size);
-                }
-
-                const uint8_t* candidate_blob = nullptr;
-                size_t candidate_size = 0;
-                bool candidate_geometry_is_null = false;
-                int nullable_bit = 0;
-                bool valid = true;
-                for (const auto& field : fields_) {
-                    bool is_null = false;
-                    if ((field.flag & 1) != 0) {
-                        const int byte_index = nullable_bit / 8;
-                        const int bit_index = nullable_bit % 8;
-                        is_null =
-                            nullable_bit >= present_bits ||
-                            (nullable_bitmap != nullptr &&
-                             ((nullable_bitmap[byte_index] >> bit_index) & 1U) != 0);
-                        ++nullable_bit;
-                    }
-                    if (is_null) {
-                        if (field.type == FieldType::Geometry)
-                            candidate_geometry_is_null = true;
-                        continue;
-                    }
-
-                    if (field.type == FieldType::Geometry) {
-                        const uint64_t geometry_size = reader.read_varuint();
-                        if (geometry_size > row_size - reader.tell()) {
-                            valid = false;
-                            break;
-                        }
-                        candidate_blob = reader.data() + reader.tell();
-                        candidate_size = static_cast<size_t>(geometry_size);
-                        candidate_geometry_is_null = false;
-                        reader.skip(candidate_size);
-                        continue;
-                    }
-
-                    if (!skip_field_value(reader, field.type)) {
-                        valid = false;
-                        break;
-                    }
-                }
-
-                if (valid && reader.tell() <= row_size &&
-                    is_zero_padding(row_data + reader.tell(),
-                                    row_data + row_size) &&
-                    (candidate_blob != nullptr ||
-                     candidate_geometry_is_null)) {
-                    const size_t padding = row_size - reader.tell();
-                    if (padding < best_padding ||
-                        (padding == best_padding && candidate_size > best_size)) {
-                        best_blob = candidate_blob;
-                        best_size = candidate_size;
-                        best_padding = padding;
-                        best_geometry_found = true;
-                        best_geometry_is_null =
-                            candidate_geometry_is_null;
-                    }
-                }
-            }
-
-            if (bitmap_size == 0) break;
-        }
-
-        if (best_geometry_found) {
-            if (best_geometry_is_null) {
-                if (geometry_is_null != nullptr) {
-                    *geometry_is_null = true;
-                    return true;
-                }
-                return false;
-            }
-            blob_data = best_blob;
-            blob_size = best_size;
-            return true;
-        }
-    } catch (const std::exception&) {
-        blob_data = nullptr;
-        blob_size = 0;
-        return false;
+    // Match the field and batch decoders: a shorter bitmap must not
+    // displace an exact full-bitmap interpretation with a longer blob.
+    if (geometry_field_index_ < 0 ||
+        static_cast<size_t>(geometry_field_index_) >= fields_.size()) return false;
+    const auto location = geometry_scan_detail::locate_geometry(
+        fields_, geometry_field_index_, nullable_field_count(), row_data, row_data + row_size);
+    if (!location.accepted) return false;
+    if (location.geometry_null) {
+        if (!geometry_is_null) return false;
+        *geometry_is_null = true;
+        return true;
     }
-
-    return false;
+    blob_data = location.geometry;
+    blob_size = location.geometry_size;
+    return true;
 }
 
 } // namespace explorgdb

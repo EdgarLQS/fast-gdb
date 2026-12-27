@@ -481,3 +481,41 @@ TEST(QueryEngineTest, MappedRangesRespectGapsBoundsAndCallbackStop) {
     EXPECT_EQ(stopped, 1u);
     EXPECT_EQ(seen, (std::vector<RowSlot>{0, 1}));
 }
+
+TEST(QueryEngineTest, WideCandidateProjectionMatchesFullFieldBytes) {
+    auto root = std::filesystem::absolute(__FILE__).parent_path();
+    for (int i = 0; i < 4; ++i) root = root.parent_path();
+    const auto stem = (root / "test_data/benchmark/wide_50_gdal.gdb/a00000009").string();
+    GdbTableParser table(stem + ".gdbtable");
+    ASSERT_TRUE(table.open() && table.load_tablx(stem + ".gdbtablx"));
+    const size_t width = table.fields().size();
+    ASSERT_TRUE(width > 16);
+    const std::vector<RowSlot> slots{9, 0, 2, 2, 10, 99};
+    for (size_t start = 0; start < 9; ++start) {
+        std::vector<size_t> selected;
+        for (size_t i = start; i < width; i += 9) selected.push_back(i);
+        std::vector<std::string> values;
+        const auto collect = [&](RowSlot fid, const FieldRef* fields, int count) {
+            EXPECT_EQ(static_cast<size_t>(count), width);
+            for (size_t i : selected) {
+                const auto& f = fields[i];
+                std::string value = std::to_string(fid) + "/" + std::to_string(int(f.type)) +
+                    "/" + std::to_string(f.implicit_value) + (f.is_null ? "/null/" : "/value/");
+                if (f.byte_len) value.append(reinterpret_cast<const char*>(f.data), f.byte_len);
+                values.push_back(std::move(value));
+            }
+            return true;
+        };
+        ASSERT_EQ(table.scan_field_candidates(slots, collect), slots.size());
+        const auto expected = std::move(values);
+        values.clear();
+        ASSERT_EQ(table.scan_projected_candidates(slots, selected, collect), slots.size());
+        EXPECT_EQ(values, expected);
+    }
+    size_t calls = 0;
+    const auto stop = [&](RowSlot, const FieldRef*, int) { ++calls; return false; };
+    EXPECT_EQ(table.scan_projected_candidates(slots, {width}, stop), 0u);
+    EXPECT_EQ(calls, 0u);
+    EXPECT_EQ(table.scan_projected_candidates(slots, {width - 1}, stop), 0u);
+    EXPECT_EQ(calls, 1u);
+}

@@ -6,16 +6,22 @@ from osgeo import ogr, osr
 ogr.UseExceptions()
 kind, path = sys.argv[1:]
 types = dict(points=ogr.wkbPoint, lines=ogr.wkbLineString, parcels=ogr.wkbMultiPolygon)
+width = {"wide50": 50, "wide100": 100}.get(kind, 0)
+if width:
+    kind = "points"
 if kind not in types or Path(path).exists() or not path.endswith(".gdb"):
-    raise SystemExit("generate.py points|lines|parcels NEW_PATH.gdb")
+    raise SystemExit("generate.py points|lines|parcels|wide50|wide100 NEW_PATH.gdb")
 db = ogr.GetDriverByName("OpenFileGDB").CreateDataSource(path)
 sr = osr.SpatialReference()
 sr.ImportFromEPSG(3857)
 layer = db.CreateLayer("grid", sr, types[kind])
+for j in range(width - 1):
+    layer.CreateField(ogr.FieldDefn(f"col{j}", ogr.OFTString if j % 10 == 0 else ogr.OFTInteger))
 layer.CreateField(ogr.FieldDefn("score", ogr.OFTInteger))
 definition = layer.GetLayerDefn()
 point = ogr.Geometry(ogr.wkbPoint)
-for i in range(10000000 if kind == "points" else 1000000):
+rows = 100000 if width else (10000000 if kind == "points" else 1000000)
+for i in range(rows):
     x, y = i % 1000 * 10, i // 1000 * 10
     if kind == "points":
         point.SetPoint_2D(0, x, y)
@@ -30,7 +36,11 @@ for i in range(10000000 if kind == "points" else 1000000):
         geom = ogr.CreateGeometryFromWkt(f"MULTIPOLYGON ((({outer}),({hole})),(({part})))")
     f = ogr.Feature(definition)
     f.SetGeometry(geom)
-    f.SetField(0, (i * 37 + i // 1000) % 1000)
+    if width:
+        for j in range(width - 1):
+            if (i + j) % 11:
+                f.SetField(j, "sample" if j % 10 == 0 else i + j)
+    f.SetField(max(0, width - 1), (i * 37 + i // 1000) % 1000)
     layer.CreateFeature(f)
 f = definition = layer = None
 db.ExecuteSQL("CREATE INDEX idx_score ON grid(score)")

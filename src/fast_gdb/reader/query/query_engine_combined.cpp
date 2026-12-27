@@ -437,11 +437,6 @@ struct BlockRuns {
 
 constexpr size_t kBlockBatchRows = 16384;
 
-uint64_t scan_rows(GdbTableParser& table, const std::vector<RowSlot>& slots,
-                   const GdbTableParser::ScanCallback& visit) {
-    return table.scan_field_candidates(slots, visit);
-}
-
 uint64_t scan_rows(GdbTableParser& table, const BlockRuns& runs,
                    const GdbTableParser::ScanCallback& visit) {
     if (auto scanned = table.try_scan_mapped_ranges(runs.ranges, visit)) return *scanned;
@@ -492,33 +487,40 @@ std::optional<QueryResult> scan_joint_candidates(
     // Dispatch once per scan. The ordinary callback has no per-row clock reads.
     const auto scan = [&](auto profile) {
         constexpr bool timed = decltype(profile)::value;
-        return scan_rows(table, candidates,
-            [&](RowSlot fid, const FieldRef* fields, int field_count) {
-                if (!fields || geometry_field_index >= static_cast<size_t>(field_count))
-                    return false;
+        const auto visit = [&](RowSlot fid, const FieldRef* fields, int field_count) {
+            if (!fields || geometry_field_index >= static_cast<size_t>(field_count))
+                return false;
 
-                CombinedClock::time_point start;
-                if constexpr (timed) start = CombinedClock::now();
-                const auto decision = evaluate_spatial_ref(
-                    fields[geometry_field_index], decoder,
-                    request.xmin, request.ymin, request.xmax, request.ymax,
-                    fused.spatial_metrics);
-                if constexpr (timed) spatial_time += CombinedClock::now() - start;
-                if (decision == SpatialRefDecision::Invalid) {
-                    fused.status = QueryStatus::Unsupported;
-                    fused.error = "source geometry predicate could not be evaluated completely";
-                    return false;
-                }
-                if (decision != SpatialRefDecision::Match) return true;
+            CombinedClock::time_point start;
+            if constexpr (timed) start = CombinedClock::now();
+            const auto decision = evaluate_spatial_ref(
+                fields[geometry_field_index], decoder,
+                request.xmin, request.ymin, request.xmax, request.ymax,
+                fused.spatial_metrics);
+            if constexpr (timed) spatial_time += CombinedClock::now() - start;
+            if (decision == SpatialRefDecision::Invalid) {
+                fused.status = QueryStatus::Unsupported;
+                fused.error = "source geometry predicate could not be evaluated completely";
+                return false;
+            }
+            if (decision != SpatialRefDecision::Match) return true;
 
-                ++fused.combined_metrics.spatial_match_count;
-                ++fused.combined_metrics.attribute_tested;
-                if constexpr (timed) start = CombinedClock::now();
-                const bool match = evaluate_where(expression, fields, field_count);
-                if constexpr (timed) where_time += CombinedClock::now() - start;
-                if (match) fused.matched_fids.push_back(fid);
-                return true;
-            });
+            ++fused.combined_metrics.spatial_match_count;
+            ++fused.combined_metrics.attribute_tested;
+            if constexpr (timed) start = CombinedClock::now();
+            const bool match = evaluate_where(expression, fields, field_count);
+            if constexpr (timed) where_time += CombinedClock::now() - start;
+            if (match) fused.matched_fids.push_back(fid);
+            return true;
+        };
+        if constexpr (std::is_same_v<Candidates, BlockRuns>) {
+            return scan_rows(table, candidates, visit);
+        } else {
+            if (table.fields().size() <= 8) return table.scan_field_candidates(candidates, visit);
+            auto selected = expression.referenced_field_indexes();
+            selected.push_back(geometry_field_index);
+            return table.scan_projected_candidates(candidates, selected, visit);
+        }
     };
     const uint64_t scanned = request.profile_fused_scan
         ? scan(std::true_type{}) : scan(std::false_type{});
@@ -1072,8 +1074,8 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
 
     const auto attribute_eval_start = CombinedClock::now();
     result.matched_fids.reserve(evaluation_candidates.size());
-    const uint64_t scanned = parser_->scan_field_candidates(
-        evaluation_candidates,
+    const uint64_t scanned = parser_->scan_projected_candidates(
+        evaluation_candidates, expression.referenced_field_indexes(),
         [&](RowSlot fid, const FieldRef* fields, int field_count) {
             ++result.combined_metrics.attribute_tested;
             if (evaluate_where(expression, fields, field_count))

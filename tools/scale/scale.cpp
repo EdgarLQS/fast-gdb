@@ -39,9 +39,12 @@ int main(int argc, char** argv) {
     cold_window = argc == 4 && std::string(argv[3]) == "--cold-window";
     check_blocks = argc == 4 && std::string(argv[3]) == "--check-blocks";
 #endif
-    if (argc != 3 && !compare_atx && !check_blocks && !cold_window && !pan_loop) return 2;
+    const bool check_wide = argc == 4 && std::string(argv[3]) == "--check-wide";
+    if (argc != 3 && !check_wide && !compare_atx && !check_blocks && !cold_window && !pan_loop) return 2;
     const std::string kind = argv[1];
-    if (kind != "points" && kind != "lines" && kind != "parcels") return 2;
+    const bool wide = kind == "wide50" || kind == "wide100";
+    if ((wide && argc != 3 && !check_wide) || (check_wide && !wide)) return 2;
+    if (!wide && kind != "points" && kind != "lines" && kind != "parcels") return 2;
     const int height = kind == "points" ? 10000 : 1000;
     const double top = height * 10.0 - 0.5;
     std::vector<Window> windows = {
@@ -83,6 +86,17 @@ int main(int argc, char** argv) {
             windows.push_back({"pan", x, 999.5, x + 1000, 1999.5, 10});
         }
     }
+    if (wide) {
+        windows.clear();
+        for (int i = 0; i <= 45; ++i) {
+            const double x = 200.0 * i - 0.5;
+            windows.push_back({i ? "wide" : "warmup", x, -0.5, x + 1000, 999.5, 100});
+        }
+    }
+    if (check_wide) {
+        windows.push_back({"compound", -0.5, -0.5, 999.5, 999.5, 100});
+        windows.push_back({"forced", -0.5, -0.5, 999.5, 999.5, 100});
+    }
     const auto start = Clock::now();
 #ifdef SCALE_OGR
     GDALAllRegister();
@@ -107,7 +121,9 @@ int main(int argc, char** argv) {
               << (pan_loop ? ",candidate_lookup_ms" : "")
               << (profile ? ",profiled,candidates,where_tests,scan_ms,spatial_predicate_ms,where_ms,row_overhead_ms,sort_unique_ms" : "") << '\n';
     for (const auto& w : windows) {
-        const std::string clause = "score < " + std::to_string(w.cutoff);
+        const bool compound = std::string(w.name) == "compound";
+        std::string clause = "score < " + std::to_string(w.cutoff);
+        if (compound) clause += " AND (col0 = 'sample' OR col8 >= 50008)";
         std::vector<uint64_t> ids;
         std::string path = "OpenFileGDB";
         const auto t = Clock::now();
@@ -143,6 +159,9 @@ int main(int argc, char** argv) {
         path = result.execution_path;
         if (pan_loop && scenario == "pan" && path != "spatial-where:scan-blocks") return 5;
         const auto& m = result.combined_metrics;
+        if (wide && !compound && (!m.fused_spatial_attribute_scan ||
+                path != (scenario == "forced" ? "spatial-where:atx-first" :
+                                                "spatial-where:spatial-candidates"))) return 5;
         if (m.fused_scan_profiled != q.profile_fused_scan) return 7;
         if (m.fused_scan_profiled) {
             const double sum = m.fused_spatial_predicate_ms + m.fused_where_ms + m.fused_row_overhead_ms;
@@ -203,6 +222,8 @@ int main(int argc, char** argv) {
                 for (int x = int((w.x + 0.5) / 10); x < int((w.right + 0.5) / 10); ++x) {
                     const int i = y * 1000 + x;
                     if ((i * 37 + y) % 1000 >= w.cutoff) continue;
+                    // col0 is absent on multiples of 11. col8 is always present there.
+                    if (compound && i % 11 == 0 && i < 50000) continue;
                     if (n >= ids.size() || ids[n++] != static_cast<uint64_t>(i)) {
                         std::cerr << kind << ' ' << w.name << " expected slot " << i << '\n';
                         return 4;
