@@ -477,7 +477,13 @@ private:
         SpatialQueryMetrics metrics;
     };
     QueryResult query_bbox_prepared(double xmin, double ymin, double xmax, double ymax,
-                                   SpatialCandidatePlan* prepared, SpatialEstimate estimate = {});
+                                   SpatialCandidatePlan* prepared, SpatialEstimate estimate = {},
+                                   bool collect_blocks = false);
+    // Engine-local unions of the same bounds used by the sequential filter.
+    // Never substitute these for a validated SPX directory.
+    static constexpr size_t kRowsPerBlock = 64;
+    static constexpr size_t kMaxBlockBytes = 8U * 1024U * 1024U;
+    std::vector<GdbBbox> scan_blocks_;
     struct PointHistogram;
     std::shared_ptr<const PointHistogram> point_histogram_;
     std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;

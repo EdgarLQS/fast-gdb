@@ -27,10 +27,12 @@ struct Window { const char* name; double x, y, right, top; int cutoff; };
 
 int main(int argc, char** argv) {
     bool compare_atx = false;
+    bool check_blocks = false;
 #ifndef SCALE_OGR
     compare_atx = argc == 4 && std::string(argv[3]) == "--compare-atx";
+    check_blocks = argc == 4 && std::string(argv[3]) == "--check-blocks";
 #endif
-    if (argc != 3 && !compare_atx) return 2;
+    if (argc != 3 && !compare_atx && !check_blocks) return 2;
     const std::string kind = argv[1];
     if (kind != "points" && kind != "lines" && kind != "parcels") return 2;
     const int height = kind == "points" ? 10000 : 1000;
@@ -51,6 +53,11 @@ int main(int argc, char** argv) {
         windows.resize(2);
         windows.push_back({"forced", -0.5,-0.5,9999.5,top,10});
         windows.push_back({"control", -0.5,-0.5,9999.5,top,10});
+    }
+    if (check_blocks) {
+        windows.resize(3);
+        windows.push_back({"overflow", -0.5,999.5,7999.5,1999.5,900});
+        windows.push_back({"reopen", 999.5,999.5,1999.5,1999.5,10});
     }
     const auto start = Clock::now();
 #ifdef SCALE_OGR
@@ -91,6 +98,8 @@ int main(int argc, char** argv) {
         }
         if (CPLGetLastErrorType() >= CE_Failure) return 3;
 #else
+        const std::string scenario = w.name;
+        if (scenario == "reopen" && !engine.open()) return 2;
         QueryRequest q;
         q.kind = QueryKind::SpatialWhere;
         q.xmin = w.x; q.ymin = w.y; q.xmax = w.right; q.ymax = w.top;
@@ -105,6 +114,17 @@ int main(int argc, char** argv) {
         }
         ids = std::move(result.matched_fids);
         path = result.execution_path;
+        if (check_blocks) {
+            const bool blocks = path == "spatial-where:scan-blocks";
+            if (blocks != (scenario == "pan1") ||
+                (blocks && (!result.spatial_metrics.spx_bypassed ||
+                            result.spatial_metrics.source_index_pages_read != 0 ||
+                            result.combined_metrics.used_spatial_index)) ||
+                (scenario == "overflow" && !result.combined_metrics.used_spatial_index)) {
+                std::cerr << scenario << " unexpected path " << path << '\n';
+                return 5;
+            }
+        }
 #endif
         const double ms = elapsed(t);
         long rss = -1;

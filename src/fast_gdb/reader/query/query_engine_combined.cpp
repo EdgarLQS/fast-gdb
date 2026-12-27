@@ -693,6 +693,56 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 catalog_, resolved_.id, parser_->fields(), *predicate);
             if (attribute.available) {
                 const auto candidate_start = CombinedClock::now();
+                const auto scan_fused = [&](const std::vector<RowSlot>& slots,
+                                            SpatialQueryMetrics metrics, bool spx) {
+                    QueryResult fused;
+                    fused.execution_path = spx ? kPathSpatialWhereSpatialCandidates
+                                               : "spatial-where:scan-blocks";
+                    auto& m = fused.combined_metrics;
+                    m.used_spatial_index = spx;
+                    m.attribute_index_bypassed = true;
+                    m.fused_spatial_attribute_scan = true;
+                    m.atx_trace.decision = AtxDecision::Fused;
+                    m.atx_trace.input_rows = slots.size();
+                    m.spatial_candidate_count = m.fused_candidate_count = slots.size();
+                    m.attribute_metadata_ms = m.attribute_ms = attribute.metadata_ms;
+                    metrics.feature_count = feature_count;
+                    metrics.candidate_count = slots.size();
+                    metrics.candidate_ratio = static_cast<double>(slots.size()) / feature_count;
+                    metrics.estimated_coverage = estimated_coverage;
+                    metrics.point_estimate = estimate;
+                    metrics.spx_bypassed = !spx;
+                    fused.spatial_metrics = metrics;
+                    return scan_joint_candidates(*parser_, request, expression, geom_field,
+                        geometry_field_index, slots, std::move(fused),
+                        metrics.candidate_lookup_ms, total_start);
+                };
+                // Disjoint block unions imply that every individual row would
+                // fail the same bbox test. Recheck every remaining row. Abort
+                // early for poor physical locality and use the usual SPX plan.
+                if (automatic && !scan_blocks_.empty() && spatial_proof_.expired()) {
+                    const size_t limit = std::min(kAtxBypassMaxCandidates,
+                                                  feature_count / kAtxBypassRatioDenominator);
+                    std::vector<RowSlot> slots;
+                    bool complete = true;
+                    for (size_t i = 0; i < scan_blocks_.size(); ++i) {
+                        if (bbox_disjoint(scan_blocks_[i], request.xmin, request.ymin,
+                                          request.xmax, request.ymax)) continue;
+                        const size_t begin = i * kRowsPerBlock;
+                        const size_t end = std::min(begin + kRowsPerBlock, feature_count);
+                        if (end - begin > limit - slots.size()) {
+                            complete = false;
+                            break;
+                        }
+                        for (size_t j = begin; j < end; ++j) slots.push_back(j);
+                    }
+                    if (complete) {
+                        SpatialQueryMetrics metrics;
+                        metrics.candidate_lookup_ms = elapsed_ms(candidate_start);
+                        if (auto completed = scan_fused(slots, metrics, false))
+                            return std::move(*completed);
+                    }
+                }
                 auto& prepared = spatial_plan.emplace();
                 prepared.succeeded = spatial_candidates(
                     {request.xmin, request.ymin, request.xmax, request.ymax},
@@ -700,46 +750,12 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 prepared.metrics.candidate_lookup_ms = elapsed_ms(candidate_start);
                 if (prepared.succeeded) {
                     const auto& candidates = prepared.fids;
-                    const double candidate_lookup_ms = prepared.metrics.candidate_lookup_ms;
 
                     if (!candidates.empty() &&
                         (should_bypass_attribute_index(candidates.size(), feature_count) ||
                          (feature_count >= kAtxBypassRatioDenominator &&
                           candidates.size() <= kFusedSmallCandidateLimit))) {
-                        QueryResult fused;
-                        fused.spatial_metrics = prepared.metrics;
-                        fused.spatial_metrics.point_estimate = estimate;
-                        fused.execution_path =
-                            kPathSpatialWhereSpatialCandidates;
-                        fused.combined_metrics.used_spatial_index = true;
-                        fused.combined_metrics.attribute_index_bypassed = true;
-                        fused.combined_metrics.atx_trace.decision = AtxDecision::Fused;
-                        fused.combined_metrics.atx_trace.input_rows = candidates.size();
-                        fused.combined_metrics.fused_spatial_attribute_scan =
-                            true;
-                        fused.combined_metrics.spatial_candidate_count =
-                            candidates.size();
-                        fused.combined_metrics.fused_candidate_count =
-                            candidates.size();
-                        fused.combined_metrics.attribute_metadata_ms =
-                            attribute.metadata_ms;
-                        fused.combined_metrics.attribute_ms =
-                            attribute.metadata_ms;
-
-                        fused.spatial_metrics.feature_count = feature_count;
-                        fused.spatial_metrics.candidate_count =
-                            candidates.size();
-                        fused.spatial_metrics.candidate_ratio =
-                            static_cast<double>(candidates.size()) /
-                            static_cast<double>(feature_count);
-                        fused.spatial_metrics.estimated_coverage =
-                            estimated_coverage;
-                        fused.spatial_metrics.candidate_lookup_ms =
-                            candidate_lookup_ms;
-
-                        if (auto completed = scan_joint_candidates(
-                                *parser_, request, expression, geom_field, geometry_field_index,
-                                candidates, std::move(fused), candidate_lookup_ms, total_start))
+                        if (auto completed = scan_fused(candidates, prepared.metrics, true))
                             return std::move(*completed);
                     }
                 }
@@ -750,7 +766,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     const auto spatial_start = CombinedClock::now();
     QueryResult spatial = query_bbox_prepared(
         request.xmin, request.ymin, request.xmax, request.ymax,
-        spatial_plan ? &*spatial_plan : nullptr, estimate);
+        spatial_plan ? &*spatial_plan : nullptr, estimate, automatic);
     result.combined_metrics.spatial_ms = elapsed_ms(spatial_start) +
         (spatial_plan ? spatial_plan->metrics.candidate_lookup_ms : 0.0);
     result.spatial_metrics = spatial.spatial_metrics;

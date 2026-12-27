@@ -31,11 +31,12 @@ for layer in ("points", "lines", "parcels"):
             for r in rows:
                 if r["layer"] != layer or (r["path"] == "OpenFileGDB") != (reader == "scale_ogr"):
                     raise SystemExit(f"{path}: wrong layer or reader")
+            if args.check_plan and reader == "scale":
+                if any(r["path"] != "spatial-where:scan-blocks" for r in rows[2:6]):
+                    raise SystemExit(f"{path}: expected scan blocks on pan and dense")
             if args.check_plan and reader == "scale" and layer == "points":
                 if rows[1]["path"] != "spatial-where:atx-first":
                     raise SystemExit(f"{path}: expected ATX on repeat")
-                if any(r["path"] == "spatial-where:atx-first" for r in rows[2:5]):
-                    raise SystemExit(f"{path}: unexpected ATX-first on pan")
             times = [float(rows[0]["open_ms"]), *(float(r["query_ms"]) for r in rows)]
             if not all(math.isfinite(t) and t >= 0 for t in times):
                 raise SystemExit(f"{path}: invalid timing")

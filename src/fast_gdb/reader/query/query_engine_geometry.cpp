@@ -272,7 +272,7 @@ QueryResult QueryEngine::query_bbox_unified(
 }
 
 QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xmax, double ymax,
-    SpatialCandidatePlan* prepared, SpatialEstimate estimate) {
+    SpatialCandidatePlan* prepared, SpatialEstimate estimate, bool collect_blocks) {
     QueryResult result;
     const auto total_start = SpatialClock::now();
     result.spatial_metrics.point_estimate = estimate;
@@ -398,6 +398,17 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         geom_field->morig, geom_field->mscale,
         has_z, has_m);
 
+    // Only a complete dense scan can certify contiguous slot ranges. An
+    // unknown bound disables the whole optimization, never just that row.
+    std::vector<GdbBbox> blocks;
+    size_t observed = 0;
+    collect_blocks = collect_blocks && planner_direct_scan && scan_blocks_.empty() &&
+        spatial_proof_.expired() && feature_count >= 4096 &&
+        feature_count == parser_->feature_count() &&
+        feature_count <= kMaxBlockBytes / sizeof(GdbBbox) * kRowsPerBlock;
+    if (collect_blocks)
+        blocks.reserve((feature_count + kRowsPerBlock - 1) / kRowsPerBlock);
+
     bool source_row_failed = false;
     bool geometry_evaluation_failed = false;
     auto evaluate_blob = [&](RowSlot fid,
@@ -415,6 +426,24 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
             result.spatial_metrics.bbox_filter_ms += elapsed_ms(bbox_start);
         } else {
             bounds = decoder.peek_bbox(blob, blob_size);
+        }
+        if (collect_blocks) {
+            if (fid != observed || !bounds ||
+                !std::isfinite(bounds->xmin) || !std::isfinite(bounds->ymin) ||
+                !std::isfinite(bounds->xmax) || !std::isfinite(bounds->ymax) ||
+                bounds->xmin > bounds->xmax || bounds->ymin > bounds->ymax) {
+                collect_blocks = false;
+            } else {
+                if (observed % kRowsPerBlock == 0) blocks.push_back(*bounds);
+                else {
+                    auto& b = blocks.back();
+                    b.xmin = std::min(b.xmin, bounds->xmin);
+                    b.ymin = std::min(b.ymin, bounds->ymin);
+                    b.xmax = std::max(b.xmax, bounds->xmax);
+                    b.ymax = std::max(b.ymax, bounds->ymax);
+                }
+                ++observed;
+            }
         }
         if (bounds.has_value()) {
             if (bbox_disjoint(*bounds, xmin, ymin, xmax, ymax)) {
@@ -543,6 +572,7 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         result.spatial_metrics.geometry_only_scan = scanned != 0;
 
         if ((scanned != feature_count || source_row_failed) && feature_count != 0) {
+            collect_blocks = false;
             result.execution_path = spx_query_ok
                 ? kPathBboxModelSpxCandidates
                 : kPathBboxModelCandidateFallback;
@@ -619,6 +649,8 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         result.status = QueryStatus::SourceChanged;
         result.error = "query source changed; reopen the dataset";
         result.matched_fids.clear();
+    } else if (collect_blocks && observed == feature_count) {
+        scan_blocks_ = std::move(blocks);
     }
     result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms + estimate.build_ms;
     return result;

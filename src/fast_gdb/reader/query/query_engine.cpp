@@ -180,6 +180,7 @@ bool QueryEngine::open() {
     atx_cardinalities_.clear();
     point_histogram_.reset();
     spatial_proof_.reset();
+    std::vector<GdbBbox>().swap(scan_blocks_);
     histogram_failed_ = false;
     parser_.reset();
     source_tablx_identity_.reset();
