@@ -1,7 +1,9 @@
 #pragma once
 
 #include "gdb_geometry.h"
+#include <bitset>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <vector>
 
@@ -12,6 +14,36 @@
 #endif
 
 namespace explorgdb::detail {
+
+// Only a fully enclosed block proves every row would take the bbox
+// containment shortcut. Partial overlap may still require exact decoding,
+// including error reporting for a row that would fail WHERE.
+template<class Append>
+inline bool append_sparse_block(const GdbBbox& block, const GdbBbox& window,
+                                uint64_t bits, size_t begin, size_t end,
+                                size_t& budget, Append append) {
+    if (!(block.xmin >= window.xmin && block.ymin >= window.ymin &&
+          block.xmax <= window.xmax && block.ymax <= window.ymax)) return false;
+    const auto count = end - begin;
+    if (!count || count > 64) return false;
+    if (count < 64) bits &= (uint64_t{1} << count) - 1;
+    const auto hits = std::bitset<64>(bits).count();
+    // Favor contiguous reads for dense masks. Charge at most one new
+    // range per hit and keep a query-wide cap on fragmentation.
+    if (hits > count / 8 || hits > budget) return false;
+    budget -= hits;
+    while (bits) {
+        while (!(bits & 1U)) {
+            ++begin;
+            bits >>= 1;
+        }
+        append(begin, begin + 1);
+        ++begin;
+        bits >>= 1;
+    }
+    return true;
+}
+
 
 #ifdef EXPLORGDB_BLOCK_AVX2
 __attribute__((target("avx2")))

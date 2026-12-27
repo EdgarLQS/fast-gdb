@@ -519,3 +519,39 @@ TEST(QueryEngineTest, WideCandidateProjectionMatchesFullFieldBytes) {
     EXPECT_EQ(table.scan_projected_candidates(slots, {width - 1}, stop), 0u);
     EXPECT_EQ(calls, 1u);
 }
+
+TEST(BlockFilter, SparseMaskKeepsBoundariesAndLimitsFragmentation) {
+    const GdbBbox block{0, 0, 64, 8};
+    const GdbBbox partial{0, 0, 63, 8};
+    const uint64_t ends = (uint64_t{1} << 63) | 1;
+    size_t budget = 2;
+    std::vector<size_t> slots;
+    const auto append = [&](size_t begin, size_t end) {
+        EXPECT_EQ(end, begin + 1);
+        slots.push_back(begin);
+    };
+    // An empty mask cannot suppress exact geometry errors at a window edge.
+    EXPECT_FALSE(append_sparse_block(block, partial, 0, 64, 128, budget, append));
+    EXPECT_FALSE(append_sparse_block(block, block, 7, 64, 128, budget, append));
+    EXPECT_EQ(budget, 2u);
+    EXPECT_TRUE(slots.empty());
+    EXPECT_TRUE(append_sparse_block(block, block, ends, 64, 128, budget, append));
+    EXPECT_EQ(slots, (std::vector<size_t>{64, 127}));
+    EXPECT_EQ(budget, 0u);
+    EXPECT_FALSE(append_sparse_block(block, block, 1, 128, 192, budget, append));
+    EXPECT_TRUE(append_sparse_block(block, block, 0, 128, 192, budget, append));
+    EXPECT_EQ(slots.size(), 2u);
+}
+
+TEST(BlockFilter, SparseMaskTrimsTailAndRejectsDenseBlocks) {
+    const GdbBbox box{-5, -5, 5, 5};
+    size_t budget = 64;
+    std::vector<size_t> slots;
+    const auto append = [&](size_t first, size_t) { slots.push_back(first); };
+    EXPECT_FALSE(append_sparse_block(box, box, 0x1ff, 0, 64, budget, append));
+    EXPECT_EQ(budget, 64u);
+    EXPECT_TRUE(slots.empty());
+    EXPECT_TRUE(append_sparse_block(box, box, 0xff80, 64, 72, budget, append));
+    EXPECT_EQ(slots, (std::vector<size_t>{71}));
+    EXPECT_EQ(budget, 63u);
+}

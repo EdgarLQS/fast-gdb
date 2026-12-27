@@ -31,8 +31,14 @@ int main(int argc, char** argv) {
     bool check_blocks = false;
     bool pan_loop = false;
     bool profile = false;
+    int selectivity = 0;
     bool cold_window = false;
 #ifndef SCALE_OGR
+    if (argc == 5 && std::string(argv[3]) == "--selectivity") {
+        const std::string value = argv[4];
+        if (value != "1" && value != "10" && value != "90") return 2;
+        selectivity = std::stoi(value);
+    }
     profile = argc == 4 && std::string(argv[3]) == "--profile-pan";
     pan_loop = profile || (argc == 4 && std::string(argv[3]) == "--pan-loop");
     compare_atx = argc == 4 && std::string(argv[3]) == "--compare-atx";
@@ -40,7 +46,7 @@ int main(int argc, char** argv) {
     check_blocks = argc == 4 && std::string(argv[3]) == "--check-blocks";
 #endif
     const bool check_wide = argc == 4 && std::string(argv[3]) == "--check-wide";
-    if (argc != 3 && !check_wide && !compare_atx && !check_blocks && !cold_window && !pan_loop) return 2;
+    if (argc != 3 && !selectivity && !check_wide && !compare_atx && !check_blocks && !cold_window && !pan_loop) return 2;
     const std::string kind = argv[1];
     const bool wide = kind == "wide50" || kind == "wide100";
     if ((wide && argc != 3 && !check_wide) || (check_wide && !wide)) return 2;
@@ -86,6 +92,16 @@ int main(int argc, char** argv) {
             windows.push_back({"pan", x, 999.5, x + 1000, 1999.5, 10});
         }
     }
+    if (selectivity) {
+        windows.resize(1);
+        windows.front().cutoff = selectivity * 10;
+        for (int i = 0; i < 41; ++i) {
+            const double x = 50.0 * i - 0.5;
+            windows.push_back({"slide", x, 999.5, x + 8000, 1999.5, selectivity * 10});
+        }
+        windows.push_back({"changed", -0.5, 999.5, 7999.5, 1999.5,
+                           selectivity == 90 ? 10 : 900});
+    }
     if (wide) {
         windows.clear();
         for (int i = 0; i <= 45; ++i) {
@@ -118,6 +134,7 @@ int main(int argc, char** argv) {
 #endif
     const double open_ms = elapsed(start);
     std::cout << "layer,scenario,rows,open_ms,query_ms,peak_kib,path"
+              << (selectivity ? ",scanned_candidates" : "")
               << (pan_loop ? ",candidate_lookup_ms" : "")
               << (profile ? ",profiled,candidates,where_tests,scan_ms,spatial_predicate_ms,where_ms,row_overhead_ms,sort_unique_ms" : "") << '\n';
     for (const auto& w : windows) {
@@ -159,6 +176,8 @@ int main(int argc, char** argv) {
         path = result.execution_path;
         if (pan_loop && scenario == "pan" && path != "spatial-where:scan-blocks") return 5;
         const auto& m = result.combined_metrics;
+        if (selectivity && path != (scenario == "first" ?
+                "spatial-where:cold-fused" : "spatial-where:scan-blocks")) return 5;
         if (wide && !compound && (!m.fused_spatial_attribute_scan ||
                 path != (scenario == "forced" ? "spatial-where:atx-first" :
                                                 "spatial-where:spatial-candidates"))) return 5;
@@ -244,6 +263,7 @@ int main(int argc, char** argv) {
         std::cout << kind << ',' << w.name << ',' << n << ',' << open_ms << ','
                   << ms << ',' << rss << ',' << path;
 #ifndef SCALE_OGR
+        if (selectivity) std::cout << ',' << m.fused_candidate_count;
         if (pan_loop) std::cout << ',' << result.spatial_metrics.candidate_lookup_ms;
         if (profile) {
             std::cout << ',' << m.fused_scan_profiled << ',' << m.fused_candidate_count

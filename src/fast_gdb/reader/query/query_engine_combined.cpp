@@ -422,6 +422,8 @@ void record_attribute_index_metrics(
 // The caller decides whether to use SPX before reading any candidate rows.
 struct BlockRuns {
     std::vector<GdbTableParser::FieldRange> ranges;
+    // Only cold_joint_scan certifies a usable bbox for every parsed row.
+    const std::vector<GdbBbox>* certified_blocks = nullptr;
     size_t rows = 0;
 
     size_t size() const { return rows; }
@@ -493,10 +495,24 @@ std::optional<QueryResult> scan_joint_candidates(
 
             CombinedClock::time_point start;
             if constexpr (timed) start = CombinedClock::now();
-            const auto decision = evaluate_spatial_ref(
-                fields[geometry_field_index], decoder,
-                request.xmin, request.ymin, request.xmax, request.ymax,
-                fused.spatial_metrics);
+            bool enclosed = false;
+            if constexpr (std::is_same_v<Candidates, BlockRuns>) {
+                if (candidates.certified_blocks) {
+                    constexpr size_t rows_per_mask = std::numeric_limits<uint64_t>::digits;
+                    const auto& box = (*candidates.certified_blocks)[fid / rows_per_mask];
+                    enclosed = bbox_contained_by_query(box, request.xmin, request.ymin,
+                                                       request.xmax, request.ymax);
+                }
+            }
+            SpatialRefDecision decision = SpatialRefDecision::Match;
+            if (enclosed) {
+                ++fused.spatial_metrics.bbox_contained;
+            } else {
+                decision = evaluate_spatial_ref(
+                    fields[geometry_field_index], decoder,
+                    request.xmin, request.ymin, request.xmax, request.ymax,
+                    fused.spatial_metrics);
+            }
             if constexpr (timed) spatial_time += CombinedClock::now() - start;
             if (decision == SpatialRefDecision::Invalid) {
                 fused.status = QueryStatus::Unsupported;
@@ -781,10 +797,11 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 metrics.candidate_lookup_ms, total_start);
         };
         const GdbBbox window{request.xmin, request.ymin, request.xmax, request.ymax};
+        const bool certified = !scan_masks_.empty() && scan_masks_.size() == scan_blocks_.size();
+        const bool matching_mask = certified && scan_clause_ == request.where_clause;
         const auto try_mask = [&](CombinedClock::time_point lookup, bool filter_blocks)
                 -> std::optional<QueryResult> {
-            if (scan_masks_.empty() || scan_clause_ != request.where_clause ||
-                scan_masks_.size() != scan_blocks_.size()) return std::nullopt;
+            if (!matching_mask) return std::nullopt;
             const size_t limit = std::min(2 * kAtxBypassMaxCandidates, feature_count / 50);
             std::vector<RowSlot> slots;
             slots.reserve(std::min(limit, kBlockBatchRows));
@@ -911,10 +928,20 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 if (automatic && !scan_blocks_.empty() && spatial_proof_.expired()) {
                     const size_t limit = feature_count / kAtxBypassRatioDenominator;
                     BlockRuns runs;
+                    if (certified) runs.certified_blocks = &scan_blocks_;
+                    size_t covered = 0;
+                    size_t budget = kBlockBatchRows;
                     const bool complete = detail::visit_blocks(scan_blocks_, window, [&](size_t i) {
                         const size_t begin = i * kRowsPerBlock;
-                        runs.append(begin, std::min(begin + kRowsPerBlock, feature_count));
-                        return runs.size() <= limit;
+                        const size_t end = std::min(begin + kRowsPerBlock, feature_count);
+                        // Keep the original spatial density limit independent of WHERE.
+                        covered += end - begin;
+                        if (covered > limit) return false;
+                        if (matching_mask && detail::append_sparse_block(
+                                scan_blocks_[i], window, scan_masks_[i], begin, end, budget,
+                                [&](size_t a, size_t b) { runs.append(a, b); })) return true;
+                        runs.append(begin, end);
+                        return true;
                     });
                     if (complete) {
                         SpatialQueryMetrics metrics;
