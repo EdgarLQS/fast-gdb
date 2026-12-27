@@ -6,6 +6,12 @@ fast-gdb 是一个 C++17 只读库，用于从 ESRI FileGDB 读取矢量要素�
 
 新应用建议链接 **`fast_gdb::unified`**。读取本地 `.gdb` 可以关闭 GDAL。启用 GDAL 后，`Auto` 可在返回游标前把部分查询交给 OpenFileGDB，也可构建只读插件 `FastFileGDB`。S3 路由仍处于实验阶段，详见[功能矩阵](docs/gdal/01_GDAL功能对比矩阵.md)。
 
+## 空间与属性联合查询优化器
+
+默认沿用 Legacy。使用 C++ 统一接口时，在同时指定空间范围和属性条件的 Query 上设置 `q.spatial_where.auto_order = true`。启用 `q.spatial_where.explain` 后，从游标的 `query_report().spatial_where_details` 查看实际选路。升级后请重编库和调用方。
+
+[配置、执行顺序和统计信息](tools/atx_calibration/ORDER.md) · [基线与并行测试](tools/scale/README.md) · [发布前验证](tools/atx_calibration/README.md#p17-发布前验证)
+
 ## 运行第一次查询
 
 需要 CMake 3.15+ 和 C++17 编译器。在仓库根目录运行以下 Bash 命令，使用随仓库提供的样本和[独立 C++ 示例](examples/unified_reader/main.cpp)。全程无须安装 GDAL 或 GoogleTest。

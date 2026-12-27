@@ -53,3 +53,18 @@ Linux GCC 14.2，直接用 C++17 -O2 编译和链接原生 Reader。三次独立
 属性优先、空间优先及自动选序对照见 [P4 联合查询执行顺序](ORDER.md)。
 
 FID 求交算法、内存口径及对照结果见 [P5 FID 求交](FID.md)。
+
+## P17 发布前验证
+
+原生 SpatialWhere 对照程序同时支持仓库样本和外部只读数据。按路径、图层、查询范围、WHERE 表达式、可选的预期行数传参。使用 CMake 3.20 以上版本可直接运行下列命令。测试依赖 GoogleTest，未安装时 CMake 会尝试下载。
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFAST_GDB_WITH_GDAL=OFF -DFAST_GDB_BUILD_TOOLS=ON -DBUILD_TESTING=ON
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+build/fast_gdb_release_check test_data/gdb/acceptance_metadata.gdb roads -180 -90 180 90 "road_id >= 2" 4
+```
+
+Windows 多配置生成器的程序通常在 build/Release 下。CTest 名称为 unified.optimizer-release-check。程序以 Legacy 的有序结果为参照，对照 AutoOrder 的单线程、请求四线程两组，检查首次、重复、分页、重开和可用的统计快照恢复。实际线程数取决于是否满足冷扫描条件。程序保留完整结果集，请从有代表性的有限窗口开始。非零退出值 2 表示参数或数据打开失败，3 表示查询失败，4 表示结果或预期行数不一致，5 和 6 表示重开或恢复失败。
+
+Linux 本地直接构建验证覆盖仓库道路样本、百万均匀点、偏斜及 NULL 点、100 列宽表、空结果。合成图层还通过独立 FID 计算检验。对照版本共享解析代码，生产发布前仍需按业务图层核对独立预期结果，检查 Windows、macOS、Linux 构建矩阵及 GDAL 回退。未通过这些检查前保持默认 Legacy。
