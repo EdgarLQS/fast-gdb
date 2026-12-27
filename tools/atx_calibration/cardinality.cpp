@@ -106,6 +106,18 @@ int main(int argc, char** argv) {
         if (empty.status != QueryStatus::Ok || !empty.matched_fids.empty() ||
             z.window_samples < 64 || z.joint_hits) return 4;
     }
+    const auto saved = engine.export_attribute_stats();
+    if (saved.empty() || !engine.open()) return 2;
+    auto stale = saved;
+    stale[13] = stale[13] == '0' ? '1' : '0';
+    if (engine.import_attribute_stats(stale) || engine.import_attribute_stats(saved + " junk") ||
+        engine.import_attribute_stats(saved.substr(0, saved.size()/2)) ||
+        !engine.import_attribute_stats(saved)) return 9;
+    const auto restored = engine.query(q);
+    if (restored.status != QueryStatus::Ok ||
+        !restored.combined_metrics.attribute_estimate.cache_hit ||
+        engine.export_attribute_stats() != saved) return 10;
+    engine.clear_attribute_stats();
     if (!engine.open()) return 2;
     const auto reopened = engine.query(q);
     if (reopened.combined_metrics.attribute_estimate.observed_spatial_rows) return 8;

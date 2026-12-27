@@ -19,6 +19,8 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <sstream>
+#include <locale>
 #include <string>
 #include <utility>
 #include <type_traits>
@@ -665,6 +667,60 @@ std::optional<QueryResult> QueryEngine::cold_joint_scan(const QueryRequest& requ
     m.fused_candidate_scan_ms = spatial.geometry_scan_ms = elapsed_ms(start);
     m.spatial_ms = spatial.total_ms = m.fused_candidate_scan_ms + estimate.build_ms;
     return result;
+}
+
+namespace {
+void write_identity(std::ostream& out, const FileStamp& s) {
+    out << s.device << ' ' << s.inode << ' ' << s.file_size << ' '
+        << s.mtime << ' ' << s.mtime_nsec << ' ' << s.ctime << ' ' << s.ctime_nsec << ' ';
+}
+
+std::string stats_prefix(const FileStamp& table, const FileStamp& offsets) {
+    std::ostringstream out;
+    out.imbue(std::locale::classic());
+    out << "FGDB-STATS-1 ";
+    write_identity(out, table);
+    write_identity(out, offsets);
+    return out.str();
+}
+} // namespace
+
+std::string QueryEngine::export_attribute_stats() const {
+    if (!attribute_stats_ || !source_current()) return {};
+    const auto& s = *attribute_stats_;
+    std::ostringstream out;
+    out.imbue(std::locale::classic());
+    out << stats_prefix(parser_->source_identity(), *source_tablx_identity_)
+        << s.field << ' ' << s.samples << ' ' << s.nonnull;
+    for (const auto& f : s.frequent)
+        for (size_t i = 0; i < f.count; ++i) out << ' ' << f.key;
+    for (auto key : s.residual) out << ' ' << key;
+    return out.str();
+}
+
+bool QueryEngine::import_attribute_stats(const std::string& snapshot) {
+    if (snapshot.size() > 192 * 1024 || !source_current() || feature_cursor_active()) return false;
+    const auto prefix = stats_prefix(parser_->source_identity(), *source_tablx_identity_);
+    if (snapshot.compare(0, prefix.size(), prefix) != 0) return false;
+    std::istringstream in(snapshot.substr(prefix.size()));
+    in.imbue(std::locale::classic());
+    size_t field, samples, nonnull;
+    const auto rows = parser_->active_feature_count();
+    if (!(in >> field >> samples >> nonnull) || field >= parser_->fields().size() ||
+        !rows || samples != std::min<size_t>(rows, detail::IntegerStats::sample_limit) ||
+        nonnull > samples) return false;
+    const auto type = parser_->fields()[field].type;
+    if (type != FieldType::Int16 && type != FieldType::Int32 && type != FieldType::Int64)
+        return false;
+    std::vector<int64_t> values(nonnull);
+    for (auto& value : values) {
+        if (!(in >> value)) return false;
+        if (type == FieldType::Int16 && (value < INT16_MIN || value > INT16_MAX)) return false;
+        if (type == FieldType::Int32 && (value < INT32_MIN || value > INT32_MAX)) return false;
+    }
+    if (!(in >> std::ws).eof() || !source_current()) return false;
+    attribute_stats_ = std::make_shared<detail::IntegerStats>(field, rows, samples, std::move(values));
+    return true;
 }
 
 AttributeEstimate QueryEngine::estimate_attribute(const CompiledWhere& expression) {

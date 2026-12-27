@@ -476,6 +476,10 @@ public:
      * @return 包含状态、记录和诊断指标的查询结果。
      */
     QueryResult query(const QueryRequest& request);
+    // Optional application-managed snapshot. Contains sampled column values.
+    std::string export_attribute_stats() const;
+    bool import_attribute_stats(const std::string& snapshot);
+    void clear_attribute_stats() { attribute_stats_.reset(); }
     // Exact Int64 index predicate, with the same status/source/cursor guards as query().
     FAST_GDB_READER_API QueryResult query_attribute_int64(
         const std::string& index_name, int64_t value, AttrOp op);
