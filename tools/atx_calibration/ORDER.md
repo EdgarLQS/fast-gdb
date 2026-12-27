@@ -153,7 +153,7 @@ AutoOrder 的 use_window_feedback 在同一打开周期记录最多 16 个精确
 
 ## P14 统计快照
 
-export_attribute_stats() 返回带版本、表和偏移表文件身份的整数列统计字符串。应用可将其保存在受控缓存中，重开后调用 import_attribute_stats(snapshot)，返回 false 时沿用已有缓存或按需重采样。clear_attribute_stats() 显式释放。只缓存一个字段，输入上限 192 KiB，快照包含实际采样值，应按源数据权限保存。文件身份用于新鲜度检查，不提供防篡改保证。不会自动写入 GDB，窗口反馈和 FID 不持久化。
+export_attribute_stats() 返回带版本、表和偏移表文件身份的整数列统计字符串。应用可将其保存在受控缓存中，重开后调用 import_attribute_stats(snapshot)，返回 false 时沿用已有缓存或按需重采样。clear_attribute_stats() 显式释放。只缓存一个字段，输入上限 192 KiB，快照包含实际采样值，应按源数据权限保存。文件身份用于新鲜度检查。FGDB-STATS-2 末尾的校验值用于检测意外截断和内容损坏，不提供防篡改保证。旧版 FGDB-STATS-1 会被拒绝，需重新采样。不会自动写入 GDB，窗口反馈和 FID 不持久化。
 
 ## P15 可选并行冷扫描
 

@@ -206,6 +206,9 @@ int main(int argc, char** argv) {
             const bool blocks = path == "spatial-where:scan-blocks";
             if (blocks != (scenario == "pan1" || scenario == "overflow") ||
                 (scenario == "masked" && path != "spatial-where:source-mask") ||
+                // Partial line/polygon blocks must retain even WHERE misses
+                // for spatial error reporting in this two-column window.
+                (scenario == "masked" && kind != "points" && m.fused_candidate_count < 125000) ||
                 ((blocks || scenario == "masked") && (!result.spatial_metrics.spx_bypassed ||
                             result.spatial_metrics.source_index_pages_read != 0 ||
                             result.combined_metrics.used_spatial_index ||

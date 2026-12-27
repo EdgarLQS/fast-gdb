@@ -735,10 +735,20 @@ void write_identity(std::ostream& out, const FileStamp& s) {
         << s.mtime << ' ' << s.mtime_nsec << ' ' << s.ctime << ' ' << s.ctime_nsec << ' ';
 }
 
+// FNV-1a detects accidental truncation or edits, not malicious changes.
+uint32_t stats_checksum(const std::string& bytes, size_t length) {
+    uint32_t hash = 2166136261u;
+    for (size_t i = 0; i < length; ++i) {
+        hash ^= static_cast<unsigned char>(bytes[i]);
+        hash *= 16777619u;
+    }
+    return hash;
+}
+
 std::string stats_prefix(const FileStamp& table, const FileStamp& offsets) {
     std::ostringstream out;
     out.imbue(std::locale::classic());
-    out << "FGDB-STATS-1 ";
+    out << "FGDB-STATS-2 ";
     write_identity(out, table);
     write_identity(out, offsets);
     return out.str();
@@ -755,14 +765,18 @@ std::string QueryEngine::export_attribute_stats() const {
     for (const auto& f : s.frequent)
         for (size_t i = 0; i < f.count; ++i) out << ' ' << f.key;
     for (auto key : s.residual) out << ' ' << key;
-    return out.str();
+    const auto body = out.str();
+    return body + "#" + std::to_string(stats_checksum(body, body.size()));
 }
 
 bool QueryEngine::import_attribute_stats(const std::string& snapshot) {
     if (snapshot.size() > 192 * 1024 || !source_current() || feature_cursor_active()) return false;
     const auto prefix = stats_prefix(parser_->source_identity(), *source_tablx_identity_);
     if (snapshot.compare(0, prefix.size(), prefix) != 0) return false;
-    std::istringstream in(snapshot.substr(prefix.size()));
+    const auto end = snapshot.rfind('#');
+    if (end == std::string::npos || end < prefix.size() ||
+        snapshot.substr(end + 1) != std::to_string(stats_checksum(snapshot, end))) return false;
+    std::istringstream in(snapshot.substr(prefix.size(), end - prefix.size()));
     in.imbue(std::locale::classic());
     size_t field, samples, nonnull;
     const auto rows = parser_->active_feature_count();
@@ -944,14 +958,35 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 -> std::optional<QueryResult> {
             if (!matching_mask) return std::nullopt;
             const size_t limit = std::min(2 * kAtxBypassMaxCandidates, feature_count / 50);
-            std::vector<RowSlot> slots;
-            slots.reserve(std::min(limit, kBlockBatchRows));
+            BlockRuns runs;
+            runs.certified_blocks = &scan_blocks_;
+            const bool points = static_cast<GdbGeomType>(
+                parser_->header().geom_type_full & 0xffU) == GdbGeomType::Point;
+            size_t boundary_rows = 0, masked_rows = 0;
+            const size_t boundary_limit = std::min(4 * kAtxBypassMaxCandidates, feature_count / 4);
             const auto append_mask = [&](size_t i) {
+                const auto& block = scan_blocks_[i];
+                // A previous, larger window may have accepted this geometry
+                // from its bbox alone. WHERE must not hide an exact decode
+                // failure in a partially covered line or polygon block.
+                if (!points && !bbox_contained_by_query(block, request.xmin, request.ymin,
+                                                        request.xmax, request.ymax)) {
+                    if (bbox_disjoint(block, request.xmin, request.ymin,
+                                      request.xmax, request.ymax)) return true;
+                    const size_t begin = i * kRowsPerBlock;
+                    const size_t end = std::min(begin + kRowsPerBlock, feature_count);
+                    boundary_rows += end - begin;
+                    if (boundary_rows > boundary_limit) return false;
+                    runs.append(begin, end);
+                    return true;
+                }
                 uint64_t bits = scan_masks_[i];
                 for (size_t j = 0; bits; ++j, bits >>= 1) {
                     if (!(bits & 1U)) continue;
-                    if (slots.size() == limit) return false;
-                    slots.push_back(i * kRowsPerBlock + j);
+                    if (masked_rows == limit) return false;
+                    ++masked_rows;
+                    const auto fid = i * kRowsPerBlock + j;
+                    runs.append(fid, fid + 1);
                 }
                 return true;
             };
@@ -963,7 +998,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             }
             SpatialQueryMetrics metrics;
             metrics.candidate_lookup_ms = elapsed_ms(lookup);
-            return scan_fused(slots, metrics, CandidateSource::Mask);
+            return scan_fused(runs, metrics, CandidateSource::Mask);
         };
         double planned = estimate.planning_ratio(estimated_coverage);
         if (automatic && request.use_window_feedback && feature_count) {

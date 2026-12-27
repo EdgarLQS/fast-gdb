@@ -112,7 +112,13 @@ int main(int argc, char** argv) {
     if (saved.empty() || !engine.open()) return 2;
     auto stale = saved;
     stale[13] = stale[13] == '0' ? '1' : '0';
-    if (engine.import_attribute_stats(stale) || engine.import_attribute_stats(saved + " junk") ||
+    auto modified = saved;
+    const auto footer = modified.rfind('#');
+    if (footer == std::string::npos || footer == 0) return 12;
+    modified[footer - 1] = modified[footer - 1] == '1' ? '2' : '1';
+    if (engine.import_attribute_stats(modified) ||
+        engine.import_attribute_stats(saved.substr(0, saved.size() - 1)) ||
+        engine.import_attribute_stats(stale) || engine.import_attribute_stats(saved + " junk") ||
         engine.import_attribute_stats(saved.substr(0, saved.size()/2)) ||
         !engine.import_attribute_stats(saved)) return 9;
     const auto restored = engine.query(q);

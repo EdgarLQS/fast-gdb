@@ -288,6 +288,13 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
     }
 
     QueryResult result;
+    // Avoid sampling or opening an index for an already cancelled joint query.
+    if (request.kind == QueryKind::SpatialWhere && request.cancel_requested &&
+        request.cancel_requested()) {
+        result.status = QueryStatus::Cancelled;
+        result.error = "query cancelled";
+        return result;
+    }
     switch (request.kind) {
         case QueryKind::ReadByFid: {
             result.execution_path = kPathReadByFid;
