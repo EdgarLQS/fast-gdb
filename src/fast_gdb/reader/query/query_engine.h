@@ -55,6 +55,28 @@ enum class QueryStatus {
 
 const char* query_status_name(QueryStatus status) noexcept;
 
+// Controls the second stage of SpatialWhere only. Default keeps fused scans.
+enum class AtxPolicy { Legacy, RecheckOnly, PreferIndex, Cost };
+enum class AtxDecision {
+    NotApplicable, Fused, Unavailable, LegacySkip, LegacyProbe,
+    RequestedSkip, RequestedProbe, CostSkip, CostProbe, InvalidEstimate
+};
+
+// Caller-supplied estimates in microseconds, for the current predicate.
+// Include validation, candidate ordering and merge in index_and_merge_us.
+struct AtxEstimate {
+    double index_and_merge_us = -1;
+    double recheck_per_row_us = -1;
+    double expected_survivors = -1;
+};
+
+struct AtxTrace {
+    AtxDecision decision = AtxDecision::NotApplicable;
+    size_t input_rows = 0;
+    double direct_us = -1;
+    double indexed_us = -1;
+};
+
 /** 查询参数；不同 QueryKind 只读取与自身相关的字段。 */
 struct QueryRequest {
     QueryKind kind = QueryKind::SequentialScan;
@@ -88,6 +110,8 @@ struct QueryRequest {
 
     // 显式启用 Cursor 阶段计时；默认关闭以避免 steady_clock 热路径开销。
     bool profile_feature_reads = false;
+    AtxPolicy atx_policy = AtxPolicy::Legacy;
+    AtxEstimate atx_estimate;
 };
 
 /** 空间查询候选、精确过滤和回退路径的诊断指标。 */
@@ -152,6 +176,7 @@ struct CombinedQueryMetrics {
     bool attribute_string_directory_hit = false;
     size_t attribute_string_validation_rows = 0;
     size_t attribute_string_directory_bytes = 0;
+    AtxTrace atx_trace;
 };
 
 /** 仅在 QueryRequest::profile_feature_reads=true 时累计。 */
@@ -177,6 +202,38 @@ struct QueryResult {
     FeatureCursorMetrics feature_cursor_metrics;
     bool query_preparation_cache_hit = false;
 };
+
+// Post-execution explanation. The recorded intent can differ from actual
+// index use if validation failed. See QueryResult::fallback_reason for details.
+inline std::string explain_spatial_where(const QueryResult& result) {
+    const auto& m = result.combined_metrics;
+    const auto& t = m.atx_trace;
+    const char* reason = "not_applicable";
+    switch (t.decision) {
+        case AtxDecision::NotApplicable: break;
+        case AtxDecision::Fused: reason = "fused"; break;
+        case AtxDecision::Unavailable: reason = "unavailable"; break;
+        case AtxDecision::LegacySkip: reason = "legacy_skip"; break;
+        case AtxDecision::LegacyProbe: reason = "legacy_probe"; break;
+        case AtxDecision::RequestedSkip: reason = "requested_skip"; break;
+        case AtxDecision::RequestedProbe: reason = "requested_probe"; break;
+        case AtxDecision::CostSkip: reason = "cost_skip"; break;
+        case AtxDecision::CostProbe: reason = "cost_probe"; break;
+        case AtxDecision::InvalidEstimate: reason = "invalid_estimate_use_threshold"; break;
+    }
+    std::string text = result.execution_path + " atx_decision=" + reason +
+        " input_rows=" + std::to_string(t.input_rows) +
+        " used_atx=" + (m.used_attribute_index ? "true" : "false") +
+        " tested=" + std::to_string(m.attribute_tested) +
+        " matched=" + std::to_string(m.final_match_count) +
+        " total_ms=" + std::to_string(m.total_ms);
+    if (t.direct_us >= 0) {
+        text += " direct_us=" + std::to_string(t.direct_us) +
+                " indexed_us=" + std::to_string(t.indexed_us);
+    }
+    if (!result.fallback_reason.empty()) text += " fallback=" + result.fallback_reason;
+    return text;
+}
 
 /** FeatureCursor 返回的完整对象；几何独立由 WKB-first GeometryValue 承载。 */
 struct QueryFeature {

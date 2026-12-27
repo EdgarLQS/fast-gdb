@@ -78,6 +78,44 @@ bool should_bypass_attribute_index(size_t spatial_matches,
                active_features / kAtxBypassRatioDenominator;
 }
 
+// Evaluate only after spatial verification and deduplication. An estimate
+// never excludes rows. The executor always rechecks the original WHERE.
+AtxTrace decide_atx(AtxPolicy policy, const AtxEstimate& e,
+                    size_t rows, bool legacy_skip) {
+    AtxTrace trace;
+    trace.input_rows = rows;
+    if (policy == AtxPolicy::Legacy) {
+        trace.decision = legacy_skip ? AtxDecision::LegacySkip : AtxDecision::LegacyProbe;
+    } else if (policy == AtxPolicy::RecheckOnly) {
+        trace.decision = AtxDecision::RequestedSkip;
+    } else if (policy == AtxPolicy::PreferIndex) {
+        trace.decision = AtxDecision::RequestedProbe;
+    } else {
+        trace.decision = AtxDecision::InvalidEstimate;
+        if (std::isfinite(e.index_and_merge_us) && e.index_and_merge_us >= 0 &&
+            std::isfinite(e.recheck_per_row_us) && e.recheck_per_row_us >= 0 &&
+            std::isfinite(e.expected_survivors) && e.expected_survivors >= 0 &&
+            e.expected_survivors <= static_cast<double>(rows)) {
+            const double direct = rows * e.recheck_per_row_us;
+            const double indexed = e.index_and_merge_us +
+                                   e.expected_survivors * e.recheck_per_row_us;
+            if (std::isfinite(direct) && std::isfinite(indexed)) {
+                trace.direct_us = direct;
+                trace.indexed_us = indexed;
+                trace.decision = direct <= indexed ? AtxDecision::CostSkip : AtxDecision::CostProbe;
+            }
+        }
+    }
+    return trace;
+}
+
+bool skip_atx(AtxDecision decision, bool legacy_skip) {
+    return decision == AtxDecision::LegacySkip ||
+           decision == AtxDecision::RequestedSkip ||
+           decision == AtxDecision::CostSkip ||
+           (decision == AtxDecision::InvalidEstimate && legacy_skip);
+}
+
 bool bbox_disjoint(const GdbBbox& bounds,
                    double xmin, double ymin,
                    double xmax, double ymax) {
@@ -410,7 +448,8 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     // from one parsed row. This removes the old geometry pass followed by a
     // second nullable/layout/field pass. All output remains local until the
     // complete candidate scan succeeds; any failure falls through unchanged.
-    if (predicate.has_value()) {
+    // Non-default policies compare the same exact spatial input.
+    if (predicate.has_value() && request.atx_policy == AtxPolicy::Legacy) {
         const FieldDescriptor* geom_field = geometry_field();
         const size_t feature_count = parser_->active_feature_count();
         const RowSlot fid_slot_count = parser_->feature_count();
@@ -459,6 +498,8 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                             kPathSpatialWhereSpatialCandidates;
                         fused.combined_metrics.used_spatial_index = true;
                         fused.combined_metrics.attribute_index_bypassed = true;
+                        fused.combined_metrics.atx_trace.decision = AtxDecision::Fused;
+                        fused.combined_metrics.atx_trace.input_rows = candidates.size();
                         fused.combined_metrics.fused_spatial_attribute_scan =
                             true;
                         fused.combined_metrics.spatial_candidate_count =
@@ -620,11 +661,16 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             attribute.metadata_ms;
         result.combined_metrics.attribute_ms += attribute.metadata_ms;
 
+        auto& trace = result.combined_metrics.atx_trace;
+        const bool legacy_skip = should_bypass_attribute_index(
+            evaluation_candidates.size(), parser_->active_feature_count());
+        trace = decide_atx(request.atx_policy, request.atx_estimate,
+                           evaluation_candidates.size(), legacy_skip);
         if (!attribute.available) {
+            trace.decision = AtxDecision::Unavailable;
+            trace.direct_us = trace.indexed_us = -1;
             append_reason(result.fallback_reason, attribute.reason);
-        } else if (should_bypass_attribute_index(
-                       evaluation_candidates.size(),
-                       parser_->active_feature_count())) {
+        } else if (skip_atx(trace.decision, legacy_skip)) {
             result.combined_metrics.attribute_index_bypassed = true;
         } else {
             (void)query_attribute_candidates(
