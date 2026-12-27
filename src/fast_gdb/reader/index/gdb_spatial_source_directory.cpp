@@ -67,6 +67,7 @@ bool SpatialSourceDirectoryBuilder::fail(State state, const char* reason) {
     if (reason != nullptr && failure_reason_.empty())
         failure_reason_ = reason;
     directory_.reset();
+    std::vector<uint32_t>().swap(owner_);
     std::vector<uint64_t>().swap(indexed_);
     std::vector<uint64_t>().swap(covered_);
     std::vector<uint64_t>().swap(source_seen_);
@@ -76,6 +77,8 @@ bool SpatialSourceDirectoryBuilder::fail(State state, const char* reason) {
 
 bool SpatialSourceDirectoryBuilder::add_leaf(ObjectId page, const std::vector<SpatialSourceEntry>& entries) {
     if (state_ != State::Building) return false;
+    if (!owner_.empty()) return fail(State::Invalid, "mixed source directory modes");
+    generic_started_ = true;
     if (source_started_)
         return fail(State::Invalid, "leaf added after source scan started");
     if (page == 0 || page > pages_)
@@ -109,6 +112,29 @@ bool SpatialSourceDirectoryBuilder::add_leaf(ObjectId page, const std::vector<Sp
     return true;
 }
 
+bool SpatialSourceDirectoryBuilder::add_dense_leaf(ObjectId page, const std::vector<RowSlot>& fids) {
+    if (state_ != State::Building) return false;
+    if (source_started_ || generic_started_ || !slots_ || slots_ > kMaxDenseSlots ||
+        active_rows_ != slots_ || expected_entries_ != slots_)
+        return fail(State::Invalid, "invalid dense source layout");
+    if (!page || page > pages_ || contains(pages_seen_, page - 1) ||
+        fids.size() > 4096 || fids.size() > expected_entries_ - entries_)
+        return fail(State::Invalid, "invalid dense leaf");
+    if (owner_.empty()) owner_.resize(slots_);
+    mark(pages_seen_, page - 1);
+    if (fids.empty()) return true;
+    auto& leaves = directory_->leaves_;
+    // An inverted sentinel marks a leaf with no nonempty geometries yet.
+    leaves.push_back({page, fids.size(), {1, 1, 0, 0}});
+    for (RowSlot fid : fids) {
+        if (fid >= slots_ || owner_[fid])
+            return fail(State::Invalid, "invalid or repeated dense FID");
+        owner_[fid] = static_cast<uint32_t>(leaves.size());
+    }
+    entries_ += fids.size();
+    return true;
+}
+
 bool SpatialSourceDirectoryBuilder::observe_source(RowSlot fid, const std::optional<GdbBbox>& bounds) {
     if (state_ != State::Building) return false;
     source_started_ = true;
@@ -121,6 +147,20 @@ bool SpatialSourceDirectoryBuilder::observe_source(RowSlot fid, const std::optio
         return fail(State::Invalid, "source bounds non-finite or inverted");
     mark(source_seen_, fid);
     ++source_rows_;
+    if (!owner_.empty()) {
+        if (!owner_[fid]) return fail(State::Invalid, "dense FID missing from index");
+        if (bounds) {
+            auto& box = directory_->leaves_[owner_[fid] - 1].bounds;
+            if (box.xmin > box.xmax) box = *bounds;
+            else {
+                box.xmin = std::min(box.xmin, bounds->xmin);
+                box.ymin = std::min(box.ymin, bounds->ymin);
+                box.xmax = std::max(box.xmax, bounds->xmax);
+                box.ymax = std::max(box.ymax, bounds->ymax);
+            }
+        }
+        return true;
+    }
     const bool indexed = contains(indexed_, fid);
     if (indexed) ++indexed_active_;
     if (bounds && !contains(covered_, fid))
@@ -145,6 +185,13 @@ std::shared_ptr<const SpatialSourceDirectory> SpatialSourceDirectoryBuilder::fin
         return {};
     }
     auto& leaves = directory_->leaves_;
+    if (!owner_.empty()) {
+        // Both the leaf chain and the stable table scan visited every slot once.
+        leaves.erase(std::remove_if(leaves.begin(), leaves.end(), [](const auto& leaf) {
+            return leaf.bounds.xmin > leaf.bounds.xmax;
+        }), leaves.end());
+        std::vector<uint32_t>().swap(owner_);
+    }
     std::sort(leaves.begin(), leaves.end(), [](const auto& a, const auto& b) {
         return a.bounds.xmin < b.bounds.xmin || (a.bounds.xmin == b.bounds.xmin && a.page < b.page);
     });

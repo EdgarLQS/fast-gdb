@@ -45,6 +45,10 @@ public:
     SpatialSourceDirectoryBuilder(size_t slots, size_t active_rows,
                                   size_t pages, uint64_t index_entries);
     bool add_leaf(ObjectId page, const std::vector<SpatialSourceEntry>& entries);
+    // Dense, one-entry-per-slot alternative. Ownership is transient and never
+    // replaces the complete canonical source scan. Do not mix with add_leaf.
+    static constexpr size_t kMaxDenseSlots = (8U * 1024U * 1024U) / sizeof(uint32_t);
+    bool add_dense_leaf(ObjectId page, const std::vector<RowSlot>& fids);
     // Exactly one callback per active source row, after all leaves.
     bool observe_source(RowSlot fid, const std::optional<GdbBbox>& bounds);
     std::shared_ptr<const SpatialSourceDirectory> finish();
@@ -59,6 +63,8 @@ private:
     uint64_t expected_entries_, entries_ = 0;
     size_t unique_indexed_ = 0, indexed_active_ = 0;
     bool source_started_ = false;
+    bool generic_started_ = false;
+    std::vector<uint32_t> owner_; // one-based leaf position; zero means missing
     std::vector<uint64_t> indexed_, covered_, source_seen_, pages_seen_;
     std::shared_ptr<SpatialSourceDirectory> directory_;
 };

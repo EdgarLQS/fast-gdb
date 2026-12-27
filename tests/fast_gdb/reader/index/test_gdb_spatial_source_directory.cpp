@@ -135,3 +135,56 @@ TEST(SpatialSourceDirectoryTest, ResourceLimitsRejectBeforeLargeAllocations) {
     ASSERT_NE(empty.finish(), nullptr);
     EXPECT_TRUE(empty.finish()->select({0, 0, 1, 1}).empty());
 }
+
+TEST(SpatialSourceDirectoryTest, DenseOwnershipMatchesCanonicalLeaves) {
+    const GdbBbox a{-10, 1, -10, 1}, b{15, 2, 15, 2}, c{4, 4, 4, 4};
+    SpatialSourceDirectoryBuilder dense(5, 5, 4, 5), reference(5, 5, 4, 5);
+    ASSERT_TRUE(dense.add_dense_leaf(4, {3, 0, 1}));
+    ASSERT_TRUE(dense.add_dense_leaf(2, {4}));
+    ASSERT_TRUE(dense.add_dense_leaf(3, {2}));
+    ASSERT_TRUE(reference.add_leaf(4, {{3, b}, {0, a}, {1, std::nullopt}}));
+    ASSERT_TRUE(reference.add_leaf(2, {{4, std::nullopt}}));
+    ASSERT_TRUE(reference.add_leaf(3, {{2, c}}));
+    for (auto* builder : {&dense, &reference}) {
+        ASSERT_TRUE(builder->observe_source(2, c));
+        ASSERT_TRUE(builder->observe_source(4, std::nullopt));
+        ASSERT_TRUE(builder->observe_source(0, a));
+        ASSERT_TRUE(builder->observe_source(1, std::nullopt));
+        ASSERT_TRUE(builder->observe_source(3, b));
+    }
+    const auto actual = dense.finish();
+    const auto expected = reference.finish();
+    ASSERT_NE(actual, nullptr);
+    ASSERT_NE(expected, nullptr);
+    EXPECT_EQ(actual->entries(), 4U);
+    EXPECT_EQ(actual->leaves().size(), 2U);
+    for (const auto box : {a, b, c, GdbBbox{-100, -100, 100, 100}, GdbBbox{1, 1, 1, 1}}) {
+        const auto hits = actual->select(box);
+        const auto oracle = expected->select(box);
+        ASSERT_EQ(hits.size(), oracle.size());
+        for (size_t i = 0; i < hits.size(); ++i)
+            EXPECT_EQ(actual->leaves()[hits[i]].page, expected->leaves()[oracle[i]].page);
+    }
+}
+
+TEST(SpatialSourceDirectoryTest, DenseFailureNeverPublishesPartialProof) {
+    SpatialSourceDirectoryBuilder duplicate(2, 2, 2, 2);
+    ASSERT_TRUE(duplicate.add_dense_leaf(1, {0}));
+    EXPECT_FALSE(duplicate.add_dense_leaf(2, {0}));
+    EXPECT_EQ(duplicate.finish(), nullptr);
+    SpatialSourceDirectoryBuilder missing(2, 2, 1, 2);
+    ASSERT_TRUE(missing.add_dense_leaf(1, {1}));
+    EXPECT_FALSE(missing.observe_source(0, std::nullopt));
+    EXPECT_EQ(missing.finish(), nullptr);
+    SpatialSourceDirectoryBuilder sparse(2, 1, 1, 1);
+    EXPECT_FALSE(sparse.add_dense_leaf(1, {0}));
+    SpatialSourceDirectoryBuilder malformed(1, 1, 1, 1);
+    ASSERT_TRUE(malformed.add_dense_leaf(1, {0}));
+    EXPECT_FALSE(malformed.observe_source(0, GdbBbox{1, 1, 0, 0}));
+    EXPECT_EQ(malformed.finish(), nullptr);
+    SpatialSourceDirectoryBuilder short_scan(2, 2, 1, 2);
+    ASSERT_TRUE(short_scan.add_dense_leaf(1, {1, 0}));
+    ASSERT_TRUE(short_scan.observe_source(1, std::nullopt));
+    EXPECT_FALSE(short_scan.observe_source(1, std::nullopt));
+    EXPECT_EQ(short_scan.finish(), nullptr);
+}

@@ -102,6 +102,7 @@ SpatialSourceInput make_table_spatial_source_input(GdbTableParser& table,
         ((type >> 24U) & (1U << 7U)) != 0, ((type >> 24U) & (1U << 6U)) != 0);
     input.slots = table.feature_count();
     input.active_rows = table.active_feature_count();
+    input.dense_point_source = static_cast<GdbGeomType>(type & 0xffU) == GdbGeomType::Point;
     input.source_stable = std::move(source_stable);
     input.read_bounds = [&table, position, decoder](const std::vector<RowSlot>& fids,
         std::vector<SpatialSourceEntry>& output) {

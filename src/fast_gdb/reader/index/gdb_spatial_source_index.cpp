@@ -85,6 +85,9 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
             if (!count || count > parser.max_per_page_) { result.reason = "invalid SPX branch count"; return result; }
             id = integer(page.data() + (trailer.version == 1 ? 8 : 12), trailer.object_id_size);
         }
+        const bool dense = source.dense_point_source && source.slots >= 4096 &&
+            source.slots <= SpatialSourceDirectoryBuilder::kMaxDenseSlots &&
+            source.slots == source.active_rows && source.slots == trailer.total_value_count;
         while (id) {
             if (!visit(id)) { result.reason = "invalid or cyclic SPX leaf chain"; return result; }
             const size_t count = integer(page.data() + trailer.object_id_size, 4);
@@ -95,6 +98,14 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
                 const ObjectId oid = integer(page.data() + header + i * trailer.object_id_size, trailer.object_id_size);
                 if (!oid || oid - 1 >= source.slots) { result.reason = "invalid SPX row slot"; return result; }
                 fids.push_back(oid - 1);
+            }
+            if (dense) {
+                if (!builder.add_dense_leaf(id, fids)) {
+                    result.reason = builder.failure_reason();
+                    return result; // caller falls back to the exact source scan
+                }
+                id = integer(page.data(), trailer.object_id_size);
+                continue;
             }
             std::vector<SpatialSourceEntry> entries;
             if (!fids.empty() && !source.read_bounds(fids, entries)) { result.reason = "source bounds read failed"; return result; }

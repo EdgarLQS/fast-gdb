@@ -24,6 +24,10 @@ for dataset in ("clustered", "uniform"):
         print(estimate, "mean and max error in percentage points:", round(mean(errors), 3),
               round(max(errors), 3))
     print("median histogram build ms:", median(float(run[0]["build_ms"]) for run in results["sample"]))
+    print("samples:", rows[0]["samples"])
+    for strategy, runs in results.items():
+        print(strategy, "median directory build ms:",
+              round(median(sum(float(r["proof_ms"]) for r in run) for run in runs), 3))
     for label, interval in [("first", slice(0, 1)), ("bbox", slice(0, 14)),
                             ("where", slice(14, 28)), ("total", slice(0, 28))]:
         times = [median(sum(float(r["ms"]) for r in run[interval]) for run in runs)

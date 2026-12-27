@@ -114,6 +114,8 @@ double query_coverage_ratio(const FieldDescriptor& field,
 struct QueryEngine::PointHistogram {
     static constexpr size_t side = 64;
     static constexpr size_t samples = 4096;
+    static constexpr size_t pilot = samples / 4;
+    bool use_area = false;
     std::array<uint16_t, side * side> counts{};
 
     static double grid(double v, double lo, double hi) {
@@ -134,19 +136,45 @@ struct QueryEngine::PointHistogram {
             ids.push_back(begin + rng() % (end - begin));
             begin = end;
         }
-        std::vector<detail::SpatialSourceEntry> rows;
-        if (!input.read_bounds(ids, rows) || rows.size() != samples) return false;
-        for (const auto& row : rows) {
-            if (!row.bounds) continue;
-            const auto& b = *row.bounds;
-            if (b.xmin != b.xmax || b.ymin != b.ymax ||
-                b.xmin < f.xmin || b.xmax > f.xmax || b.ymin < f.ymin || b.ymax > f.ymax)
-                return false;
-            const auto x = std::min(side - 1, size_t(grid(b.xmin, f.xmin, f.xmax)));
-            const auto y = std::min(side - 1, size_t(grid(b.ymin, f.ymin, f.ymax)));
-            ++counts[y * side + x];
+        // One randomly chosen stratum per group of four, preserving FID order.
+        // For a skewed table the second pass completes the original sample.
+        std::vector<RowSlot> first, rest;
+        first.reserve(pilot);
+        rest.reserve(samples - pilot);
+        for (size_t i = 0; i < samples; i += 4) {
+            const size_t pick = rng() % 4;
+            for (size_t j = 0; j < 4; ++j)
+                (j == pick ? first : rest).push_back(ids[i + j]);
         }
-        return true;
+        std::array<size_t, 64> coarse{};
+        size_t points = 0;
+        const auto collect = [&](const std::vector<RowSlot>& batch) {
+            std::vector<detail::SpatialSourceEntry> rows;
+            if (!input.read_bounds(batch, rows) || rows.size() != batch.size()) return false;
+            for (const auto& row : rows) {
+                if (!row.bounds) continue;
+                const auto& b = *row.bounds;
+                if (b.xmin != b.xmax || b.ymin != b.ymax ||
+                    b.xmin < f.xmin || b.xmax > f.xmax || b.ymin < f.ymin || b.ymax > f.ymax)
+                    return false;
+                const auto x = std::min(side - 1, size_t(grid(b.xmin, f.xmin, f.xmax)));
+                const auto y = std::min(side - 1, size_t(grid(b.ymin, f.ymin, f.ymax)));
+                ++counts[y * side + x];
+                ++coarse[(y / 8) * 8 + x / 8];
+                ++points;
+            }
+            return true;
+        };
+        if (!collect(first)) return false;
+        // Heuristic only. Never rely on a sample for feature exclusion.
+        constexpr double expected = pilot / 64.0;
+        double dispersion = 0;
+        for (const auto count : coarse) {
+            const double delta = count - expected;
+            dispersion += delta * delta / expected;
+        }
+        use_area = points == pilot && dispersion <= 110.0;
+        return use_area || collect(rest);
     }
 
     double estimate(const GdbBbox& b, const FieldDescriptor& f) const {
@@ -185,8 +213,10 @@ SpatialEstimate QueryEngine::estimate_points(const QueryRequest& r) {
         e.build_ms = elapsed_ms(start);
     }
     if (point_histogram_) {
-        e.samples = PointHistogram::samples;
-        e.ratio = point_histogram_->estimate({r.xmin, r.ymin, r.xmax, r.ymax}, *f);
+        e.samples = point_histogram_->use_area ? PointHistogram::pilot : PointHistogram::samples;
+        e.ratio = point_histogram_->use_area
+            ? query_coverage_ratio(*f, r.xmin, r.ymin, r.xmax, r.ymax)
+            : point_histogram_->estimate({r.xmin, r.ymin, r.xmax, r.ymax}, *f);
         // Do not trigger a cold full-source proof for an otherwise wide scan.
         e.index_warm = !spatial_proof_.expired();
     }

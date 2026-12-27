@@ -30,7 +30,7 @@ int main(int argc, char** argv) {
         {300,0,699.9,999}, {200,0,899.9,999}, {0,0,999,999},
         {10,100,90,899}, {20,200,80,799}, {40,400,60,599},
         {-50,-50,20,20}, {1100,0,1200,999}};
-    std::cout << "kind,window,actual,area,estimate,ms,build_ms,bypass,rows,planning\n";
+    std::cout << "kind,window,actual,area,estimate,ms,build_ms,bypass,rows,planning,samples,proof_ms\n";
     for (bool combined : {false, true}) {
         size_t id = 0;
         for (auto w : windows) {
@@ -57,7 +57,7 @@ int main(int argc, char** argv) {
             const auto& m = r.spatial_metrics;
             const auto& e = m.point_estimate;
             if (r.status != QueryStatus::Ok || r.matched_fids != expected ||
-                e.samples != (sample ? 4096u : 0u) ||
+                e.samples != (sample ? (clustered ? 4096u : 1024u) : 0u) ||
                 ((combined || id != 0) && e.build_ms != 0)) {
                 std::cerr << "window=" << id << " expected=" << expected.size()
                           << " got=" << r.matched_fids.size() << " samples=" << e.samples
@@ -67,7 +67,8 @@ int main(int argc, char** argv) {
             std::cout << (combined ? "where" : "bbox") << ',' << id++ << ','
                       << spatial / 1e6 << ',' << m.estimated_coverage << ',' << e.ratio
                       << ',' << ms << ',' << e.build_ms << ',' << m.spx_bypassed
-                      << ',' << expected.size() << ',' << e.planning_ratio(m.estimated_coverage) << '\n';
+                      << ',' << expected.size() << ',' << e.planning_ratio(m.estimated_coverage)
+                      << ',' << e.samples << ',' << m.source_directory_build_ms << '\n';
         }
     }
 }
