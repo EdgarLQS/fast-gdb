@@ -674,14 +674,15 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
         bool accepted = false;
         size_t best_padding = static_cast<size_t>(record_end - cursor) + 1;
         for (size_t bitmap_bytes = max_bitmap_bytes;; --bitmap_bytes) {
-            if (cursor + bitmap_bytes > record_end) {
+            if (bitmap_bytes > static_cast<size_t>(record_end - cursor)) {
                 if (bitmap_bytes == 0) break;
                 continue;
             }
 
             const int max_present_bits =
                 std::min(nullable_count, static_cast<int>(bitmap_bytes * 8));
-            for (int present_bits = max_present_bits; present_bits >= 0; --present_bits) {
+            for (int present_bits = max_present_bits;
+                 present_bits >= minimum_present_bits(bitmap_bytes); --present_bits) {
                 const uint8_t* field_cursor = cursor + bitmap_bytes;
                 const uint8_t* nullable_bitmap = bitmap_bytes > 0 ? cursor : nullptr;
                 int nullable_bit = 0;
@@ -741,8 +742,13 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
                     if (!valid) break;
                 }
                 if (valid) {
-                    const size_t padding = static_cast<size_t>(record_end - field_cursor);
-                    if (is_zero_padding(field_cursor, record_end) && padding < best_padding) {
+                    size_t padding = static_cast<size_t>(record_end - field_cursor);
+                    if (!is_zero_padding(field_cursor, record_end)) {
+                        if (!allow_managed_row_tail(header_.version, fields_, nullable_count,
+                                present_bits, cursor, field_cursor - cursor, padding)) continue;
+                        padding = blob_length;
+                    }
+                    if (padding < best_padding) {
                         best_padding = padding;
                         accepted = true;
                         if (padding == 0) break;

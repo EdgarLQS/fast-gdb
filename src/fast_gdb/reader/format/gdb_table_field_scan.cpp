@@ -146,7 +146,7 @@ bool parse_projected_refs(const std::vector<ColumnStep>& steps, size_t bitmap_by
     return cursor == end;
 }
 
-bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
+bool parse_row_refs(const std::vector<FieldDescriptor>& fields, uint32_t version,
                     int nullable_count,
                     RowSlot fid,
                     const uint8_t* row_begin,
@@ -188,7 +188,7 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
             const int max_present_bits = std::min(
                 nullable_count, static_cast<int>(bitmap_bytes * 8U));
             for (int present_bits = max_present_bits;
-                 present_bits >= 0;
+                 present_bits >= minimum_present_bits(bitmap_bytes);
                  --present_bits) {
                 const uint8_t* cursor = row_begin + bitmap_bytes;
                 const uint8_t* bitmap =
@@ -259,9 +259,13 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
                 }
 
                 if (!valid) continue;
-                const size_t padding = static_cast<size_t>(row_end - cursor);
-                if (!all_zero(cursor, row_end) || padding >= best_padding)
-                    continue;
+                size_t padding = static_cast<size_t>(row_end - cursor);
+                if (!all_zero(cursor, row_end)) {
+                    if (!allow_managed_row_tail(version, fields, nullable_count,
+                            present_bits, row_begin, cursor - row_begin, padding)) continue;
+                    padding = row_size;
+                }
+                if (padding >= best_padding) continue;
                 best_padding = padding;
                 // The next attempt overwrites every accepted field. Keep the
                 // best interpretation without copying all refs on every row.
@@ -307,7 +311,7 @@ std::optional<uint64_t> GdbTableParser::try_scan_mapped_ranges(
             uint32_t size;
             std::memcpy(&size, mapped_data_ + offset, sizeof(size));
             if (size > bytes - offset - 4U) return scanned;
-            if (!parse_row_refs(fields_, nullable, fid, mapped_data_ + offset + 4U,
+            if (!parse_row_refs(fields_, header_.version, nullable, fid, mapped_data_ + offset + 4U,
                                 size, refs, scratch) ||
                 !callback(fid, refs.data(), static_cast<int>(refs.size()))) return scanned;
             ++scanned;
@@ -347,7 +351,7 @@ uint64_t GdbTableParser::scan_projected_candidates(
                               size_t row_size) -> bool {
         const bool projected = !steps.empty() &&
             parse_projected_refs(steps, bitmap_bytes, fid, row_begin, row_size, refs);
-        if (!projected && !parse_row_refs(fields_, nullable_count, fid,
+        if (!projected && !parse_row_refs(fields_, header_.version, nullable_count, fid,
                                          row_begin, row_size, refs, scratch)) {
             return false;
         }
@@ -542,7 +546,7 @@ bool GdbTableParser::read_binary_field_by_fid(
             const int max_present_bits = std::min(
                 nullable_count, static_cast<int>(bitmap_bytes * 8U));
             for (int present_bits = max_present_bits;
-                 present_bits >= 0;
+                 present_bits >= minimum_present_bits(bitmap_bytes);
                  --present_bits) {
                 uint64_t cursor = row_begin + bitmap_bytes;
                 int nullable_bit = 0;
@@ -610,12 +614,13 @@ bool GdbTableParser::read_binary_field_by_fid(
                     if (!valid) break;
                 }
 
-                if (!valid || cursor > row_end ||
-                    !is_zero_range(cursor, row_end)) {
-                    continue;
+                if (!valid || cursor > row_end) continue;
+                size_t padding = static_cast<size_t>(row_end - cursor);
+                if (!is_zero_range(cursor, row_end)) {
+                    if (!allow_managed_row_tail(header_.version, fields_, nullable_count,
+                            present_bits, bitmap.data(), cursor - row_begin, padding)) continue;
+                    padding = row_size;
                 }
-                const size_t padding =
-                    static_cast<size_t>(row_end - cursor);
                 if (padding >= best_padding) continue;
                 best_padding = padding;
                 best_value_offset = target_offset;

@@ -627,4 +627,124 @@ TEST(NullableBitmapCompatTest, PeekGeometryUsesCompatBitmapWidth) {
     ASSERT_NE(blob, nullptr);
     ASSERT_EQ(size, 1u);
     EXPECT_EQ(blob[0], 0x00);
+    FeatureRecord record;
+    ASSERT_TRUE(parser.read_record_by_fid(0, record));
+    for (int i = 0; i < 7; ++i)
+        EXPECT_EQ(std::get<int32_t>(record.field_values[1 + i]), 100 + i);
+}
+
+namespace {
+void prepare_managed_row(GdbTableParser& parser, bool area,
+                         const std::vector<uint8_t>& tail) {
+    parser.header_.version = 3;
+    FieldDescriptor shape;
+    shape.name = "Shape";
+    shape.type = FieldType::Geometry;
+    shape.flag = 7;
+    FieldDescriptor measure;
+    measure.name = "Shape_Length";
+    measure.type = FieldType::Float64;
+    measure.flag = 3;
+    parser.fields_ = {object_id_field(), shape, measure};
+    parser.geometry_field_index_ = 1;
+    parser.geometry_nullable_bit_index_ = 0;
+    std::vector<uint8_t> payload{0xf0, 3, 1, 2, 3};
+    append_u32(payload, 0);
+    append_u32(payload, 0x40280000); // 12.0
+    if (area) {
+        measure.name = "Shape_Area";
+        parser.fields_.push_back(measure);
+        append_u32(payload, 0);
+        append_u32(payload, 0x40380000); // 24.0
+    }
+    payload.insert(payload.end(), tail.begin(), tail.end());
+    append_row_at_offset_one(parser, payload);
+}
+} // namespace
+
+TEST(NullableBitmapCompatTest, ManagedTailPreservesMeasuresAcrossReaders) {
+    for (bool area : {false, true}) {
+        GdbTableParser parser("unused");
+        prepare_managed_row(parser, area, {3, 'x', 'y', 'z'});
+        const double expected = area ? 24.0 : 12.0;
+        FeatureRecord record;
+        ASSERT_TRUE(parser.read_record_by_fid(0, record));
+        EXPECT_EQ(std::get<double>(record.field_values.back()), expected);
+        GeometryValue geometry;
+        ASSERT_TRUE(parser.read_feature_by_fid(0, record, geometry, nullptr, nullptr,
+                    GeometryReadOptions::preserve_source(), false));
+        EXPECT_EQ(std::get<double>(record.field_values.back()), expected);
+        const uint8_t* blob = nullptr;
+        size_t bytes = 0;
+        ASSERT_TRUE(parser.peek_geometry_blob(0, blob, bytes));
+        ASSERT_EQ(bytes, 3u);
+        EXPECT_EQ(blob[2], 3);
+        auto check = [&](RowSlot, const FieldRef* refs, int count) {
+            const auto& last = refs[count - 1];
+            if (last.is_null || !last.data || last.byte_len != sizeof(double)) return false;
+            double value;
+            std::memcpy(&value, last.data, sizeof(value));
+            EXPECT_EQ(value, expected);
+            return true;
+        };
+        parser.mapped_data_ = parser.file_data_.data();
+        EXPECT_EQ(parser.sequential_scan(check), 1u);
+        EXPECT_EQ(parser.scan_field_candidates({0}, check), 1u);
+        EXPECT_EQ(parser.scan_projected_candidates({0}, {parser.fields_.size() - 1}, check), 1u);
+        EXPECT_EQ(parser.scan_geometry_blobs([](RowSlot, const uint8_t* data, size_t n, bool nil) {
+            return !nil && data && n == 3 && data[2] == 3;
+        }), 1u);
+        parser.mapped_data_ = nullptr;
+    }
+}
+
+TEST(NullableBitmapCompatTest, ManagedTailRequiresCompleteV3Layout) {
+    for (int mode = 0; mode < 5; ++mode) {
+        SCOPED_TRACE(mode);
+        GdbTableParser parser("unused");
+        prepare_managed_row(parser, false, std::vector<uint8_t>(mode == 4 ? 32 : 4, 0xab));
+        switch (mode) {
+            case 0: parser.header_.version = 4; break;
+            case 1: parser.fields_.back().flag = 1; break;
+            case 2: parser.file_data_[5] |= 2; break; // null measurement
+            case 3: parser.file_data_[6] = 127; break; // geometry exceeds row
+            case 4: break; // suffix longer than decoded fields
+        }
+        FeatureRecord record;
+        EXPECT_FALSE(parser.read_record_by_fid(0, record));
+        parser.mapped_data_ = parser.file_data_.data();
+        EXPECT_EQ(parser.sequential_scan([](RowSlot, const FieldRef*, int) { return true; }), 0u);
+        parser.mapped_data_ = nullptr;
+    }
+}
+
+TEST(NullableBitmapCompatTest, ManagedTailAfterNinthBitmapByte) {
+    GdbTableParser parser("unused");
+    parser.header_.version = 3;
+    parser.fields_.push_back(object_id_field());
+    std::vector<uint8_t> row(9, 0);
+    row.back() = 0xfe;
+    for (int i = 0; i < 63; ++i) {
+        parser.fields_.push_back(nullable_int_field("i" + std::to_string(i)));
+        append_i32(row, 100 + i);
+    }
+    FieldDescriptor shape;
+    shape.type = FieldType::Geometry;
+    shape.flag = 7;
+    parser.geometry_field_index_ = 64;
+    parser.geometry_nullable_bit_index_ = 63;
+    parser.fields_.push_back(shape);
+    FieldDescriptor measure;
+    measure.type = FieldType::Float64;
+    measure.flag = 3;
+    parser.fields_.push_back(measure);
+    row.insert(row.end(), {3, 1, 2, 3});
+    append_u32(row, 0);
+    append_u32(row, 0x40280000);
+    row.insert(row.end(), 72, 0xab);
+    append_row_at_offset_one(parser, row);
+    FeatureRecord record;
+    ASSERT_TRUE(parser.read_record_by_fid(0, record));
+    EXPECT_EQ(std::get<int32_t>(record.field_values[63]), 162);
+    EXPECT_EQ(std::get<double>(record.field_values.back()), 12.0);
 }

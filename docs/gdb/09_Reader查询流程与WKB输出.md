@@ -92,13 +92,25 @@ flowchart TD
     FIELD -->|Geometry NULL| PLACEHOLDER["不读取 blob"]
     SKIP --> PLACEHOLDER
     PLACEHOLDER --> STRING["field_values 槽写 std::string{}"]
-    MATERIALIZE --> CHECK["验证尾部仅零填充"]
+    MATERIALIZE --> CHECK["检查行尾与位图布局"]
     STRING --> CHECK
-    CHECK --> COMMIT["选择最少 padding 的合法布局"]
+    CHECK --> COMMIT["优先精确匹配，再选最短零填充，最后尝试受限兼容布局"]
 ```
 
 该路径不创建 `GdbGeomDecoder`，不生成 `GeometryModel`、WKT 或 WKB。Geometry 空字符串
 只保持字段数量和描述符顺序；调用方需要几何时另行调用 `read_geometry_value()`。
+
+### 3.1 旧布局与非零行尾（P18）
+
+历史行的可空位图可能比当前字段定义短。尝试不同位图宽度时，最后一个字节必须至少表示一个可空字段。否则，读取器可能把第一列的首字节算作位图，导致几何长度和后续字段错位。
+
+顺序扫描、候选投影、按 FID 读取、二进制列读取和几何定位都优先选择精确匹配或零填充布局。仅当这两类布局均无法解释行时，才接受满足下列条件的非零行尾。
+
+- v3 表以 ObjectID 开头，末尾为 Geometry（标志 7）和一至两个 Float64（标志 3）。
+- 当前位图完整，几何及末尾度量列均非 NULL，全部字段在声明行长内读取完成。
+- 剩余字节数不超过已解析的字节数。此限制是兼容策略，不是 FileGDB 格式保证。剩余字节不作为字段返回，也不能据此推断其来源或排除数据损坏。
+
+验收使用 GDAL OpenFileGDB 独立生成预期值。12 个库共 86 层，2,251,823 条记录的有序 FID 和中段分页均一致。原先无法完成全扫的两个图层共 589 条记录，逐条核对末列的长度或面积值及四组范围过滤通过。两条额外的 IS NULL 查询返回 unsupported where clause。该验证不覆盖所有字段、复杂面相交或生产并发。
 
 ## 4. open_cursor 规划
 

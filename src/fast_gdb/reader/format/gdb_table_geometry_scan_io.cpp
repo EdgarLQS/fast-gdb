@@ -105,7 +105,7 @@ bool null_bit(const uint8_t* bitmap,
 
 GeometryLocation locate_geometry(const std::vector<FieldDescriptor>& fields,
                                  int geometry_field_index,
-                                 int nullable_count,
+                                 uint32_t version, int nullable_count,
                                  const uint8_t* row_begin,
                                  const uint8_t* row_end) {
     GeometryLocation result;
@@ -117,7 +117,7 @@ GeometryLocation locate_geometry(const std::vector<FieldDescriptor>& fields,
             const int max_present_bits = std::min(
                 nullable_count, static_cast<int>(bitmap_bytes * 8));
             for (int present_bits = max_present_bits;
-                 present_bits >= 0;
+                 present_bits >= minimum_present_bits(bitmap_bytes);
                  --present_bits) {
                 const uint8_t* cursor = row_begin + bitmap_bytes;
                 const uint8_t* bitmap = bitmap_bytes == 0 ? nullptr : row_begin;
@@ -161,9 +161,13 @@ GeometryLocation locate_geometry(const std::vector<FieldDescriptor>& fields,
                 }
 
                 if (!valid) continue;
-                const size_t padding = static_cast<size_t>(row_end - cursor);
-                if (!all_zero(cursor, row_end) || padding >= best_padding)
-                    continue;
+                size_t padding = static_cast<size_t>(row_end - cursor);
+                if (!all_zero(cursor, row_end)) {
+                    if (!allow_managed_row_tail(version, fields, nullable_count,
+                            present_bits, row_begin, cursor - row_begin, padding)) continue;
+                    padding = static_cast<size_t>(row_end - row_begin);
+                }
+                if (padding >= best_padding) continue;
 
                 result.accepted = true;
                 result.geometry = geometry;

@@ -136,7 +136,7 @@ bool parse_record_without_geometry(
     size_t row_size,
     RowSlot fid,
     const std::vector<FieldDescriptor>& fields,
-    int nullable_count,
+    int nullable_count, uint32_t version,
     FeatureRecord& record) {
     if (row_size == 0) {
         return materialize_zero_length_record(fid, fields, record);
@@ -153,7 +153,7 @@ bool parse_record_without_geometry(
             const int max_present_bits = std::min(
                 nullable_count, static_cast<int>(bitmap_bytes * 8U));
             for (int present_bits = max_present_bits;
-                 present_bits >= 0;
+                 present_bits >= minimum_present_bits(bitmap_bytes);
                  --present_bits) {
                 FeatureRecord candidate;
                 candidate.fid = fid;
@@ -268,10 +268,13 @@ bool parse_record_without_geometry(
                     }
 
                     if (valid && reader.tell() <= row_size) {
-                        const size_t padding = row_size - reader.tell();
-                        if (is_zero_padding(row_data + reader.tell(),
-                                            row_data + row_size) &&
-                            padding < best_padding) {
+                        size_t padding = row_size - reader.tell();
+                        if (!is_zero_padding(row_data + reader.tell(), row_data + row_size)) {
+                            if (!allow_managed_row_tail(version, fields, nullable_count,
+                                    present_bits, row_data, reader.tell(), padding)) continue;
+                            padding = row_size;
+                        }
+                        if (padding < best_padding) {
                             best_padding = padding;
                             best_record = std::move(candidate);
                             found = true;
@@ -366,7 +369,7 @@ bool GdbTableParser::read_record_by_fid(RowSlot fid,
 
     if (!parse_record_without_geometry(
             row_data, blob_length, fid, fields_,
-            nullable_field_count(), record)) {
+            nullable_field_count(), header_.version, record)) {
         return false;
     }
     record.blob_len = blob_length;

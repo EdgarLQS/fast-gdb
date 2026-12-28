@@ -46,7 +46,7 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
         }
         if (row_begin == nullptr) return false;
         const geometry_scan_detail::GeometryLocation located = geometry_scan_detail::locate_geometry(
-            fields_, geometry_field_index_, nullable_count,
+            fields_, geometry_field_index_, header_.version, nullable_count,
             row_begin, row_begin + row_size);
         if (!located.accepted) {
             if (!callback(fid, nullptr, 0, false)) return false;
@@ -365,7 +365,7 @@ uint64_t GdbTableParser::scan_geometry_candidates(
         }
         if (row_begin == nullptr) return false;
         const geometry_scan_detail::GeometryLocation located = geometry_scan_detail::locate_geometry(
-            fields_, geometry_field_index_, nullable_count,
+            fields_, geometry_field_index_, header_.version, nullable_count,
             row_begin, row_begin + row_size);
         if (!located.accepted) {
             if (!callback(fid, nullptr, 0, false)) return false;

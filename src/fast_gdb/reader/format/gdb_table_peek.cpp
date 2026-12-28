@@ -159,7 +159,7 @@ bool GdbTableParser::peek_geometry_blob(RowSlot fid,
     if (geometry_field_index_ < 0 ||
         static_cast<size_t>(geometry_field_index_) >= fields_.size()) return false;
     const auto location = geometry_scan_detail::locate_geometry(
-        fields_, geometry_field_index_, nullable_field_count(), row_data, row_data + row_size);
+        fields_, geometry_field_index_, header_.version, nullable_field_count(), row_data, row_data + row_size);
     if (!location.accepted) return false;
     if (location.geometry_null) {
         if (!geometry_is_null) return false;
