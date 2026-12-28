@@ -287,6 +287,9 @@ if(FAST_GDB_BUILD_TOOLS)
     add_executable(fast_gdb_cardinality EXCLUDE_FROM_ALL tools/atx_calibration/cardinality.cpp)
     target_link_libraries(fast_gdb_cardinality PRIVATE fast_gdb_internal)
 
+    add_executable(fast_gdb_parity EXCLUDE_FROM_ALL tools/acceptance/parity.cpp)
+    target_link_libraries(fast_gdb_parity PRIVATE fast_gdb_internal)
+
     add_executable(fast_gdb_release_check tools/atx_calibration/release_check.cpp)
     target_link_libraries(fast_gdb_release_check PRIVATE fast_gdb_internal)
     if(BUILD_TESTING)
