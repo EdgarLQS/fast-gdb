@@ -38,6 +38,8 @@ enum class PointGeometryLocation : uint8_t {
 /** GeometryModel 上不依赖 GDAL 的精确空间谓词集合。 */
 class SpatialPredicate {
 public:
+    static bool rings_intersect_bbox(std::vector<PointSequence> rings,
+                                     const QueryGridBbox& box);
     /**
      * 根据已组织的外环/内环拓扑定位整数网格点。
      *

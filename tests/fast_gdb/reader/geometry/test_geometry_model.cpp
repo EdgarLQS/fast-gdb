@@ -701,3 +701,23 @@ TEST(QueryGridBboxTest, RoundTripsDecodedVerticesAcrossCoordinateScales) {
         }
     }
 }
+
+TEST(GeometryModelDecoder, WindowParityHandlesTouchesHolesAndIslands) {
+    const auto outer = square(0, 0, 20, 20);
+    const auto hole = square(3, 3, 12, 12);
+    const auto island = square(5, 5, 7, 7);
+    const auto adjacent = square(20, 20, 25, 25);
+    const std::vector<PointSequence> rings{hole, adjacent, outer, island};
+    EXPECT_TRUE(SpatialPredicate::rings_intersect_bbox(rings, {20,20,20,20}));
+    EXPECT_TRUE(SpatialPredicate::rings_intersect_bbox(rings, {21,21,22,22}));
+    EXPECT_TRUE(SpatialPredicate::rings_intersect_bbox(rings, {6,6,6,6}));
+    EXPECT_FALSE(SpatialPredicate::rings_intersect_bbox(rings, {8,8,9,9}));
+    EXPECT_FALSE(SpatialPredicate::rings_intersect_bbox(rings, {26,26,27,27}));
+    EXPECT_FALSE(PolygonTopologyBuilder().build(rings).valid());
+    auto decoder = make_decoder();
+    const auto blob = build_polygon_with_hole_and_island();
+    bool hit = true;
+    EXPECT_EQ(decoder.intersects_window(blob.data(), blob.size()-1, 1,1,2,2,hit),
+              GeometryStatus::InvalidEncoding);
+    EXPECT_FALSE(hit);
+}

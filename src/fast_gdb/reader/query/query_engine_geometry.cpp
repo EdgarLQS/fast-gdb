@@ -463,40 +463,14 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         const auto exact_start = profile_stages
             ? SpatialClock::now()
             : SpatialClock::time_point{};
-        GeometryModel model = decoder.decode_model(blob, blob_size);
-        if (!model.valid()) {
-            if (model.status != GeometryStatus::Empty && model.status != GeometryStatus::Null)
-                geometry_evaluation_failed = true;
-            if (profile_stages)
-                result.spatial_metrics.exact_filter_ms +=
-                    elapsed_ms(exact_start);
-            ++result.spatial_metrics.invalid_geometries;
-            return;
-        }
-
-        const long double scale = model.transform.xy_scale;
-        if (scale == 0.0L) {
+        bool intersects = false;
+        const auto status = decoder.intersects_window(blob, blob_size,
+            xmin, ymin, xmax, ymax, intersects);
+        if (status != GeometryStatus::Valid && status != GeometryStatus::Empty &&
+            status != GeometryStatus::Null) {
             geometry_evaluation_failed = true;
-            if (profile_stages)
-                result.spatial_metrics.exact_filter_ms +=
-                    elapsed_ms(exact_start);
             ++result.spatial_metrics.invalid_geometries;
-            return;
         }
-        QueryGridBbox query = QueryGridBbox::from_world(
-            model.transform, xmin, ymin, xmax, ymax);
-        if (!std::isfinite(static_cast<double>(query.xmin)) ||
-            !std::isfinite(static_cast<double>(query.ymin)) ||
-            !std::isfinite(static_cast<double>(query.xmax)) ||
-            !std::isfinite(static_cast<double>(query.ymax))) {
-            geometry_evaluation_failed = true;
-            if (profile_stages)
-                result.spatial_metrics.exact_filter_ms +=
-                    elapsed_ms(exact_start);
-            ++result.spatial_metrics.invalid_geometries;
-            return;
-        }
-        const bool intersects = SpatialPredicate::intersects_bbox(model, query);
         if (profile_stages)
             result.spatial_metrics.exact_filter_ms += elapsed_ms(exact_start);
         if (intersects)

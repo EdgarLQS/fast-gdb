@@ -60,6 +60,35 @@ bool MultiPatchPart::triangle_vertices(
 
 GeometryModel GdbGeomDecoder::decode_model(
     const uint8_t* data, size_t size) {
+    return decode_impl(data, size, nullptr);
+}
+
+GeometryStatus GdbGeomDecoder::intersects_window(
+    const uint8_t* data, size_t size, double xmin, double ymin,
+    double xmax, double ymax, bool& hit) {
+    hit = false;
+    std::vector<PointSequence> rings;
+    const auto model = decode_impl(data, size, &rings);
+    if (model.status != GeometryStatus::Valid) return model.status;
+    if (!(model.transform.xy_scale > 0)) return GeometryStatus::InvalidEncoding;
+    const auto box = QueryGridBbox::from_world(model.transform, xmin, ymin, xmax, ymax);
+    if (!std::isfinite(box.xmin) || !std::isfinite(box.ymin) ||
+        !std::isfinite(box.xmax) || !std::isfinite(box.ymax) ||
+        box.xmin > box.xmax || box.ymin > box.ymax)
+        return GeometryStatus::InvalidEncoding;
+    if (model.kind == GeometryKind::MultiPolygon) {
+        if (rings.empty()) return GeometryStatus::InvalidEncoding;
+        for (const auto& ring : rings)
+            if (ring.size() < 3) return GeometryStatus::InvalidTopology;
+        hit = SpatialPredicate::rings_intersect_bbox(std::move(rings), box);
+    } else {
+        hit = SpatialPredicate::intersects_bbox(model, box);
+    }
+    return GeometryStatus::Valid;
+}
+
+GeometryModel GdbGeomDecoder::decode_impl(
+    const uint8_t* data, size_t size, std::vector<PointSequence>* window_rings) {
     GeometryModel model;
     model.transform = {xorig_, yorig_, xyscale_,
                        zorig_, zscale_, morig_, mscale_};
@@ -232,6 +261,12 @@ GeometryModel GdbGeomDecoder::decode_model(
             if (curve_backend_mode_ == CurveBackendMode::Reject)
                 return RejectCurveBackend().read_geometry(request);
             if (curve_backend_mode_ == CurveBackendMode::Builtin) {
+                if (window_rings && polygon_type) {
+                    auto linear = linearize_curves(request);
+                    if (!linear.valid()) return fail(linear.status, linear.diagnostic);
+                    *window_rings = std::move(linear.parts);
+                    return model;
+                }
                 auto builtin =
                     BuiltinLinearizingCurveBackend().read_geometry(request);
                 if (builtin.valid())
@@ -267,6 +302,10 @@ GeometryModel GdbGeomDecoder::decode_model(
             return model;
         }
 
+        if (window_rings) {
+            *window_rings = std::move(parts);
+            return model;
+        }
         auto topology =
             PolygonTopologyBuilder().build(std::move(parts));
         model.multipolygon = std::move(topology.model);
@@ -604,17 +643,9 @@ bool GdbGeomDecoder::model_intersects_bbox(
         xmin > xmax || ymin > ymax || xyscale_ == 0.0)
         return false;
 
-    GeometryModel model = decode_model(data, size);
-    if (!model.valid()) return false;
-
-    QueryGridBbox query = QueryGridBbox::from_world(
-        model.transform, xmin, ymin, xmax, ymax);
-    if (!std::isfinite(static_cast<double>(query.xmin)) ||
-        !std::isfinite(static_cast<double>(query.ymin)) ||
-        !std::isfinite(static_cast<double>(query.xmax)) ||
-        !std::isfinite(static_cast<double>(query.ymax)))
-        return false;
-    return SpatialPredicate::intersects_bbox(model, query);
+    bool hit = false;
+    return intersects_window(data, size, xmin, ymin, xmax, ymax, hit) ==
+               GeometryStatus::Valid && hit;
 }
 
 } // namespace explorgdb

@@ -166,33 +166,15 @@ SpatialRefDecision evaluate_spatial_ref(
     }
 
     ++metrics.exact_tested;
-    GeometryModel model = decoder.decode_model(
-        geometry.data, geometry.byte_len);
-    if (!model.valid()) {
-        ++metrics.invalid_geometries;
-        return model.status == GeometryStatus::Empty || model.status == GeometryStatus::Null
-            ? SpatialRefDecision::Reject : SpatialRefDecision::Invalid;
-    }
-
-    const long double scale = model.transform.xy_scale;
-    if (scale == 0.0L) {
+    bool hit = false;
+    const auto status = decoder.intersects_window(geometry.data, geometry.byte_len,
+        xmin, ymin, xmax, ymax, hit);
+    if (status != GeometryStatus::Valid && status != GeometryStatus::Empty &&
+        status != GeometryStatus::Null) {
         ++metrics.invalid_geometries;
         return SpatialRefDecision::Invalid;
     }
-
-    QueryGridBbox query = QueryGridBbox::from_world(
-        model.transform, xmin, ymin, xmax, ymax);
-    if (!std::isfinite(static_cast<double>(query.xmin)) ||
-        !std::isfinite(static_cast<double>(query.ymin)) ||
-        !std::isfinite(static_cast<double>(query.xmax)) ||
-        !std::isfinite(static_cast<double>(query.ymax))) {
-        ++metrics.invalid_geometries;
-        return SpatialRefDecision::Invalid;
-    }
-
-    return SpatialPredicate::intersects_bbox(model, query)
-        ? SpatialRefDecision::Match
-        : SpatialRefDecision::Reject;
+    return hit ? SpatialRefDecision::Match : SpatialRefDecision::Reject;
 }
 
 struct AttributeCandidatePlan {
