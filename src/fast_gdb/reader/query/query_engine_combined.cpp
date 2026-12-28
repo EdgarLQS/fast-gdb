@@ -847,11 +847,20 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
     }
 
     auto& stats = result.combined_metrics.attribute_estimate;
-    if (request.sample_attribute_density && !request.cancel_requested)
+    bool sample_window = detail::window_may_benefit_from_sampling(geometry_field(), request);
+    if (sample_window && request.use_window_feedback) {
+        for (const auto& prior : window_counts_) {
+            if (prior.matches(request)) {
+                sample_window = prior.rows != 0;
+                break;
+            }
+        }
+    }
+    if (sample_window && request.sample_attribute_density && !request.cancel_requested)
         stats = estimate_attribute(expression);
     // Pair spatial and attribute outcomes from the SAME active slots. A
     // spatially clustered value can be locally dense even when rare globally.
-    if (request.sample_joint_density && !request.cancel_requested && geometry_field() &&
+    if (sample_window && request.sample_joint_density && !request.cancel_requested && geometry_field() &&
         request.where_clause.size() <= 4096) {
         const auto start = CombinedClock::now();
         const auto rows = parser_->active_feature_count();
@@ -873,7 +882,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
         }
     }
     const auto predicate = expression.indexable_predicate();
-    const auto estimate = estimate_points(request);
+    const auto estimate = sample_window ? estimate_points(request) : SpatialEstimate{};
     std::optional<SpatialCandidatePlan> spatial_plan;
 
     const bool automatic = request.atx_policy == AtxPolicy::AutoOrder;

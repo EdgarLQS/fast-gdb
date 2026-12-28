@@ -8,6 +8,17 @@
 
 namespace explorgdb::detail {
 
+// Extents are estimates. A disjoint extent may suppress speculative I/O,
+// never execution: an edited table can have stale extent metadata.
+inline bool window_may_benefit_from_sampling(const FieldDescriptor* f,
+                                             const QueryRequest& r) {
+    if (!f || !std::isfinite(f->xmin) || !std::isfinite(f->ymin) ||
+        !std::isfinite(f->xmax) || !std::isfinite(f->ymax) ||
+        f->xmin > f->xmax || f->ymin > f->ymax) return true;
+    return r.xmax >= f->xmin && r.xmin <= f->xmax &&
+           r.ymax >= f->ymin && r.ymin <= f->ymax;
+}
+
 // No I/O or row filtering here. Compare equivalent row work for the first
 // access path, then microseconds for a possible probe after spatial filtering.
 inline CandidateOrderPlan plan_candidate_order(AtxPolicy policy, size_t active,

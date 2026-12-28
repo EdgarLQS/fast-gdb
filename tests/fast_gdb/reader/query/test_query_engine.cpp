@@ -731,3 +731,18 @@ TEST(QueryCost, CalibratedReadWeightPreservesSafetyCaps) {
     EXPECT_FALSE(plan_candidate_order(AtxPolicy::AutoOrder, 10000000, 1, false,
                                        100000, {}, 1).attribute_first());
 }
+
+TEST(QueryEngineTest, SamplingSkipsDisjointButKeepsInclusiveBoundaries) {
+    FieldDescriptor f;
+    f.xmin = f.ymin = 10;
+    f.xmax = f.ymax = 20;
+    QueryRequest q;
+    q.xmin = q.ymin = 0;
+    q.xmax = q.ymax = 9;
+    EXPECT_FALSE(window_may_benefit_from_sampling(&f, q));
+    q.xmax = q.ymax = 10;
+    EXPECT_TRUE(window_may_benefit_from_sampling(&f, q));
+    f.xmin = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_TRUE(window_may_benefit_from_sampling(&f, q));
+    EXPECT_TRUE(window_may_benefit_from_sampling(nullptr, q));
+}
