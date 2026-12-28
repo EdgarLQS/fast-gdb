@@ -721,3 +721,18 @@ TEST(GeometryModelDecoder, WindowParityHandlesTouchesHolesAndIslands) {
               GeometryStatus::InvalidEncoding);
     EXPECT_FALSE(hit);
 }
+
+TEST(PolygonTopologyContract, LargeEdgeRangesKeepClosingEdgeAndContacts) {
+    PointSequence ring;
+    for (int i = 0; i < 256; ++i) ring.push_back({i, 0});
+    ring.push_back({255, 100});
+    ring.push_back({0, 100});
+    PolygonTopologyBuilder builder;
+    EXPECT_TRUE(builder.build({ring, square(2,2,4,4)}).valid());
+    EXPECT_EQ(builder.build({square(-1,25,1,27), ring}).status,
+              TopologyStatus::SelfIntersection);
+    EXPECT_EQ(builder.build({square(-1,25,0,27), ring}).status,
+              TopologyStatus::TouchingRings);
+    ring.push_back({128, -1});
+    EXPECT_EQ(builder.build({ring}).status, TopologyStatus::SelfIntersection);
+}
