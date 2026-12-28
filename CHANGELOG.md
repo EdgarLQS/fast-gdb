@@ -4,6 +4,18 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+### Upgrade
+
+- The optimizer branch changes the C++ layout of Query and QueryReport.
+  Install into a separate prefix and rebuild all consumers and plugins.
+  Replacing the 1.0 runtime in place is unsafe even though the SONAME
+  still matches. See the [release review](docs/quality/acceptance/P24-release-review-2026-12-28.md).
+
+### Fixed
+
+- Preserve exact upper grid vertices during bounding box filtering.
+- Use the MinGW SDK header casing for Windows cross-builds on Linux.
+
 ## [1.0.0] - 2026-12-13
 
 ### Upgrade
