@@ -736,3 +736,31 @@ TEST(PolygonTopologyContract, LargeEdgeRangesKeepClosingEdgeAndContacts) {
     ring.push_back({128, -1});
     EXPECT_EQ(builder.build({ring}).status, TopologyStatus::SelfIntersection);
 }
+
+TEST(QueryGridBboxTest, MultipartPeekIncludesPreciselyDecodedUpperVertex) {
+    // A two-vertex polyline. 1/1000 + 9/1000 rounds below 10/1000.
+    std::vector<uint8_t> line{3, 2, 1};
+    write_bbox(line, 1, 1, 9, 9);
+    for (const auto delta : {1, 1, 9, 9}) write_varint(line, delta);
+    auto decoder = make_decoder();
+    const auto box = decoder.peek_bbox(line.data(), line.size());
+    ASSERT_TRUE(box);
+    const double end = 10.0 / 1000.0;
+    EXPECT_EQ(box->xmax, end);
+    EXPECT_EQ(box->ymax, end);
+    EXPECT_TRUE(decoder.model_intersects_bbox(line.data(), line.size(), end, end, end, end));
+    EXPECT_TRUE(decoder.intersects_with_peek(line.data(), line.size(), end, end, end, end));
+    const auto outside = std::nextafter(end, 1.0);
+    EXPECT_FALSE(decoder.intersects_with_peek(line.data(), line.size(),
+                                             outside, end, outside, end));
+}
+
+TEST(QueryGridBboxTest, PeekRejectsOverflowingGridEndpoints) {
+    auto decoder = make_decoder();
+    for (bool horizontal : {true, false}) {
+        std::vector<uint8_t> line{3, 2, 1};
+        const auto maximum = std::numeric_limits<uint64_t>::max();
+        write_bbox(line, 1, 1, horizontal ? maximum : 0, horizontal ? 0 : maximum);
+        EXPECT_FALSE(decoder.peek_bbox(line.data(), line.size()));
+    }
+}
