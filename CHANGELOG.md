@@ -6,10 +6,10 @@ All notable changes to fast-gdb are documented in this file.
 
 ### Upgrade
 
-- The optimizer branch changes the C++ layout of Query and QueryReport.
-  Install into a separate prefix and rebuild all consumers and plugins.
-  Replacing the 1.0 runtime in place is unsafe even though the SONAME
-  still matches. See the [release review](docs/quality/acceptance/P24-release-review-2026-12-28.md).
+- The development package now targets ABI 2. Rebuild all consumers and
+  plugins with matching headers. The linear Reader query types have changed.
+  Unified restores the 1.0 Query, QueryPlan and QueryReport layouts and
+  exposes optional hints separately. See the [upgrade guide](docs/governance/releases/v2.0.0.md).
 
 ### Fixed
 

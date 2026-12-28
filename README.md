@@ -8,7 +8,7 @@ fast-gdb 是一个 C++17 只读库，用于从 ESRI FileGDB 读取矢量要素�
 
 ## 空间与属性联合查询优化器
 
-默认沿用 Legacy。使用 C++ 统一接口时，在同时指定空间范围和属性条件的 Query 上设置 `q.spatial_where.auto_order = true`。启用 `q.spatial_where.explain` 后，从游标的 `query_report().spatial_where_details` 查看实际选路。升级后请重编库和调用方。
+默认沿用 Legacy。复合查询可设置 `SpatialWhereOptionsV1 hints;` 和 `hints.auto_order = true;`，调用 `layer.open_cursor_with_options(q, hints)`。启用 `hints.explain` 后，通过游标的 `spatial_where_details()` 查看实际选路。开发分支使用 ABI 2，请按[升级说明](docs/governance/releases/v2.0.0.md)重新编译所有调用方。
 
 [配置、执行顺序和统计信息](tools/atx_calibration/ORDER.md) · [基线与并行测试](tools/scale/README.md) · [发布前验证](tools/atx_calibration/README.md#p17-发布前验证)
 

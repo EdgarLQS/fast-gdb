@@ -34,3 +34,23 @@ python3 tools/acceptance/cold.py build/bin/fast_gdb_parity /data /private/window
 The barrier starts independent clients together. Each full result and the final page must match the reference. Throughput divides full queries by wall time including process startup, delivery of the reference, validation and final page. Latency measures only engine.query and excludes the first full pass and the final page. Percentiles use nearest rank across the remaining calls. Linux RSS samples include mapped files and reference IDs. They are per-process observations, not sums of uniquely allocated memory. The RSS peak is sampled every 100 ms and may miss short peaks.
 
 The cache probe requires temporary space for one whole database. It copies regular files into a private directory, syncs each copy and issues POSIX_FADV_DONTNEED only there. It records mincore resident/total pages before each run and child input blocks and major faults for the whole process. The second process reopens the same copy. A hint is not proof of eviction. Fully resident or unverified samples cannot establish cold disk latency. No system-wide cache drop is performed.
+
+## P25 Unified ABI 复测
+
+使用相同编译器分别构建 main 基线和本分支的 Release 运行库。Linux 下将 BASE 指向 1.0 源码目录，OLD 和 NEW 分别指向两版库目录。在本分支仓库根目录执行以下命令。
+
+```bash
+set -eu
+tmp=$(mktemp -d)
+for src in "$BASE" "$PWD"; do
+  c++ -std=c++17 -I"$src/src/fast_gdb/unified" -c tools/acceptance/unified_abi.cpp -o "$tmp/client.o"
+  for lib in "$OLD" "$NEW"; do
+    if [ "$src" = "$PWD" ] && [ "$lib" = "$OLD" ]; then continue; fi
+    c++ "$tmp/client.o" -L"$lib" -lfast_gdb_runtime -o "$tmp/probe"
+    readelf -d "$tmp/probe" | grep libfast_gdb_runtime
+    LD_LIBRARY_PATH="$lib" "$tmp/probe" test_data/gdb/acceptance_metadata.gdb
+  done
+done
+```
+
+GCC 14.2、Linux x86-64 下以 b9ddee9 为基线，三次输出均为 `232 56 48 4`，依次为 Query、QueryReport、QueryPlan 的字节数和命中数。依赖主版本依次为 1、2、2。跨平台时比较同一工具链的新旧结果。此测试覆盖 Unified 的部分接口，不能推导出底层 Reader 二进制兼容。部署时仍须重新编译。

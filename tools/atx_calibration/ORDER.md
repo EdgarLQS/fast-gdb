@@ -165,15 +165,16 @@ export_attribute_stats() 返回带版本、表和偏移表文件身份的整数�
 fast_gdb::unified::Query q;
 q.attribute_filter = "score < 10";
 q.spatial_filter = fast_gdb::unified::Envelope{0, 0, 999, 999};
-q.spatial_where.auto_order = true;
-q.spatial_where.sample_points = true;
-q.spatial_where.sample_attributes = true;
-q.spatial_where.sample_joint = true;
-q.spatial_where.scan_workers = 4;
-q.spatial_where.explain = true;
-auto plan = layer.explain(q);
-auto cursor = layer.open_cursor(q);
-if (cursor) std::cout << cursor.value().query_report().spatial_where_details;
+fast_gdb::unified::SpatialWhereOptionsV1 hints;
+hints.auto_order = true;
+hints.sample_points = true;
+hints.sample_attributes = true;
+hints.sample_joint = true;
+hints.scan_workers = 4;
+hints.explain = true;
+auto plan = layer.explain_with_options(q, hints);
+auto cursor = layer.open_cursor_with_options(q, hints);
+if (cursor) std::cout << cursor.value().spatial_where_details();
 ```
 
-预执行计划 native_auto_order 表示原生后端选路意图，实际执行路径见 query_report().execution_path。默认关闭选项并使用单线程。GDAL 回退时不填原生详情。统一游标独立打开图层，需要跨请求校准、窗口反馈或统计导入导出时请复用原生 QueryEngine。公共类型布局已改变，使用方需重新编译。
+预执行计划 native_auto_order 表示原生后端选路意图，实际执行路径见 query_report().execution_path。默认关闭选项并使用单线程。GDAL 回退时不填原生详情。统一游标独立打开图层，需要跨请求校准、窗口反馈或统计导入导出时请复用原生 QueryEngine。P25 已恢复 Unified 旧值类型布局，底层 Reader 使用 ABI 2，使用方需重新编译。

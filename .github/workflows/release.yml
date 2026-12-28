@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_VERSION: 1.0.0
-  RELEASE_TAG: v1.0.0
+  RELEASE_VERSION: 2.0.0
+  RELEASE_TAG: v2.0.0
 
 jobs:
   verify:
@@ -397,12 +397,12 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: publish-v1.0.0
+    name: publish-v2.0.0
     needs:
       - verify
       - unified-matrix
       - package
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -470,5 +470,5 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" release-assets/* \
             --title "fast-gdb $RELEASE_TAG" \
-            --notes-file docs/governance/releases/v1.0.0.md \
+            --notes-file docs/governance/releases/v2.0.0.md \
             --verify-tag

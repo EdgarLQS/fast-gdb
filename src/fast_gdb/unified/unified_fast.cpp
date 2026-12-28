@@ -78,7 +78,7 @@ struct FastCursor final : detail::CursorState {
     explorgdb::FeatureCursor cursor;
 };
 
-Error build_fast_query(const Query& query,
+Error build_fast_query(const Query& query, const SpatialWhereOptionsV1& options,
                        const detail::LayerStateSnapshot& state,
                        explorgdb::QueryRequest& request) {
     if (query.offset > std::numeric_limits<std::size_t>::max() ||
@@ -124,7 +124,6 @@ Error build_fast_query(const Query& query,
     }
     if (query.spatial_filter && !query.attribute_filter.empty()) {
         request.kind = explorgdb::QueryKind::SpatialWhere;
-        const auto& options = query.spatial_where;
         if (options.auto_order) request.atx_policy = explorgdb::AtxPolicy::AutoOrder;
         request.sample_point_density = options.sample_points;
         request.sample_attribute_density = options.sample_attributes;
@@ -178,7 +177,8 @@ Error build_fast_query(const Query& query,
 }  // namespace
 
 CursorResult open_fast_cursor(
-        const std::shared_ptr<detail::LayerState>& state, const Query& query) {
+        const std::shared_ptr<detail::LayerState>& state, const Query& query,
+        const SpatialWhereOptionsV1& hints) {
     auto read = open_fast_layer_for_read(state);
     if (!read) return read.error();
     if (query.order == ResultOrder::FidAscending &&
@@ -189,7 +189,7 @@ CursorResult open_fast_cursor(
             "ordered FID candidate set exceeds byte budget");
     }
     explorgdb::QueryRequest request;
-    if (auto error = build_fast_query(query, *state->snapshot, request)) {
+    if (auto error = build_fast_query(query, hints, *state->snapshot, request)) {
         return error;
     }
 
@@ -203,8 +203,8 @@ CursorResult open_fast_cursor(
                           result.error);
     }
     cursor->query_report.execution_path = result.execution_path;
-    if (request.kind == explorgdb::QueryKind::SpatialWhere && query.spatial_where.explain)
-        cursor->query_report.spatial_where_details = explorgdb::explain_spatial_where(result);
+    if (request.kind == explorgdb::QueryKind::SpatialWhere && hints.explain)
+        cursor->spatial_where_details = explorgdb::explain_spatial_where(result);
     cursor->query_report.query_preparation_cache_hit =
         result.query_preparation_cache_hit;
     return std::shared_ptr<detail::CursorState>(std::move(cursor));

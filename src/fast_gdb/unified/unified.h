@@ -353,6 +353,8 @@ public:
     const ConsistencyReport& consistency_report() const noexcept;
     /** 游标查询统计。 */
     const QueryReport& query_report() const noexcept;
+    /** Empty for legacy, non-combined, closed and fallback cursors. */
+    const std::string& spatial_where_details() const noexcept;
     /** 关闭游标并释放底层资源；重复调用安全。 */
     void close() noexcept;
 
@@ -382,6 +384,14 @@ public:
     /** 按查询条件一次性读取要素。 */
     Result<ReadBatch> read_all(const Query& query = {},
                                ReadAllOptions options = {}) const;
+    /** Opt-in hints for combined native queries. */
+    Result<FeatureCursor> open_cursor_with_options(
+        const Query& query, const SpatialWhereOptionsV1& hints) const;
+    Result<ReadBatch> read_all_with_options(
+        const Query& query, const SpatialWhereOptionsV1& hints,
+        ReadAllOptions options = {}) const;
+    Result<SpatialWherePlanV1> explain_with_options(
+        const Query& query, const SpatialWhereOptionsV1& hints) const;
     /** 创建流式要素游标。 */
     Result<FeatureCursor> open_cursor(const Query& query = {}) const;
     /** 当前图层能力。 */

@@ -75,6 +75,11 @@ const QueryReport& FeatureCursor::query_report() const noexcept {
     return state_ ? state->query_report : empty;
 }
 
+const std::string& FeatureCursor::spatial_where_details() const noexcept {
+    static const std::string empty;
+    return state_ ? state_->spatial_where_details : empty;
+}
+
 void FeatureCursor::close() noexcept {
     state_.reset();
 }
@@ -91,6 +96,11 @@ const LayerSchema& Layer::schema() const noexcept {
 }
 
 Result<FeatureCursor> Layer::open_cursor(const Query& query) const {
+    return open_cursor_with_options(query, {});
+}
+
+Result<FeatureCursor> Layer::open_cursor_with_options(
+        const Query& query, const SpatialWhereOptionsV1& hints) const {
     const auto& state = state_.get();
     if (!state_) return make_error(ErrorCode::OpenFailed, "Layer is closed");
     if (dataset_expired(state->dataset)) return expired_dataset_error();
@@ -98,7 +108,7 @@ Result<FeatureCursor> Layer::open_cursor(const Query& query) const {
     if (const auto error = validate_public_query(query, schema())) {
         return error;
     }
-    auto result = open_cursor_for_state(state_, query);
+    auto result = open_cursor_for_state(state_, query, hints);
     if (!result) return result.error();
     if (!source_is_current(state->dataset)) return changed_layer_error(state_);
     return std::move(result).value();
@@ -150,8 +160,13 @@ Result<BoundedBinaryValue> Layer::read_binary_field_by_fid(
 
 Result<ReadBatch> Layer::read_all(const Query& query,
                                   ReadAllOptions options) const {
+    return read_all_with_options(query, {}, options);
+}
+
+Result<ReadBatch> Layer::read_all_with_options(
+        const Query& query, const SpatialWhereOptionsV1& hints, ReadAllOptions options) const {
     const auto& state = state_.get();
-    auto cursor_result = open_cursor(query);
+    auto cursor_result = open_cursor_with_options(query, hints);
     if (!cursor_result) return cursor_result.error();
     auto cursor = std::move(cursor_result).value();
     ReadBatch batch;
@@ -266,6 +281,15 @@ Result<LayerMetadataSnapshot> Layer::metadata() const {
     return make_error(ErrorCode::BackendUnavailable,
                       "GDAL metadata adapter is unavailable");
 #endif
+}
+
+Result<SpatialWherePlanV1> Layer::explain_with_options(
+        const Query& query, const SpatialWhereOptionsV1& hints) const {
+    auto plan = explain(query);
+    if (!plan) return plan.error();
+    const bool native_auto = hints.auto_order && plan.value().backend == Backend::FastGdb &&
+                             query.spatial_filter && !query.attribute_filter.empty();
+    return SpatialWherePlanV1{std::move(plan).value(), native_auto};
 }
 
 Result<QueryPlan> Layer::explain(const Query& query) const {

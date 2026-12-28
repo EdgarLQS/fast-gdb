@@ -60,6 +60,10 @@ else()
 endif()
 
 if(TARGET fast_gdb_runtime)
+    # Windows loaders ignore SOVERSION. Keep the DLL and import library distinct.
+    if(WIN32)
+        set_target_properties(fast_gdb_runtime PROPERTIES OUTPUT_NAME "fast_gdb_runtime-${PROJECT_VERSION_MAJOR}")
+    endif()
     set_target_properties(fast_gdb_runtime PROPERTIES
         EXPORT_NAME runtime
         VERSION ${PROJECT_VERSION}
