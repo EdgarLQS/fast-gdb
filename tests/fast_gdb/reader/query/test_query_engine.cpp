@@ -746,3 +746,18 @@ TEST(QueryEngineTest, SamplingSkipsDisjointButKeepsInclusiveBoundaries) {
     EXPECT_TRUE(window_may_benefit_from_sampling(&f, q));
     EXPECT_TRUE(window_may_benefit_from_sampling(nullptr, q));
 }
+
+TEST(QueryCost, ColdPolygonBudgetDoesNotChangeCountsOrOverrideCaps) {
+    const auto plan = [](size_t rows, double ratio, bool cold, double weight = 3) {
+        return plan_candidate_order(AtxPolicy::AutoOrder, 1000000, ratio,
+                                    false, rows, {}, weight, cold);
+    };
+    EXPECT_FALSE(plan(4000, 0.0025, false).attribute_first());
+    const auto cold = plan(4000, 0.0025, true);
+    EXPECT_TRUE(cold.attribute_first());
+    EXPECT_DOUBLE_EQ(cold.spatial_rows, 2500.0);
+    EXPECT_FALSE(plan(4000, 0, true).attribute_first());
+    EXPECT_FALSE(plan(4000, 0.0025, true, 5).attribute_first());
+    EXPECT_FALSE(plan(11000, 0.0025, true, 1).attribute_first());
+    EXPECT_EQ(plan(70000, 0.0025, true).reason, OrderReason::CandidateCap);
+}

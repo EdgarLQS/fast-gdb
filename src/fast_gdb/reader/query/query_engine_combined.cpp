@@ -1045,6 +1045,19 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             contiguous_.samples >= 2 ? scattered_.ms_per_row / contiguous_.ms_per_row : 3.0;
         order = detail::plan_candidate_order(request.atx_policy, feature_count,
                                              planned, estimate.samples != 0, prior, stats, weight);
+        // The metadata lookup is worthwhile only if the cold cost changes
+        // the decision. Missing ATX must leave the normal SPX path intact.
+        // Table geometry code 4 is polygon; blob shape codes differ.
+        constexpr uint32_t polygon_table = 4U;
+        if (automatic && order.reason == OrderReason::SpatialCheaper &&
+            !stats.observed_spatial_rows && scan_blocks_.empty() && spatial_proof_.expired() &&
+            (parser_->header().geom_type_full & 0xffU) == polygon_table) {
+            const auto cold = detail::plan_candidate_order(request.atx_policy, feature_count,
+                planned, estimate.samples != 0, prior, stats, weight, true);
+            if (cold.attribute_first() &&
+                resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate).available)
+                order = cold;
+        }
         if (order.attribute_first() && geom_field && feature_count && fid_slot_count &&
             geometry_field_index < parser_->fields().size()) {
             auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);
