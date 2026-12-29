@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(fast_gdb VERSION 1.0.0 LANGUAGES CXX)
+project(fast_gdb VERSION 1.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,7 @@ option(ENABLE_COVERAGE "Enable code coverage with gcov/lcov" OFF)
 option(FAST_GDB_WITH_GDAL
        "Build GDAL-backed Reader components and compatibility tests" ON)
 option(FAST_GDB_BUILD_TOOLS "Build command-line validation tools" ON)
+option(FAST_GDB_ENABLE_BLOCK_AVX2 "Try experimental AVX2 spatial block filtering on supported CPUs" OFF)
 option(FAST_GDB_BUILD_FULL_TESTS
        "Build the complete FileGDB Reader test suite" ON)
 option(FAST_GDB_BUILD_ADAPTIVE_READER
@@ -263,10 +264,53 @@ target_include_directories(fast_gdb_internal PUBLIC
     ${FAST_GDB_READER_INCLUDE_DIRS})
 target_include_directories(fast_gdb_internal PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/pugixml/src)
+find_package(Threads REQUIRED)
 target_link_libraries(fast_gdb_internal PUBLIC
-    fast_gdb_common fast_gdb_geometry)
+    fast_gdb_common fast_gdb_geometry Threads::Threads)
 target_compile_features(fast_gdb_internal PUBLIC cxx_std_17)
+if(FAST_GDB_ENABLE_BLOCK_AVX2)
+    target_compile_definitions(fast_gdb_internal PUBLIC FAST_GDB_ENABLE_BLOCK_AVX2)
+endif()
 fast_gdb_enable_warnings(fast_gdb_internal)
+
+if(FAST_GDB_BUILD_TOOLS)
+    add_executable(fast_gdb_atx_benchmark EXCLUDE_FROM_ALL
+        tools/atx_calibration/benchmark.cpp)
+    target_link_libraries(fast_gdb_atx_benchmark PRIVATE fast_gdb_internal)
+    add_executable(fast_gdb_window_benchmark EXCLUDE_FROM_ALL
+        tools/atx_calibration/windows.cpp)
+    target_link_libraries(fast_gdb_window_benchmark PRIVATE fast_gdb_internal)
+    add_executable(fast_gdb_order_benchmark EXCLUDE_FROM_ALL
+        tools/atx_calibration/order.cpp)
+    target_link_libraries(fast_gdb_order_benchmark PRIVATE fast_gdb_internal)
+
+    add_executable(fast_gdb_cardinality EXCLUDE_FROM_ALL tools/atx_calibration/cardinality.cpp)
+    target_link_libraries(fast_gdb_cardinality PRIVATE fast_gdb_internal)
+
+    add_executable(fast_gdb_parity EXCLUDE_FROM_ALL tools/acceptance/parity.cpp)
+    target_link_libraries(fast_gdb_parity PRIVATE fast_gdb_internal)
+
+    add_executable(fast_gdb_release_check tools/atx_calibration/release_check.cpp)
+    target_link_libraries(fast_gdb_release_check PRIVATE fast_gdb_internal)
+    if(BUILD_TESTING)
+        add_test(NAME unified.optimizer-release-check
+            COMMAND fast_gdb_release_check
+                "${CMAKE_CURRENT_SOURCE_DIR}/test_data/gdb/acceptance_metadata.gdb"
+                roads -180 -90 180 90 "road_id >= 2" 4)
+    endif()
+
+    add_executable(fast_gdb_scale EXCLUDE_FROM_ALL tools/scale/scale.cpp)
+    target_link_libraries(fast_gdb_scale PRIVATE fast_gdb_internal)
+    if(FAST_GDB_WITH_GDAL)
+        add_executable(fast_gdb_scale_ogr EXCLUDE_FROM_ALL tools/scale/scale.cpp)
+        target_compile_definitions(fast_gdb_scale_ogr PRIVATE SCALE_OGR)
+        target_link_libraries(fast_gdb_scale_ogr PRIVATE ${FAST_GDB_GDAL_TARGET})
+    endif()
+    foreach(tool IN ITEMS fid_sets fid_query)
+        add_executable(fast_gdb_${tool} EXCLUDE_FROM_ALL tools/atx_calibration/${tool}.cpp)
+        target_link_libraries(fast_gdb_${tool} PRIVATE fast_gdb_internal)
+    endforeach()
+endif()
 
 # These static libraries are linked into the shared runtime and GDAL module.
 set_target_properties(

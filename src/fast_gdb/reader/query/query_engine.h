@@ -27,6 +27,8 @@ class CompiledWhere;
 
 namespace detail {
 class QueryPreparationCache;
+struct IntegerStats;
+class SpatialSourceIndex;
 std::shared_ptr<QueryPreparationCache> make_query_preparation_cache();
 }  // namespace detail
 
@@ -54,6 +56,54 @@ enum class QueryStatus {
 };
 
 const char* query_status_name(QueryStatus status) noexcept;
+
+// AutoOrder learns global ATX cardinality after a successful spatial-first probe.
+// AttributeFirst explicitly tries ATX before spatial filtering. Both may fall back.
+enum class AtxPolicy { Legacy, RecheckOnly, PreferIndex, Cost, Adaptive, AutoOrder, AttributeFirst };
+enum class AtxDecision {
+    NotApplicable, Fused, Unavailable, LegacySkip, LegacyProbe,
+    RequestedSkip, RequestedProbe, CostSkip, CostProbe, InvalidEstimate, AttributeFirst, DenseSkip
+};
+
+// Caller-supplied estimates in microseconds, for the current predicate.
+// Include validation, candidate ordering and merge in index_and_merge_us.
+struct AtxEstimate {
+    double index_and_merge_us = -1;
+    double recheck_per_row_us = -1;
+    double expected_survivors = -1;
+};
+
+// Stage one compares estimated work in row units. Stage two compares
+// elapsed microseconds only when caller or adaptive estimates are available.
+enum class OrderReason {
+    NotApplicable, Forced, NoHistory, InvalidEstimate, CandidateCap,
+    AttributeDensity, SpatialCheaper, AttributeCheaper
+};
+
+struct CandidateOrderPlan {
+    OrderReason reason = OrderReason::NotApplicable;
+    double spatial_rows = -1;
+    double attribute_work_rows = -1;
+    size_t attribute_rows = 0;
+    size_t candidate_cap = 0;
+    bool from_sample = false;
+    double read_weight = 3.0;
+    bool attribute_first() const {
+        return reason == OrderReason::Forced || reason == OrderReason::AttributeCheaper;
+    }
+};
+
+struct AtxTrace {
+    AtxDecision decision = AtxDecision::NotApplicable;
+    size_t input_rows = 0;
+    double direct_us = -1;
+    double indexed_us = -1;
+    // Adaptive only: estimates before execution, measured cost after execution.
+    size_t prior_samples = 0;
+    double estimated_candidate_ratio = -1;
+    double observed_stage_us = -1;
+    bool sampling = false;
+};
 
 /** 查询参数；不同 QueryKind 只读取与自身相关的字段。 */
 struct QueryRequest {
@@ -88,6 +138,42 @@ struct QueryRequest {
 
     // 显式启用 Cursor 阶段计时；默认关闭以避免 steady_clock 热路径开销。
     bool profile_feature_reads = false;
+    AtxPolicy atx_policy = AtxPolicy::Legacy;
+    AtxEstimate atx_estimate;
+    // Opt in to bounded stratified sampling for spatial point queries.
+    bool sample_point_density = false;
+    // Per-row clocks are expensive. Only profile fused candidate scans on request.
+    bool profile_fused_scan = false;
+    // Opt in to bounded sampling of one integer WHERE column in SpatialWhere.
+    bool sample_attribute_density = false;
+    bool sample_joint_density = false;
+    bool calibrate_order = false;
+    bool use_window_feedback = false;
+    unsigned scan_workers = 1;
+};
+
+struct AttributeEstimate {
+    size_t joint_samples = 0, window_samples = 0, joint_hits = 0;
+    double joint_rows = 0, joint_ms = 0;
+    std::optional<size_t> observed_spatial_rows;
+    size_t samples = 0;
+    double null_ratio = 0;
+    double distinct_values = 0;
+    double estimated_rows = 0;
+    double build_ms = 0;
+    bool cache_hit = false;
+};
+
+struct SpatialEstimate {
+    size_t samples = 0;
+    double ratio = -1;
+    double build_ms = 0;
+    bool index_warm = false;
+    double planning_ratio(double area) const {
+        // Keep the area plan within two percentage points of the sample.
+        if (!samples || (ratio <= area + 0.02 && area <= ratio + 0.02)) return area;
+        return index_warm || ratio > area ? ratio : area;
+    }
 };
 
 /** 空间查询候选、精确过滤和回退路径的诊断指标。 */
@@ -114,6 +200,7 @@ struct SpatialQueryMetrics {
     double bbox_filter_ms = 0.0;
     double exact_filter_ms = 0.0;
     double total_ms = 0.0;
+    SpatialEstimate point_estimate;
 };
 
 /** SpatialWhere 规划、索引和融合扫描的诊断指标。 */
@@ -132,6 +219,7 @@ struct CombinedQueryMetrics {
     double spatial_ms = 0.0;
     double attribute_ms = 0.0;
     double intersection_ms = 0.0;
+    std::string intersection_method;
     double total_ms = 0.0;
     double fused_candidate_scan_ms = 0.0;
 
@@ -152,6 +240,18 @@ struct CombinedQueryMetrics {
     bool attribute_string_directory_hit = false;
     size_t attribute_string_validation_rows = 0;
     size_t attribute_string_directory_bytes = 0;
+    AtxTrace atx_trace;
+
+    // Only populated after a complete, profiled joint candidate scan.
+    bool fused_scan_profiled = false;
+    double fused_spatial_predicate_ms = 0.0;
+    double fused_where_ms = 0.0;
+    // Residual includes batching, row lookup, field refs and callback overhead.
+    double fused_row_overhead_ms = 0.0;
+    double fused_sort_unique_ms = 0.0;
+    CandidateOrderPlan order_plan;
+    AttributeEstimate attribute_estimate;
+    unsigned scan_workers_used = 1;
 };
 
 /** 仅在 QueryRequest::profile_feature_reads=true 时累计。 */
@@ -177,6 +277,105 @@ struct QueryResult {
     FeatureCursorMetrics feature_cursor_metrics;
     bool query_preparation_cache_hit = false;
 };
+
+// Post-execution explanation. The recorded intent can differ from actual
+// index use if validation failed. See QueryResult::fallback_reason for details.
+inline std::string explain_spatial_where(const QueryResult& result) {
+    const auto& m = result.combined_metrics;
+    const auto& t = m.atx_trace;
+    const char* reason = "not_applicable";
+    switch (t.decision) {
+        case AtxDecision::AttributeFirst: reason = "attribute_first"; break;
+        case AtxDecision::DenseSkip: reason = "dense_skip"; break;
+        case AtxDecision::NotApplicable: break;
+        case AtxDecision::Fused: reason = "fused"; break;
+        case AtxDecision::Unavailable: reason = "unavailable"; break;
+        case AtxDecision::LegacySkip: reason = "legacy_skip"; break;
+        case AtxDecision::LegacyProbe: reason = "legacy_probe"; break;
+        case AtxDecision::RequestedSkip: reason = "requested_skip"; break;
+        case AtxDecision::RequestedProbe: reason = "requested_probe"; break;
+        case AtxDecision::CostSkip: reason = "cost_skip"; break;
+        case AtxDecision::CostProbe: reason = "cost_probe"; break;
+        case AtxDecision::InvalidEstimate: reason = "invalid_estimate_use_threshold"; break;
+    }
+    std::string text = result.execution_path + " atx_decision=" + reason +
+        " input_rows=" + std::to_string(t.input_rows) +
+        " used_atx=" + (m.used_attribute_index ? "true" : "false") +
+        " atx_candidates=" + std::to_string(m.attribute_candidate_count) +
+        " spatial_candidates=" + std::to_string(m.spatial_candidate_count) +
+        " tested=" + std::to_string(m.attribute_tested) +
+        " matched=" + std::to_string(m.final_match_count) +
+        " total_ms=" + std::to_string(m.total_ms);
+    if (m.scan_workers_used > 1)
+        text += " scan_workers=" + std::to_string(m.scan_workers_used);
+    const auto& stats = m.attribute_estimate;
+    if (stats.observed_spatial_rows)
+        text += " observed_spatial_rows=" + std::to_string(*stats.observed_spatial_rows);
+    if (stats.joint_samples) {
+        text += " joint_samples=" + std::to_string(stats.joint_samples) +
+                " window_samples=" + std::to_string(stats.window_samples) +
+                " joint_hits=" + std::to_string(stats.joint_hits) +
+                " estimated_joint_rows=" + std::to_string(stats.joint_rows) +
+                " joint_ms=" + std::to_string(stats.joint_ms);
+    }
+    if (stats.samples) {
+        text += " attribute_samples=" + std::to_string(stats.samples) +
+                " null_ratio=" + std::to_string(stats.null_ratio) +
+                " estimated_ndv=" + std::to_string(stats.distinct_values) +
+                " estimated_where_rows=" + std::to_string(stats.estimated_rows) +
+                " stats_build_ms=" + std::to_string(stats.build_ms) +
+                " stats_cache_hit=" + (stats.cache_hit ? "true" : "false");
+    }
+    const auto& order = m.order_plan;
+    if (order.reason != OrderReason::NotApplicable) {
+        const char* label = "unknown";
+        switch (order.reason) {
+            case OrderReason::NotApplicable: break;
+            case OrderReason::Forced: label = "forced"; break;
+            case OrderReason::NoHistory: label = "no_history"; break;
+            case OrderReason::InvalidEstimate: label = "invalid_estimate"; break;
+            case OrderReason::CandidateCap: label = "candidate_cap"; break;
+            case OrderReason::AttributeDensity: label = "attribute_density"; break;
+            case OrderReason::SpatialCheaper: label = "spatial_cost_or_tie"; break;
+            case OrderReason::AttributeCheaper: label = "attribute_cost"; break;
+        }
+        text += std::string(" planned_first=") + (order.attribute_first() ? "atx" : "spatial") +
+                " order_reason=" + label;
+        if (order.spatial_rows >= 0)
+            text += " estimated_spatial_rows=" + std::to_string(order.spatial_rows);
+        if (order.attribute_work_rows >= 0)
+            text += std::string(order.from_sample ? " sampled_plan_rows=" : " prior_atx_rows=") +
+                    std::to_string(order.attribute_rows) +
+                    " read_weight=" + std::to_string(order.read_weight) +
+                    " weighted_atx_rows=" + std::to_string(order.attribute_work_rows) +
+                    " atx_cap=" + std::to_string(order.candidate_cap);
+    }
+    if (!m.intersection_method.empty())
+        text += " intersection=" + m.intersection_method +
+                " intersection_ms=" + std::to_string(m.intersection_ms);
+    const auto& spatial = result.spatial_metrics;
+    if (spatial.point_estimate.samples) {
+        text += " area_ratio=" + std::to_string(spatial.estimated_coverage) +
+                " point_ratio=" + std::to_string(spatial.point_estimate.ratio) +
+                " planning_ratio=" + std::to_string(spatial.point_estimate.planning_ratio(
+                    spatial.estimated_coverage)) +
+                " histogram_build_ms=" + std::to_string(spatial.point_estimate.build_ms);
+    }
+    if (t.direct_us >= 0) {
+        text += std::string(" cost_source=") + (t.prior_samples ? "adaptive" : "caller");
+        text += " direct_us=" + std::to_string(t.direct_us) +
+                " indexed_us=" + std::to_string(t.indexed_us);
+    }
+    if (t.observed_stage_us >= 0) {
+        text += " prior_samples=" + std::to_string(t.prior_samples) +
+                " sampling=" + (t.sampling ? "true" : "false") +
+                " observed_stage_us=" + std::to_string(t.observed_stage_us);
+        if (t.estimated_candidate_ratio >= 0)
+            text += " estimated_candidate_ratio=" + std::to_string(t.estimated_candidate_ratio);
+    }
+    if (!result.fallback_reason.empty()) text += " fallback=" + result.fallback_reason;
+    return text;
+}
 
 /** FeatureCursor 返回的完整对象；几何独立由 WKB-first GeometryValue 承载。 */
 struct QueryFeature {
@@ -281,6 +480,10 @@ public:
      * @return 包含状态、记录和诊断指标的查询结果。
      */
     QueryResult query(const QueryRequest& request);
+    // Optional application-managed snapshot. Contains sampled column values.
+    std::string export_attribute_stats() const;
+    bool import_attribute_stats(const std::string& snapshot);
+    void clear_attribute_stats() { attribute_stats_.reset(); }
     // Exact Int64 index predicate, with the same status/source/cursor guards as query().
     FAST_GDB_READER_API QueryResult query_attribute_int64(
         const std::string& index_name, int64_t value, AttrOp op);
@@ -375,7 +578,43 @@ private:
         SpatialQueryMetrics metrics;
     };
     QueryResult query_bbox_prepared(double xmin, double ymin, double xmax, double ymax,
-                                   SpatialCandidatePlan* prepared);
+                                   SpatialCandidatePlan* prepared, SpatialEstimate estimate = {},
+                                   bool collect_blocks = false);
+    // Engine-local unions of the same bounds used by the sequential filter.
+    // Never substitute these for a validated SPX directory.
+    static constexpr size_t kRowsPerBlock = 64;
+    static constexpr size_t kMaxBlockBytes = 8U * 1024U * 1024U;
+    std::vector<GdbBbox> scan_blocks_;
+    // Per-open, global (before spatial filtering) WHERE bits from one
+    // complete dense source scan. Used only to prune, never as final hits.
+    std::vector<uint64_t> scan_masks_;
+    std::string scan_clause_;
+    static bool append_scan_bound(std::vector<GdbBbox>& blocks, size_t index,
+                                  const std::optional<GdbBbox>& bounds);
+    std::optional<QueryResult> cold_joint_scan(const QueryRequest& request,
+        const CompiledWhere& expression, const FieldDescriptor& geometry,
+        size_t field, size_t rows, double coverage, SpatialEstimate estimate);
+    struct PointHistogram;
+    std::shared_ptr<const PointHistogram> point_histogram_;
+    struct ScanRate {
+        double ms_per_row = 0;
+        unsigned samples = 0;
+        void learn(double ms, size_t rows);
+    };
+    ScanRate scattered_, contiguous_;
+    struct WindowCount {
+        double xmin, ymin, xmax, ymax;
+        size_t rows;
+        bool matches(const QueryRequest& r) const {
+            return xmin == r.xmin && ymin == r.ymin && xmax == r.xmax && ymax == r.ymax;
+        }
+    };
+    std::vector<WindowCount> window_counts_;
+    std::shared_ptr<const detail::IntegerStats> attribute_stats_;
+    AttributeEstimate estimate_attribute(const CompiledWhere& expression);
+    std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;
+    bool histogram_failed_ = false;
+    SpatialEstimate estimate_points(const QueryRequest& request);
     const FieldDescriptor* geometry_field() const;
     bool feature_intersects(RowSlot fid,
                             double xmin, double ymin,
@@ -391,6 +630,24 @@ private:
     uint64_t register_feature_cursor() noexcept;
     void release_feature_cursor(uint64_t generation) noexcept;
     bool feature_cursor_active() const noexcept;
+
+    // Per-open engine. Cache only exact query shapes, never FIDs or result data.
+    struct AtxHistory {
+        std::string clause;
+        double xmin, ymin, xmax, ymax;
+        size_t rows;
+        size_t direct_count = 0, indexed_count = 0;
+        double direct_us = -1, indexed_us = -1, ratio = -1;
+        bool matches(const QueryRequest&, size_t) const;
+    };
+    std::vector<AtxHistory> atx_history_;
+    struct AtxCardinality {
+        std::string clause;
+        size_t candidates;
+    };
+    std::vector<AtxCardinality> atx_cardinalities_;
+    AtxTrace adaptive_atx(const QueryRequest&, size_t, bool) const;
+    void observe_atx(const QueryRequest&, const QueryResult&);
 
     /** 引擎重开代次与单游标租约状态。 */
     struct CursorControl {

@@ -450,13 +450,13 @@ TEST(SpatialSourceCacheTest, LruAndByteBudgetEvictionKeepExistingReadersValid) {
     // must evict by bytes even though the entry-count limit is not reached.
     SpatialSourceCache measure;
     ASSERT_NE(measure.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
-    SpatialSourceCache small(measure.bytes());
-    ASSERT_NE(small.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
+    SpatialSourceCache limited_cache(measure.bytes());
+    ASSERT_NE(limited_cache.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
     ++key.field;
-    ASSERT_NE(small.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
-    EXPECT_EQ(small.entries(), 1U); EXPECT_EQ(small.bytes(), measure.bytes());
+    ASSERT_NE(limited_cache.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
+    EXPECT_EQ(limited_cache.entries(), 1U); EXPECT_EQ(limited_cache.bytes(), measure.bytes());
     --key.field;
-    ASSERT_NE(small.get_or_build(fixture.path.string(), key, fixture.input, &hit).index, nullptr);
+    ASSERT_NE(limited_cache.get_or_build(fixture.path.string(), key, fixture.input, &hit).index, nullptr);
     EXPECT_FALSE(hit);
     SpatialSourceCache disabled(0);
     EXPECT_NE(disabled.get_or_build(fixture.path.string(), key, fixture.input).index, nullptr);
@@ -510,4 +510,137 @@ TEST(SpatialSourceCacheTest, CatalogCopiesShareProofsButRescanStartsEmptyEvenFor
     ASSERT_NE(rebuilt.index, nullptr);
     EXPECT_FALSE(hit); EXPECT_NE(rebuilt.index, built.index);
     std::filesystem::remove_all(root);
+}
+
+TEST(SpatialSourceIndexTest, SharedMappingUsesOnlyOneCanonicalScanAndRejectsStaleSources) {
+    for (uint32_t version : {1U, 2U}) {
+        Fixture fixture(version);
+        fixture.input.allow_shared_leaves = true;
+        fixture.input.read_bounds = [](const auto&, auto&) { ADD_FAILURE(); return false; };
+        const auto scan = fixture.input.scan_source;
+        size_t scans = 0;
+        bool stable = true;
+        fixture.input.source_stable = [&] { return stable; };
+        fixture.input.scan_source = [&](const auto& callback) {
+            ++scans;
+            return scan(callback);
+        };
+        const auto built = SpatialSourceIndex::build(fixture.path.string(), fixture.input);
+        ASSERT_NE(built.index, nullptr);
+        EXPECT_EQ(scans, 1U);
+        std::vector<RowSlot> hits;
+        ASSERT_TRUE(built.index->query({75, 75, 76, 76}, fixture.input.source_stable, hits));
+        EXPECT_EQ(hits, (std::vector<RowSlot>{0, 1}));
+        fixture.input.scan_source = [&](const auto& callback) {
+            const bool ok = scan(callback);
+            stable = false;
+            return ok;
+        };
+        EXPECT_EQ(SpatialSourceIndex::build(fixture.path.string(), fixture.input).index, nullptr);
+        for (int damage : {1, 2, 3, 4}) {
+            Fixture broken(version, damage);
+            broken.input.allow_shared_leaves = true;
+            EXPECT_EQ(SpatialSourceIndex::build(broken.path.string(), broken.input).index, nullptr);
+        }
+    }
+}
+
+TEST(SpatialSourceIndexTest, OversizedReverseMapKeepsThePerLeafProof) {
+    Fixture fixture;
+    fixture.input.allow_shared_leaves = true;
+    fixture.input.slots = SpatialSourceDirectoryBuilder::kMaxSlots;
+    const auto read = fixture.input.read_bounds;
+    size_t reads = 0;
+    fixture.input.read_bounds = [&](const auto& fids, auto& output) {
+        ++reads;
+        return read(fids, output);
+    };
+    const auto built = SpatialSourceIndex::build(fixture.path.string(), fixture.input);
+    ASSERT_NE(built.index, nullptr);
+    EXPECT_EQ(reads, 2U);
+    std::vector<RowSlot> hits;
+    ASSERT_TRUE(built.index->query({300, 300, 300, 300}, fixture.input.source_stable, hits));
+    EXPECT_EQ(hits, (std::vector<RowSlot>{2}));
+}
+
+TEST(SpatialSourceTableTest, XYBoundsUseActualVerticesAcrossPartsAndRejectTruncation) {
+    GdbGeomDecoder decoder(10, -5, 2, 0, 1, 0, 1, false, false);
+    for (uint8_t type : {3, 50, 8, 53}) {
+        const bool line = type == 3 || type == 50;
+        std::vector<uint8_t> blob{type, 4};
+        if (line) blob.push_back(2);
+        blob.insert(blob.end(), {0, 0, 0, 0}); // Deliberately misleading stored bbox.
+        if (line) blob.push_back(2);
+        for (int delta : {100, -200, 20, 230, -400, -10, 8, 60})
+            write_varint(blob, delta);
+        const auto box = decoder.try_xy_bounds(blob.data(), blob.size());
+        ASSERT_TRUE(box.has_value());
+        EXPECT_DOUBLE_EQ(box->xmin, -130.0);
+        EXPECT_DOUBLE_EQ(box->xmax, 70.0);
+        EXPECT_DOUBLE_EQ(box->ymin, -105.0);
+        EXPECT_DOUBLE_EQ(box->ymax, 35.0);
+        for (size_t length = 0; length < blob.size(); ++length)
+            EXPECT_FALSE(decoder.try_xy_bounds(blob.data(), length).has_value());
+        if (line) {
+            blob[7] = 4; // Leaves an empty final part.
+            EXPECT_FALSE(decoder.try_xy_bounds(blob.data(), blob.size()).has_value());
+        }
+    }
+    for (uint8_t type : {1, 52}) {
+        const uint8_t point[] = {type, 5, 7};
+        const auto box = decoder.try_xy_bounds(point, sizeof(point));
+        ASSERT_TRUE(box.has_value());
+        EXPECT_DOUBLE_EQ(box->xmin, 12.0);
+        EXPECT_DOUBLE_EQ(box->ymax, -2.0);
+    }
+}
+
+TEST(SpatialSourceTableTest, XYBoundsNeverBypassOverflowOrExtraOrdinateChecks) {
+    GdbGeomDecoder decoder(0, 0, 1, 0, 1, 0, 1, false, false);
+    const auto invalid = [&](const std::vector<uint8_t>& blob) {
+        EXPECT_FALSE(decoder.try_xy_bounds(blob.data(), blob.size()).has_value());
+        FieldRef geometry;
+        geometry.type = FieldType::Geometry;
+        geometry.data = blob.data();
+        geometry.byte_len = blob.size();
+        std::optional<GdbBbox> bounds;
+        EXPECT_FALSE(decode_spatial_source_bounds(geometry, decoder, bounds));
+        EXPECT_FALSE(bounds.has_value());
+    };
+    std::vector<uint8_t> point{1};
+    write_varuint(point, std::numeric_limits<uint64_t>::max());
+    point.push_back(1);
+    invalid(point);
+    std::vector<uint8_t> line{3, 2, 1, 0, 0, 0, 0};
+    write_varint(line, std::numeric_limits<int64_t>::max());
+    line.insert(line.end(), {0, 1, 0});
+    invalid(line);
+    invalid({9, 1, 1});   // Missing point Z.
+    invalid({21, 1, 1});  // Missing point M.
+    const auto curve = build_curve_payload();
+    EXPECT_FALSE(decoder.try_xy_bounds(curve.data(), curve.size()).has_value());
+    const uint8_t empty[] = {1, 0, 0};
+    EXPECT_FALSE(decoder.try_xy_bounds(empty, sizeof(empty)).has_value());
+}
+
+TEST(SpatialSourceTableTest, RingBoundsPreserveTopologyChecksAndIgnoreStoredEnvelope) {
+    GdbGeomDecoder decoder(0, 0, 1, 0, 1, 0, 1, false, false);
+    const auto polygon = [&](const std::vector<int>& deltas, std::optional<GdbBbox>& box) {
+        std::vector<uint8_t> blob{5, 6, 1, 0, 0, 0, 0};
+        for (int delta : deltas) write_varint(blob, delta);
+        FieldRef field;
+        field.type = FieldType::Geometry;
+        field.data = blob.data();
+        field.byte_len = blob.size();
+        return decode_spatial_source_bounds(field, decoder, box);
+    };
+    std::optional<GdbBbox> bounds;
+    // Closed rectangle with a duplicated consecutive vertex.
+    ASSERT_TRUE(polygon({0,0, 0,5, 0,0, 8,0, 0,-5, -8,0}, bounds));
+    ASSERT_TRUE(bounds.has_value());
+    EXPECT_DOUBLE_EQ(bounds->xmax, 8.0);
+    EXPECT_DOUBLE_EQ(bounds->ymax, 5.0);
+    // Same envelope, but the two diagonals cross.
+    EXPECT_FALSE(polygon({0,0, 8,5, 0,0, -8,0, 8,-5, -8,0}, bounds));
+    EXPECT_FALSE(bounds.has_value());
 }

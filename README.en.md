@@ -6,6 +6,15 @@ fast-gdb is a read-only C++17 library for ESRI FileGDB vector data. It supports 
 
 For new applications, link **`fast_gdb::unified`**. You can read local `.gdb` directories without GDAL. With GDAL enabled, `Auto` can route some queries to OpenFileGDB before returning a cursor. The build also provides the optional read-only `FastFileGDB` driver. S3 routing is experimental. See the [capability matrix](docs/gdal/01_GDAL功能对比矩阵.md).
 
+## Selective indexed filters
+
+For a combined spatial and attribute query with a selective ATX filter, try
+`SpatialWhereOptionsV1` with both `auto_order` and `sample_attributes` set to true.
+Pass these hints to `layer.open_cursor_with_options(q, hints)`. Inspect
+`cursor.value().query_report().execution_path` after a successful open.
+Sampling adds work and the planner may still choose the spatial path.
+The default strategy is unchanged. See the [ABI 2 upgrade notes](docs/governance/releases/v1.0.1.md).
+
 ## Run your first query
 
 You need CMake 3.15+ and a C++17 compiler. Run these Bash commands from the repository root to build the [standalone example](examples/unified_reader/main.cpp) against the installed package and query the bundled sample. This build needs neither GDAL nor GoogleTest.

@@ -118,17 +118,10 @@ void compute_ring_metrics(RingModel& ring) {
 }
 
 void normalize_points(RingModel& ring) {
-    PointSequence normalized;
-    normalized.reserve(ring.points.size());
-    for (const auto& point : ring.points) {
-        if (normalized.empty() || !same_xy(normalized.back(), point))
-            normalized.push_back(point);
-    }
-    while (normalized.size() > 1 &&
-           same_xy(normalized.front(), normalized.back())) {
-        normalized.pop_back();
-    }
-    ring.points.swap(normalized);
+    auto& points = ring.points;
+    points.erase(std::unique(points.begin(), points.end(), same_xy), points.end());
+    while (points.size() > 1 && same_xy(points.front(), points.back()))
+        points.pop_back();
     compute_ring_metrics(ring);
 }
 
@@ -152,8 +145,86 @@ bool same_ring(const PointSequence& lhs, const PointSequence& rhs) {
     return false;
 }
 
+// Keep edges in source order so the first reported topology error is stable.
+// The inclusive boxes only prune disjoint ranges; the original integer
+// predicate still decides contacts, overlaps and crossings.
+class EdgeRanges {
+    static constexpr size_t leaf_size = 12;
+    struct Node {
+        GridBbox bounds;
+        size_t first = 0, last = 0, right = 0;
+    };
+    const PointSequence& points_;
+    std::vector<Node> nodes_;
+
+    size_t build(size_t first, size_t last) {
+        const auto id = nodes_.size();
+        nodes_.push_back({});
+        Node n;
+        n.first = first;
+        n.last = last;
+        if (last - first <= leaf_size) {
+            for (size_t i = first; i < last; ++i) n.bounds.expand(points_[i]);
+            n.bounds.expand(points_[last % points_.size()]);
+        } else {
+            const auto split = first + (last - first) / 2;
+            const auto left = build(first, split);
+            n.right = build(split, last);
+            n.bounds = nodes_[left].bounds;
+            const auto& b = nodes_[n.right].bounds;
+            n.bounds.expand({b.xmin, b.ymin});
+            n.bounds.expand({b.xmax, b.ymax});
+        }
+        nodes_[id] = n;
+        return id;
+    }
+
+    template<class Visit>
+    bool visit(size_t id, size_t start, const GridBbox& box, const Visit& fn) const {
+        const auto& n = nodes_[id];
+        if (n.last <= start || n.bounds.disjoint(box)) return true;
+        if (n.right)
+            return visit(id + 1, start, box, fn) && visit(n.right, start, box, fn);
+        for (size_t i = std::max(start, n.first); i < n.last; ++i)
+            if (!fn(i)) return false;
+        return true;
+    }
+public:
+    explicit EdgeRanges(const PointSequence& points) : points_(points) {
+        if (points.size() >= 48) build(0, points.size());
+    }
+
+    SegmentRelation first_contact(const GridPoint& a, const GridPoint& b,
+                                  size_t start, bool skip_closing) const {
+        SegmentRelation found = SegmentRelation::Disjoint;
+        const auto check = [&](size_t j) {
+            const auto next = (j + 1) % points_.size();
+            if (skip_closing && next == 0) return true;
+            const auto& c = points_[j];
+            const auto& d = points_[next];
+            if (std::max(a.x,b.x) < std::min(c.x,d.x) ||
+                std::max(c.x,d.x) < std::min(a.x,b.x) ||
+                std::max(a.y,b.y) < std::min(c.y,d.y) ||
+                std::max(c.y,d.y) < std::min(a.y,b.y)) return true;
+            found = segment_relation(a, b, c, d);
+            return found == SegmentRelation::Disjoint;
+        };
+        if (nodes_.empty()) {
+            for (size_t j = start; j < points_.size(); ++j)
+                if (!check(j)) break;
+        } else {
+            GridBbox box;
+            box.expand(a);
+            box.expand(b);
+            visit(0, start, box, check);
+        }
+        return found;
+    }
+};
+
 TopologyStatus validate_self(RingModel& ring) {
     const size_t count = ring.points.size();
+    const EdgeRanges edges(ring.points);
     for (size_t i = 0; i < count; ++i) {
         const auto& a = ring.points[i];
         const auto& b = ring.points[(i + 1) % count];
@@ -161,21 +232,14 @@ TopologyStatus validate_self(RingModel& ring) {
             ring.status = RingStatus::SelfTouching;
             return TopologyStatus::TouchingRings;
         }
-        for (size_t j = i + 1; j < count; ++j) {
-            if (j == i || j == (i + 1) % count ||
-                i == (j + 1) % count)
-                continue;
-            const auto relation = segment_relation(
-                a, b, ring.points[j], ring.points[(j + 1) % count]);
-            if (relation == SegmentRelation::Cross ||
-                relation == SegmentRelation::Overlap) {
-                ring.status = RingStatus::SelfIntersecting;
-                return TopologyStatus::SelfIntersection;
-            }
-            if (relation == SegmentRelation::Touch) {
-                ring.status = RingStatus::SelfTouching;
-                return TopologyStatus::TouchingRings;
-            }
+        const auto relation = edges.first_contact(a, b, i + 2, i == 0);
+        if (relation == SegmentRelation::Cross || relation == SegmentRelation::Overlap) {
+            ring.status = RingStatus::SelfIntersecting;
+            return TopologyStatus::SelfIntersection;
+        }
+        if (relation == SegmentRelation::Touch) {
+            ring.status = RingStatus::SelfTouching;
+            return TopologyStatus::TouchingRings;
         }
     }
     return TopologyStatus::Valid;
@@ -185,19 +249,15 @@ TopologyStatus validate_pair(const RingModel& lhs, const RingModel& rhs) {
     if (lhs.bbox.disjoint(rhs.bbox)) return TopologyStatus::Valid;
     if (same_ring(lhs.points, rhs.points))
         return TopologyStatus::DuplicateRing;
+    const EdgeRanges edges(rhs.points);
     for (size_t i = 0; i < lhs.points.size(); ++i) {
         const auto& a = lhs.points[i];
         const auto& b = lhs.points[(i + 1) % lhs.points.size()];
-        for (size_t j = 0; j < rhs.points.size(); ++j) {
-            const auto relation = segment_relation(
-                a, b, rhs.points[j],
-                rhs.points[(j + 1) % rhs.points.size()]);
-            if (relation == SegmentRelation::Cross)
-                return TopologyStatus::SelfIntersection;
-            if (relation == SegmentRelation::Touch ||
-                relation == SegmentRelation::Overlap)
-                return TopologyStatus::TouchingRings;
-        }
+        const auto relation = edges.first_contact(a, b, 0, false);
+        if (relation == SegmentRelation::Cross)
+            return TopologyStatus::SelfIntersection;
+        if (relation != SegmentRelation::Disjoint)
+            return TopologyStatus::TouchingRings;
     }
     return TopologyStatus::Valid;
 }
@@ -224,15 +284,23 @@ int orientation(const GridPoint& a, const GridPoint& b,
 
 bool point_on_segment(const GridPoint& point, const GridPoint& a,
                       const GridPoint& b) {
-    if (orientation(a, b, point) != 0) return false;
     return point.x >= std::min(a.x, b.x) &&
            point.x <= std::max(a.x, b.x) &&
            point.y >= std::min(a.y, b.y) &&
-           point.y <= std::max(a.y, b.y);
+           point.y <= std::max(a.y, b.y) &&
+           orientation(a, b, point) == 0;
 }
 
 SegmentRelation segment_relation(const GridPoint& a, const GridPoint& b,
                                  const GridPoint& c, const GridPoint& d) {
+    // Strict separation only. Shared edges and endpoints still need
+    // the exact integer orientation and overlap tests below.
+    if (std::max(a.x, b.x) < std::min(c.x, d.x) ||
+        std::max(c.x, d.x) < std::min(a.x, b.x) ||
+        std::max(a.y, b.y) < std::min(c.y, d.y) ||
+        std::max(c.y, d.y) < std::min(a.y, b.y))
+        return SegmentRelation::Disjoint;
+
     const int o1 = orientation(a, b, c);
     const int o2 = orientation(a, b, d);
     const int o3 = orientation(c, d, a);

@@ -3,6 +3,7 @@
 
 #include "query_engine.h"
 #include "query_engine_internal.h"
+#include <cmath>
 
 #include "attribute_index_binding.h"
 #include "catalog_resolver.h"
@@ -176,6 +177,17 @@ bool QueryEngine::open() {
         ++cursor_control_->open_generation;
     }
     opened_ = false;
+    atx_history_.clear();
+    atx_cardinalities_.clear();
+    point_histogram_.reset();
+    attribute_stats_.reset();
+    scattered_ = contiguous_ = {};
+    window_counts_.clear();
+    spatial_proof_.reset();
+    std::vector<GdbBbox>().swap(scan_blocks_);
+    std::vector<uint64_t>().swap(scan_masks_);
+    scan_clause_.clear();
+    histogram_failed_ = false;
     parser_.reset();
     source_tablx_identity_.reset();
     capabilities_ = CapabilityReport{};
@@ -220,6 +232,13 @@ bool QueryEngine::open() {
 // ────────────────────────────────────────────────
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
+void QueryEngine::ScanRate::learn(double ms, size_t rows) {
+    if (rows < 256 || !std::isfinite(ms) || ms <= 0) return;
+    const double rate = ms / rows;
+    ms_per_row = samples ? 0.75 * ms_per_row + 0.25 * rate : rate;
+    if (samples < 2) ++samples;
+}
+
 QueryResult QueryEngine::query(const QueryRequest& request) {
     return query_impl(request, std::nullopt);
 }
@@ -269,6 +288,13 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
     }
 
     QueryResult result;
+    // Avoid sampling or opening an index for an already cancelled joint query.
+    if (request.kind == QueryKind::SpatialWhere && request.cancel_requested &&
+        request.cancel_requested()) {
+        result.status = QueryStatus::Cancelled;
+        result.error = "query cancelled";
+        return result;
+    }
     switch (request.kind) {
         case QueryKind::ReadByFid: {
             result.execution_path = kPathReadByFid;
@@ -305,7 +331,55 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
     }
     if (check_sources && !source_current()) return changed_result();
     classify_query_status(request, result);
-    return apply_request_options(std::move(result), request, parser_.get());
+    auto output = apply_request_options(std::move(result), request, parser_.get());
+    if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::Adaptive &&
+        output.status == QueryStatus::Ok)
+        observe_atx(request, output);
+    if (request.kind == QueryKind::SpatialWhere && request.calibrate_order &&
+        request.atx_policy == AtxPolicy::AutoOrder && !request.profile_fused_scan &&
+        output.status == QueryStatus::Ok) {
+        const auto& m = output.combined_metrics;
+        if (output.execution_path == "spatial-where:atx-first" ||
+            output.execution_path == "spatial-where:source-mask")
+            scattered_.learn(m.fused_candidate_scan_ms, m.fused_candidate_count);
+        else if (output.execution_path == "spatial-where:cold-fused")
+            contiguous_.learn(m.fused_candidate_scan_ms, m.fused_candidate_count);
+        else if (output.execution_path == "spatial-where:scan-blocks" &&
+                 m.fused_candidate_count == output.spatial_metrics.candidate_count)
+            contiguous_.learn(m.fused_candidate_scan_ms, m.fused_candidate_count);
+    }
+    // Only complete spatial stages are independent of WHERE. Masks, sparse
+    // blocks and ATX-first have already discarded some window members.
+    if (request.kind == QueryKind::SpatialWhere && request.use_window_feedback &&
+        request.atx_policy == AtxPolicy::AutoOrder && output.status == QueryStatus::Ok &&
+        !request.cancel_requested && !request.max_result_features &&
+        (!output.combined_metrics.fused_spatial_attribute_scan ||
+         output.execution_path == "spatial-where:cold-fused" ||
+         output.execution_path == "spatial-where:spatial-candidates")) {
+        const size_t rows = output.combined_metrics.spatial_match_count;
+        auto found = std::find_if(window_counts_.begin(), window_counts_.end(),
+            [&](const WindowCount& item) { return item.matches(request); });
+        if (found != window_counts_.end()) found->rows = rows;
+        else {
+            if (window_counts_.size() == 16) window_counts_.erase(window_counts_.begin());
+            window_counts_.push_back({request.xmin, request.ymin, request.xmax, request.ymax, rows});
+        }
+    }
+    // Only learn global counts from complete validated index reads. Neither
+    // pagination nor the spatial window changes this pre-intersection count.
+    if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::AutoOrder &&
+        output.status == QueryStatus::Ok && output.combined_metrics.used_attribute_index &&
+        request.where_clause.size() <= 4096) {
+        auto it = std::find_if(atx_cardinalities_.begin(), atx_cardinalities_.end(),
+            [&](const auto& item) { return item.clause == request.where_clause; });
+        const size_t n = output.combined_metrics.attribute_candidate_count;
+        if (it != atx_cardinalities_.end()) it->candidates = n;
+        else {
+            if (atx_cardinalities_.size() == 16) atx_cardinalities_.erase(atx_cardinalities_.begin());
+            atx_cardinalities_.push_back({request.where_clause, n});
+        }
+    }
+    return output;
 }
 
 bool QueryEngine::source_current() const {
@@ -409,8 +483,8 @@ std::vector<RowSlot> QueryEngine::query_bbox(
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 QueryResult QueryEngine::query_spatial(const QueryRequest& request) {
-    QueryResult result = query_bbox_unified(
-        request.xmin, request.ymin, request.xmax, request.ymax);
+    QueryResult result = query_bbox_prepared(
+        request.xmin, request.ymin, request.xmax, request.ymax, nullptr, estimate_points(request));
 
     // 对外保留历史 SpatialBbox execution_path 名称，内部 model 路径不泄露。
     if (result.execution_path == kPathBboxModelInvalid) {

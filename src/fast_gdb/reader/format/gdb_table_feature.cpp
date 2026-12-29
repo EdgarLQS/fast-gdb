@@ -269,7 +269,7 @@ bool GdbTableParser::read_feature_by_fid_wkb_internal(
             const int max_present_bits = std::min(
                 nullable_count, static_cast<int>(bitmap_bytes * 8U));
             for (int present_bits = max_present_bits;
-                 present_bits >= 0;
+                 present_bits >= minimum_present_bits(bitmap_bytes);
                  --present_bits) {
                 FeatureRecord candidate;
                 candidate.fid = fid;
@@ -415,10 +415,13 @@ bool GdbTableParser::read_feature_by_fid_wkb_internal(
                     }
 
                     if (valid && reader.tell() <= blob_length) {
-                        const size_t padding = blob_length - reader.tell();
-                        if (is_zero_padding(row_data + reader.tell(),
-                                            row_data + blob_length) &&
-                            padding < best_padding) {
+                        size_t padding = blob_length - reader.tell();
+                        if (!is_zero_padding(row_data + reader.tell(), row_data + blob_length)) {
+                            if (!allow_managed_row_tail(header_.version, fields_, nullable_count,
+                                    present_bits, row_data, reader.tell(), padding)) continue;
+                            padding = blob_length;
+                        }
+                        if (padding < best_padding) {
                             best_padding = padding;
                             best_record = std::move(candidate);
                             best_geometry = candidate_geometry;

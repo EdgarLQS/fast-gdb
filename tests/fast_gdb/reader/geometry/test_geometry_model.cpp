@@ -701,3 +701,66 @@ TEST(QueryGridBboxTest, RoundTripsDecodedVerticesAcrossCoordinateScales) {
         }
     }
 }
+
+TEST(GeometryModelDecoder, WindowParityHandlesTouchesHolesAndIslands) {
+    const auto outer = square(0, 0, 20, 20);
+    const auto hole = square(3, 3, 12, 12);
+    const auto island = square(5, 5, 7, 7);
+    const auto adjacent = square(20, 20, 25, 25);
+    const std::vector<PointSequence> rings{hole, adjacent, outer, island};
+    EXPECT_TRUE(SpatialPredicate::rings_intersect_bbox(rings, {20,20,20,20}));
+    EXPECT_TRUE(SpatialPredicate::rings_intersect_bbox(rings, {21,21,22,22}));
+    EXPECT_TRUE(SpatialPredicate::rings_intersect_bbox(rings, {6,6,6,6}));
+    EXPECT_FALSE(SpatialPredicate::rings_intersect_bbox(rings, {8,8,9,9}));
+    EXPECT_FALSE(SpatialPredicate::rings_intersect_bbox(rings, {26,26,27,27}));
+    EXPECT_FALSE(PolygonTopologyBuilder().build(rings).valid());
+    auto decoder = make_decoder();
+    const auto blob = build_polygon_with_hole_and_island();
+    bool hit = true;
+    EXPECT_EQ(decoder.intersects_window(blob.data(), blob.size()-1, 1,1,2,2,hit),
+              GeometryStatus::InvalidEncoding);
+    EXPECT_FALSE(hit);
+}
+
+TEST(PolygonTopologyContract, LargeEdgeRangesKeepClosingEdgeAndContacts) {
+    PointSequence ring;
+    for (int i = 0; i < 256; ++i) ring.push_back({i, 0});
+    ring.push_back({255, 100});
+    ring.push_back({0, 100});
+    PolygonTopologyBuilder builder;
+    EXPECT_TRUE(builder.build({ring, square(2,2,4,4)}).valid());
+    EXPECT_EQ(builder.build({square(-1,25,1,27), ring}).status,
+              TopologyStatus::SelfIntersection);
+    EXPECT_EQ(builder.build({square(-1,25,0,27), ring}).status,
+              TopologyStatus::TouchingRings);
+    ring.push_back({128, -1});
+    EXPECT_EQ(builder.build({ring}).status, TopologyStatus::SelfIntersection);
+}
+
+TEST(QueryGridBboxTest, MultipartPeekIncludesPreciselyDecodedUpperVertex) {
+    // A two-vertex polyline. 1/1000 + 9/1000 rounds below 10/1000.
+    std::vector<uint8_t> line{3, 2, 1};
+    write_bbox(line, 1, 1, 9, 9);
+    for (const auto delta : {1, 1, 9, 9}) write_varint(line, delta);
+    auto decoder = make_decoder();
+    const auto box = decoder.peek_bbox(line.data(), line.size());
+    ASSERT_TRUE(box);
+    const double end = 10.0 / 1000.0;
+    EXPECT_EQ(box->xmax, end);
+    EXPECT_EQ(box->ymax, end);
+    EXPECT_TRUE(decoder.model_intersects_bbox(line.data(), line.size(), end, end, end, end));
+    EXPECT_TRUE(decoder.intersects_with_peek(line.data(), line.size(), end, end, end, end));
+    const auto outside = std::nextafter(end, 1.0);
+    EXPECT_FALSE(decoder.intersects_with_peek(line.data(), line.size(),
+                                             outside, end, outside, end));
+}
+
+TEST(QueryGridBboxTest, PeekRejectsOverflowingGridEndpoints) {
+    auto decoder = make_decoder();
+    for (bool horizontal : {true, false}) {
+        std::vector<uint8_t> line{3, 2, 1};
+        const auto maximum = std::numeric_limits<uint64_t>::max();
+        write_bbox(line, 1, 1, horizontal ? maximum : 0, horizontal ? 0 : maximum);
+        EXPECT_FALSE(decoder.peek_bbox(line.data(), line.size()));
+    }
+}

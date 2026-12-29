@@ -60,10 +60,17 @@ else()
 endif()
 
 if(TARGET fast_gdb_runtime)
+    # Release 1.0.1 changes the Reader layout. Keep the binary major independent
+    # of the distribution version, including Mach-O compatibility/current versions.
+    set(_fast_gdb_abi 2)
+    # Windows loaders ignore SOVERSION. Keep the DLL and import library distinct.
+    if(WIN32)
+        set_target_properties(fast_gdb_runtime PROPERTIES OUTPUT_NAME "fast_gdb_runtime-${_fast_gdb_abi}")
+    endif()
     set_target_properties(fast_gdb_runtime PROPERTIES
         EXPORT_NAME runtime
-        VERSION ${PROJECT_VERSION}
-        SOVERSION ${PROJECT_VERSION_MAJOR}
+        VERSION "${_fast_gdb_abi}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}"
+        SOVERSION ${_fast_gdb_abi}
         INTERFACE_INCLUDE_DIRECTORIES
             "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/fast_gdb/unified>;$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/fast_gdb/unified>")
     set_target_properties(fast_gdb_unified PROPERTIES EXPORT_NAME unified)
@@ -215,7 +222,8 @@ if(TARGET fast_gdb_adaptive)
 endif()
 
 set(FAST_GDB_CONFIG_WITH_GDAL ${FAST_GDB_WITH_GDAL})
-set(FAST_GDB_CONFIG_WITH_THREADS ${FAST_GDB_BUILD_ADAPTIVE_READER})
+# The native static Reader exports Threads::Threads for parallel scans.
+set(FAST_GDB_CONFIG_WITH_THREADS ON)
 configure_package_config_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/cmake/fast_gdbConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/fast_gdbConfig.cmake
@@ -223,7 +231,7 @@ configure_package_config_file(
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/fast_gdbConfigVersion.cmake
     VERSION ${PROJECT_VERSION}
-    COMPATIBILITY SameMajorVersion)
+    COMPATIBILITY ExactVersion)
 
 install(EXPORT fast_gdbTargets
     FILE fast_gdbTargets.cmake

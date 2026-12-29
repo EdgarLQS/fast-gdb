@@ -144,6 +144,7 @@ struct CursorState {
     BackendReport report;
     ConsistencyReport consistency;
     QueryReport query_report;
+    std::string spatial_where_details;
     std::optional<Feature> prefetched;
     bool closed = false;
     std::function<bool()> cancel_requested;
@@ -206,9 +207,11 @@ std::uint64_t feature_bytes(const Feature& feature);
 Result<QueryPlan> plan_query(const detail::LayerState& state, const Query& query);
 using CursorResult = Result<std::shared_ptr<detail::CursorState>>;
 Result<FeatureCursor> open_cursor_for_state(
-    const std::shared_ptr<detail::LayerState>& state, const Query& query);
+    const std::shared_ptr<detail::LayerState>& state, const Query& query,
+    const SpatialWhereOptionsV1& hints);
 CursorResult open_fast_cursor(
-    const std::shared_ptr<detail::LayerState>& state, const Query& query);
+    const std::shared_ptr<detail::LayerState>& state, const Query& query,
+    const SpatialWhereOptionsV1& hints);
 Result<BoundedBinaryValue> read_fast_binary_field_by_fid(
     const std::shared_ptr<detail::LayerState>& state, explorgdb::RowSlot row_slot,
     std::string_view field_name, std::uint64_t max_bytes);

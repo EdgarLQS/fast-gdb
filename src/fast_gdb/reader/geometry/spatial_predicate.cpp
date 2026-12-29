@@ -335,6 +335,24 @@ QueryGridBbox QueryGridBbox::from_world(
         world_bound_to_grid(ymax, transform.y_origin, transform.xy_scale, false)};
 }
 
+// A connected box that misses every boundary is entirely in one face.
+// One corner then decides membership by the even-odd rule, independent of
+// orientation, ring order, nesting depth or isolated point contacts.
+bool SpatialPredicate::rings_intersect_bbox(std::vector<PointSequence> rings,
+                                            const QueryGridBbox& box) {
+    bool inside = false;
+    for (auto& points : rings) {
+        if (line_intersects_bbox(points, box, true)) return true;
+        RingModel ring;
+        ring.points = std::move(points);
+        for (const auto& p : ring.points) ring.bbox.expand(p);
+        const auto location = point_in_ring_xy(box.xmin, box.ymin, ring);
+        if (location == PointRingLocation::Boundary) return true;
+        if (location == PointRingLocation::Inside) inside = !inside;
+    }
+    return inside;
+}
+
 bool SpatialPredicate::intersects_bbox(const GeometryModel& geometry,
                                        const QueryGridBbox& bbox) {
     if (!geometry.valid() || geometry.is_empty() ||

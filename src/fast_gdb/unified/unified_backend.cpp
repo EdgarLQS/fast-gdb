@@ -22,7 +22,7 @@ CursorResult prefetch(CursorResult opened) {
 }
 
 CursorResult select_cursor(const std::shared_ptr<detail::LayerState>& state,
-                           const Query& query) {
+                           const Query& query, const SpatialWhereOptionsV1& hints) {
     auto plan = plan_query(*state, query);
     if (!plan) return plan.error();
 #if defined(FAST_GDB_UNIFIED_WITH_GDAL)
@@ -33,7 +33,7 @@ CursorResult select_cursor(const std::shared_ptr<detail::LayerState>& state,
     if (plan.value().backend == Backend::GdalOpenFileGDB) {
         return prefetch(open_gdal_cursor(state, query, GdalCursorMode::QueryFallback));
     }
-    auto fast = prefetch(open_fast_cursor(state, query));
+    auto fast = prefetch(open_fast_cursor(state, query, hints));
     if (fast || options.backend != BackendPreference::Auto) return fast;
     if (fast.error().code == ErrorCode::Unsupported) {
         return prefetch(open_gdal_cursor(
@@ -46,7 +46,7 @@ CursorResult select_cursor(const std::shared_ptr<detail::LayerState>& state,
     }
     return fast.error();
 #else
-    return prefetch(open_fast_cursor(state, query));
+    return prefetch(open_fast_cursor(state, query, hints));
 #endif
 }
 
@@ -93,11 +93,12 @@ Result<QueryPlan> plan_query(const detail::LayerState& state, const Query& query
 }
 
 Result<FeatureCursor> open_cursor_for_state(
-        const std::shared_ptr<detail::LayerState>& state, const Query& query) {
+        const std::shared_ptr<detail::LayerState>& state, const Query& query,
+        const SpatialWhereOptionsV1& hints) {
     // 在尝试原生后端和回退之间也要阻止 refresh()，失败则由局部对象解除注册。
     auto registration = register_cursor(state->dataset);
     if (!registration) return registration.error();
-    auto selected = select_cursor(state, query);
+    auto selected = select_cursor(state, query, hints);
     if (!selected) return selected.error();
     auto cursor = std::move(selected).value();
     cursor->registration.emplace(std::move(registration).value());

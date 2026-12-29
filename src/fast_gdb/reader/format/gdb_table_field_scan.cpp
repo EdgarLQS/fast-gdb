@@ -5,6 +5,7 @@
 #include "field_layout.h"
 
 #include <algorithm>
+#include <bitset>
 #include <cstring>
 #include <limits>
 #include <utility>
@@ -62,7 +63,90 @@ size_t bitmap_bytes_for(int nullable_count) {
     return static_cast<size_t>((nullable_count + 7) / 8);
 }
 
-bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
+// Compact physical layout for repeated candidate reads. An unselected
+// column still consumes its null bit, length prefix and payload bytes.
+struct ColumnStep {
+    FieldType type;
+    uint8_t width;
+    int null_bit;
+    bool selected;
+    size_t index;
+    unsigned count;
+    uint8_t null_mask;
+};
+
+std::vector<ColumnStep> projection_plan(const std::vector<FieldDescriptor>& fields,
+                                        const std::vector<size_t>& selected) {
+    if (selected.empty() || fields.size() <= 8 || selected.size() >= fields.size())
+        return {};
+    std::vector<ColumnStep> steps;
+    steps.reserve(fields.size());
+    std::vector<bool> needed(fields.size());
+    for (size_t index : selected) needed[index] = true;
+    int bit = 0;
+    for (size_t i = 0; i < fields.size(); ++i) {
+        const auto& f = fields[i];
+        const auto width = fixed_physical_width(f.type);
+        if (!width && f.type != FieldType::ObjectId && f.type != FieldType::String &&
+            f.type != FieldType::XML && f.type != FieldType::Binary &&
+            f.type != FieldType::Geometry && f.type != FieldType::Raster) return {};
+        const int null_bit = (f.flag & 1U) ? bit++ : -1;
+        const auto mask = static_cast<uint8_t>(null_bit < 0 ? 0 : 1U << (null_bit % 8));
+        // Combine unused equal-width columns only within one bitmap byte.
+        if (!needed[i] && width && !steps.empty()) {
+            auto& prev = steps.back();
+            if (!prev.selected && prev.width == width &&
+                ((null_bit < 0 && prev.null_bit < 0) ||
+                 (null_bit >= 0 && prev.null_bit >= 0 && null_bit / 8 == prev.null_bit / 8))) {
+                ++prev.count;
+                prev.null_mask |= mask;
+                continue;
+            }
+        }
+        steps.push_back({f.type, static_cast<uint8_t>(width), null_bit, needed[i], i, 1, mask});
+    }
+    return steps;
+}
+
+// Only accept the canonical decoder's first interpretation with zero padding.
+// Shortened bitmaps, padded rows and malformed data need the full decoder.
+bool parse_projected_refs(const std::vector<ColumnStep>& steps, size_t bitmap_bytes,
+                          RowSlot fid, const uint8_t* row, size_t size,
+                          std::vector<FieldRef>& refs) {
+    if (!row || size < bitmap_bytes) return false;
+    const auto* cursor = row + bitmap_bytes;
+    const auto* end = row + size;
+    for (const auto& step : steps) {
+        const auto nulls = step.null_bit < 0 ? 0 : row[step.null_bit / 8] & step.null_mask;
+        if (step.count > 1) {
+            const size_t present = step.count - (nulls ? std::bitset<8>(nulls).count() : 0);
+            const uint64_t skip = static_cast<uint64_t>(present) * step.width;
+            if (skip > static_cast<uint64_t>(end - cursor)) return false;
+            cursor += skip;
+            continue;
+        }
+        const bool missing = nulls != 0;
+        const bool implicit = step.type == FieldType::ObjectId;
+        uint64_t bytes = 0;
+        if (!missing && !implicit) {
+            bytes = step.width;
+            if (!bytes && !read_varuint_checked(cursor, end, bytes)) return false;
+            if (bytes > static_cast<uint64_t>(end - cursor)) return false;
+        }
+        if (step.selected) {
+            const bool is_null = missing || step.type == FieldType::Raster;
+            const bool stored = !is_null && !implicit;
+            refs[step.index] = FieldRef{
+                step.type, stored ? cursor : nullptr,
+                stored ? static_cast<size_t>(bytes) : 0, is_null,
+                static_cast<int64_t>(fid + 1U)};
+        }
+        cursor += bytes;
+    }
+    return cursor == end;
+}
+
+bool parse_row_refs(const std::vector<FieldDescriptor>& fields, uint32_t version,
                     int nullable_count,
                     RowSlot fid,
                     const uint8_t* row_begin,
@@ -104,7 +188,7 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
             const int max_present_bits = std::min(
                 nullable_count, static_cast<int>(bitmap_bytes * 8U));
             for (int present_bits = max_present_bits;
-                 present_bits >= 0;
+                 present_bits >= minimum_present_bits(bitmap_bytes);
                  --present_bits) {
                 const uint8_t* cursor = row_begin + bitmap_bytes;
                 const uint8_t* bitmap =
@@ -175,11 +259,17 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
                 }
 
                 if (!valid) continue;
-                const size_t padding = static_cast<size_t>(row_end - cursor);
-                if (!all_zero(cursor, row_end) || padding >= best_padding)
-                    continue;
+                size_t padding = static_cast<size_t>(row_end - cursor);
+                if (!all_zero(cursor, row_end)) {
+                    if (!allow_managed_row_tail(version, fields, nullable_count,
+                            present_bits, row_begin, cursor - row_begin, padding)) continue;
+                    padding = row_size;
+                }
+                if (padding >= best_padding) continue;
                 best_padding = padding;
-                std::copy(scratch.begin(), scratch.end(), output.begin());
+                // The next attempt overwrites every accepted field. Keep the
+                // best interpretation without copying all refs on every row.
+                output.swap(scratch);
                 accepted = true;
                 if (padding == 0) break;
             }
@@ -193,9 +283,54 @@ bool parse_row_refs(const std::vector<FieldDescriptor>& fields,
 
 } // namespace
 
+std::optional<uint64_t> GdbTableParser::try_scan_mapped_ranges(
+    const std::vector<FieldRange>& ranges, const ScanCallback& callback) const {
+    if (!mapped_data_ || !active_feature_fids_dense_ || !feature_offsets_ ||
+        !feature_block_bitmap_.empty()) return std::nullopt;
+    if (!callback || ranges.empty() || fields_.empty()) return 0;
+
+    RowSlot previous_end = 0;
+    for (const auto& range : ranges) {
+        if (range.begin < previous_end || range.begin > range.end ||
+            range.end > logical_row_count_ || range.end > feature_offsets_->size())
+            return 0;
+        previous_end = range.end;
+    }
+
+    // No sparse block translation. Traverse in logical FID order even when
+    // an updated record lives at a lower physical offset than its predecessor.
+    const auto* offsets = feature_offsets_->data();
+    const auto bytes = static_cast<uint64_t>(file_size_);
+    const int nullable = nullable_field_count();
+    std::vector<FieldRef> refs(fields_.size()), scratch(fields_.size());
+    uint64_t scanned = 0;
+    for (const auto& range : ranges) {
+        for (RowSlot fid = range.begin; fid < range.end; ++fid) {
+            const uint64_t offset = offsets[fid];
+            if (!offset || offset > bytes || bytes - offset < 4U) return scanned;
+            uint32_t size;
+            std::memcpy(&size, mapped_data_ + offset, sizeof(size));
+            if (size > bytes - offset - 4U) return scanned;
+            if (!parse_row_refs(fields_, header_.version, nullable, fid, mapped_data_ + offset + 4U,
+                                size, refs, scratch) ||
+                !callback(fid, refs.data(), static_cast<int>(refs.size()))) return scanned;
+            ++scanned;
+        }
+    }
+    return scanned;
+}
+
 uint64_t GdbTableParser::scan_field_candidates(
     const std::vector<RowSlot>& candidates,
     ScanCallback callback) {
+    return scan_projected_candidates(candidates, {}, std::move(callback));
+}
+
+uint64_t GdbTableParser::scan_projected_candidates(
+    const std::vector<RowSlot>& candidates,
+    const std::vector<size_t>& selected, ScanCallback callback) {
+    for (size_t index : selected)
+        if (index >= fields_.size()) return 0;
     if (!callback || candidates.empty() || fields_.empty() ||
         active_feature_count() == 0) {
         return 0;
@@ -209,11 +344,15 @@ uint64_t GdbTableParser::scan_field_candidates(
     std::vector<uint8_t> row_bytes;
     uint64_t scanned = 0;
 
+    const auto steps = projection_plan(fields_, selected);
+    const size_t bitmap_bytes = bitmap_bytes_for(nullable_count);
     auto emit_candidate = [&](RowSlot fid,
                               const uint8_t* row_begin,
                               size_t row_size) -> bool {
-        if (!parse_row_refs(fields_, nullable_count, fid,
-                            row_begin, row_size, refs, scratch)) {
+        const bool projected = !steps.empty() &&
+            parse_projected_refs(steps, bitmap_bytes, fid, row_begin, row_size, refs);
+        if (!projected && !parse_row_refs(fields_, header_.version, nullable_count, fid,
+                                         row_begin, row_size, refs, scratch)) {
             return false;
         }
         if (!callback(fid, refs.data(), field_count)) return false;
@@ -407,7 +546,7 @@ bool GdbTableParser::read_binary_field_by_fid(
             const int max_present_bits = std::min(
                 nullable_count, static_cast<int>(bitmap_bytes * 8U));
             for (int present_bits = max_present_bits;
-                 present_bits >= 0;
+                 present_bits >= minimum_present_bits(bitmap_bytes);
                  --present_bits) {
                 uint64_t cursor = row_begin + bitmap_bytes;
                 int nullable_bit = 0;
@@ -475,12 +614,13 @@ bool GdbTableParser::read_binary_field_by_fid(
                     if (!valid) break;
                 }
 
-                if (!valid || cursor > row_end ||
-                    !is_zero_range(cursor, row_end)) {
-                    continue;
+                if (!valid || cursor > row_end) continue;
+                size_t padding = static_cast<size_t>(row_end - cursor);
+                if (!is_zero_range(cursor, row_end)) {
+                    if (!allow_managed_row_tail(header_.version, fields_, nullable_count,
+                            present_bits, bitmap.data(), cursor - row_begin, padding)) continue;
+                    padding = row_size;
                 }
-                const size_t padding =
-                    static_cast<size_t>(row_end - cursor);
                 if (padding >= best_padding) continue;
                 best_padding = padding;
                 best_value_offset = target_offset;

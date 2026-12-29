@@ -40,6 +40,13 @@ std::optional<IndexableWherePredicate> detail_compiled_where_indexable(
     const T& expression);
 }  // namespace query_where_detail
 
+struct IntegerPredicate {
+    size_t field = 0;
+    AttrOp op = AttrOp::Eq;
+    // IN is a union of distinct equalities.
+    std::vector<int64_t> literals;
+};
+
 struct CompiledWhereImpl;
 class CompiledWhere;
 
@@ -82,6 +89,7 @@ public:
      * @return 可索引谓词；不满足安全条件时返回空值。
      */
     std::optional<IndexableWherePredicate> indexable_predicate() const;
+    std::optional<IntegerPredicate> integer_predicate() const;
 
 private:
     friend CompiledWhere compile_where(

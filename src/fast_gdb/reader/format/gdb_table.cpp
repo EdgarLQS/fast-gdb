@@ -607,6 +607,9 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
     const int nullable_count = nullable_field_count();
     const size_t max_bitmap_bytes = nullable_bitmap_bytes_for(nullable_count);
     std::vector<FieldRef> refs(static_cast<size_t>(field_count));
+    // A zero-padding match is final. Only ambiguous padded layouts need a
+    // saved copy while the parser checks other nullable bitmap widths.
+    std::vector<FieldRef> best_refs;
     uint64_t scanned = 0;
 
     for (size_t active_index = 0;
@@ -670,16 +673,16 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
         bool valid = true;
         bool accepted = false;
         size_t best_padding = static_cast<size_t>(record_end - cursor) + 1;
-        std::vector<FieldRef> best_refs(refs.size());
         for (size_t bitmap_bytes = max_bitmap_bytes;; --bitmap_bytes) {
-            if (cursor + bitmap_bytes > record_end) {
+            if (bitmap_bytes > static_cast<size_t>(record_end - cursor)) {
                 if (bitmap_bytes == 0) break;
                 continue;
             }
 
             const int max_present_bits =
                 std::min(nullable_count, static_cast<int>(bitmap_bytes * 8));
-            for (int present_bits = max_present_bits; present_bits >= 0; --present_bits) {
+            for (int present_bits = max_present_bits;
+                 present_bits >= minimum_present_bits(bitmap_bytes); --present_bits) {
                 const uint8_t* field_cursor = cursor + bitmap_bytes;
                 const uint8_t* nullable_bitmap = bitmap_bytes > 0 ? cursor : nullptr;
                 int nullable_bit = 0;
@@ -739,12 +742,17 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
                     if (!valid) break;
                 }
                 if (valid) {
-                    const size_t padding = static_cast<size_t>(record_end - field_cursor);
-                    if (is_zero_padding(field_cursor, record_end) && padding < best_padding) {
+                    size_t padding = static_cast<size_t>(record_end - field_cursor);
+                    if (!is_zero_padding(field_cursor, record_end)) {
+                        if (!allow_managed_row_tail(header_.version, fields_, nullable_count,
+                                present_bits, cursor, field_cursor - cursor, padding)) continue;
+                        padding = blob_length;
+                    }
+                    if (padding < best_padding) {
                         best_padding = padding;
-                        best_refs = refs;
                         accepted = true;
                         if (padding == 0) break;
+                        best_refs = refs;
                     }
                 }
             }
@@ -757,7 +765,7 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
         // Stop before publishing that row; callers can distinguish a complete
         // scan from an early stop by its count and their callback stop signal.
         if (!accepted) break;
-        refs = best_refs;
+        if (best_padding != 0) refs.swap(best_refs);
         if (!callback(fid, refs.data(), field_count)) break;
         ++scanned;
     }

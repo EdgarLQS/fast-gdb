@@ -29,6 +29,64 @@ namespace {
 
 using namespace fast_gdb::unified;
 
+TEST(UnifiedFastFacadeTest, OptInSpatialWhereReportsNativePlan) {
+    OpenOptions options;
+    options.backend = BackendPreference::FastOnly;
+    auto dataset = Dataset::open(explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb").string(), options);
+    ASSERT_TRUE(dataset);
+    auto layer = dataset.value().open_layer("roads");
+    ASSERT_TRUE(layer);
+    Query q;
+    q.spatial_filter = Envelope{-180, -90, 180, 90};
+    q.attribute_filter = "road_id >= 2";
+    std::vector<Fid> baseline;
+    for (bool enable : {false, true}) {
+        SpatialWhereOptionsV1 hints;
+        hints.auto_order = enable;
+        hints.sample_joint = enable;
+        hints.sample_attributes = enable;
+        hints.explain = enable;
+        auto plan = layer.value().explain_with_options(q, hints);
+        ASSERT_TRUE(plan);
+        EXPECT_EQ(plan.value().native_auto_order, enable);
+        auto cursor = enable ? layer.value().open_cursor_with_options(q, hints)
+                             : layer.value().open_cursor(q);
+        ASSERT_TRUE(cursor);
+        const auto& details = cursor.value().spatial_where_details();
+        if (enable) {
+            EXPECT_NE(details.find("joint_samples=6"), std::string::npos);
+            EXPECT_NE(details.find("attribute_samples=6"), std::string::npos);
+        } else EXPECT_TRUE(details.empty());
+        std::vector<Fid> ids;
+        while (true) {
+            auto item = cursor.value().next();
+            ASSERT_TRUE(item);
+            if (!item.value()) break;
+            ids.push_back(item.value()->fid);
+        }
+        cursor.value().close();
+        EXPECT_TRUE(cursor.value().spatial_where_details().empty());
+        auto batch = layer.value().read_all_with_options(q, hints);
+        ASSERT_TRUE(batch);
+        ASSERT_EQ(batch.value().features.size(), ids.size());
+        for (size_t i = 0; i < ids.size(); ++i)
+            EXPECT_EQ(batch.value().features[i].fid, ids[i]);
+        EXPECT_EQ(ids.size(), 4u);
+        if (enable) EXPECT_EQ(ids, baseline);
+        else baseline = ids;
+    }
+    SpatialWhereOptionsV1 hints;
+    hints.auto_order = hints.explain = true;
+    q.spatial_filter.reset();
+    auto plan = layer.value().explain_with_options(q, hints);
+    ASSERT_TRUE(plan);
+    EXPECT_FALSE(plan.value().native_auto_order);
+    auto cursor = layer.value().open_cursor_with_options(q, hints);
+    ASSERT_TRUE(cursor);
+    EXPECT_TRUE(cursor.value().spatial_where_details().empty());
+}
+
 std::string fixture_path() {
     return explorgdb_test_paths::test_data_path(
         "test_data/benchmark/wide_50_gdal.gdb").string();

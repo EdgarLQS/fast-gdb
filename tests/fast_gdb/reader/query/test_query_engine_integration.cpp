@@ -78,6 +78,25 @@ TEST_F(QueryEngineIntegrationTest, OpenReadScanAndQueryBboxOnGeneratedGdb) {
     ASSERT_EQ(hits.size(), 1u);
     EXPECT_EQ(hits.front(), 0u);
 
+    // Independent oracle: the first point is near and the second is far.
+    for (auto policy : {AtxPolicy::Legacy, AtxPolicy::RecheckOnly,
+                        AtxPolicy::PreferIndex, AtxPolicy::Cost}) {
+        QueryRequest combined;
+        combined.kind = QueryKind::SpatialWhere;
+        combined.xmax = combined.ymax = 10;
+        combined.where_clause = "name = 'near'";
+        combined.atx_policy = policy;
+        combined.atx_estimate = {10, 1, 0};
+        const auto near_result = engine.query(combined);
+        ASSERT_EQ(near_result.status, QueryStatus::Ok);
+        EXPECT_EQ(near_result.matched_fids, hits);
+        EXPECT_FALSE(near_result.combined_metrics.used_attribute_index);
+        combined.where_clause = "name = 'far'";
+        const auto far_result = engine.query(combined);
+        ASSERT_EQ(far_result.status, QueryStatus::Ok);
+        EXPECT_TRUE(far_result.matched_fids.empty());
+    }
+
     QueryRequest fid_request;
     fid_request.kind = QueryKind::ReadByFid;
     fid_request.fid = 0;

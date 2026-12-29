@@ -32,6 +32,16 @@ struct ConsistencyReport {
     std::uint64_t generation = 0;
 };
 
+// Native execution hints only. Other backends keep their own planner.
+struct SpatialWhereOptionsV1 {
+    bool auto_order = false;
+    bool sample_points = false;
+    bool sample_attributes = false;
+    bool sample_joint = false;
+    unsigned scan_workers = 1;
+    bool explain = false;
+};
+
 struct QueryReport {
     std::string execution_path;
     std::uint64_t feature_count = 0;
@@ -53,6 +63,11 @@ struct QueryPlan {
     std::string execution_path;
     bool materializes_fids = false;
     bool fallback_possible_before_publication = false;
+};
+
+struct SpatialWherePlanV1 {
+    QueryPlan plan;
+    bool native_auto_order = false;
 };
 
 struct Query {

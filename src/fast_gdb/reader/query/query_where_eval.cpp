@@ -345,6 +345,7 @@ TruthValue evaluate_expr(const Expr& expression,
                 return TruthValue::False;
             const TruthValue left =
                 evaluate_expr(*expression.left, fields, field_count);
+            if (left == TruthValue::False) return left;
             const TruthValue right =
                 evaluate_expr(*expression.right, fields, field_count);
             return logical_and(left, right);
@@ -354,6 +355,7 @@ TruthValue evaluate_expr(const Expr& expression,
                 return TruthValue::False;
             const TruthValue left =
                 evaluate_expr(*expression.left, fields, field_count);
+            if (left == TruthValue::True) return left;
             const TruthValue right =
                 evaluate_expr(*expression.right, fields, field_count);
             return logical_or(left, right);
@@ -385,6 +387,7 @@ TruthValue evaluate_expr(const Expr& expression, const FeatureRecord& record) {
             if (!expression.left || !expression.right)
                 return TruthValue::False;
             const TruthValue left = evaluate_expr(*expression.left, record);
+            if (left == TruthValue::False) return left;
             const TruthValue right = evaluate_expr(*expression.right, record);
             return logical_and(left, right);
         }
@@ -392,6 +395,7 @@ TruthValue evaluate_expr(const Expr& expression, const FeatureRecord& record) {
             if (!expression.left || !expression.right)
                 return TruthValue::False;
             const TruthValue left = evaluate_expr(*expression.left, record);
+            if (left == TruthValue::True) return left;
             const TruthValue right = evaluate_expr(*expression.right, record);
             return logical_or(left, right);
         }
@@ -425,6 +429,31 @@ TruthValue evaluate_expr(const Expr& expression, const FeatureRecord& record) {
 const std::vector<size_t>& CompiledWhere::referenced_field_indexes() const {
     static const std::vector<size_t> empty;
     return impl_ ? impl_->referenced_fields : empty;
+}
+
+std::optional<IntegerPredicate> CompiledWhere::integer_predicate() const {
+    using query_where_detail::ExprKind;
+    if (!valid() || !impl_->root) return std::nullopt;
+    const auto& root = *impl_->root;
+    IntegerPredicate p;
+    p.field = root.field_index;
+    const auto add = [&](const query_where_detail::Literal& v) {
+        if (v.is_string || v.is_temporal || !v.numeric_is_integer ||
+            v.numeric_integer_overflow) return false;
+        p.literals.push_back(v.integer_value);
+        return true;
+    };
+    if (root.kind == ExprKind::Comparison) {
+        p.op = root.op;
+        if (!add(root.literal)) return std::nullopt;
+    } else if (root.kind == ExprKind::InList && !root.literals.empty() &&
+               root.literals.size() <= 256) {
+        for (const auto& v : root.literals) if (!add(v)) return std::nullopt;
+        auto& values = p.literals;
+        std::sort(values.begin(), values.end());
+        values.erase(std::unique(values.begin(), values.end()), values.end());
+    } else return std::nullopt;
+    return p;
 }
 
 std::optional<IndexableWherePredicate>

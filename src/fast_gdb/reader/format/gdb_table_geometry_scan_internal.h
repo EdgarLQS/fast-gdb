@@ -70,7 +70,7 @@ bool null_bit(const uint8_t* bitmap, size_t bitmap_bytes, int nullable_bit,
               int present_bits);
 GeometryLocation locate_geometry(const std::vector<FieldDescriptor>& fields,
                                  int geometry_field_index,
-                                 int nullable_count, const uint8_t* row_begin,
+                                 uint32_t version, int nullable_count, const uint8_t* row_begin,
                                  const uint8_t* row_end);
 size_t bounded_window_bytes(const char* env_name, size_t default_mebibytes);
 size_t dense_batch_bytes();

@@ -301,10 +301,13 @@ std::optional<GdbBbox> GdbGeomDecoder::peek_bbox(
         raw_xmin, xorig_, xyscale_);
     const double ymin = decode_bbox_raw_coord(
         raw_ymin, yorig_, xyscale_);
-    const double xmax = xmin + decode_bbox_raw_coord(
-        raw_dx, 0.0, xyscale_);
-    const double ymax = ymin + decode_bbox_raw_coord(
-        raw_dy, 0.0, xyscale_);
+    // Decode the same grid endpoint as the exact predicate. Adding two
+    // rounded world distances can shrink the box by an ULP at a vertex.
+    constexpr auto max_raw = std::numeric_limits<uint64_t>::max();
+    if (raw_dx > max_raw - raw_xmin || raw_dy > max_raw - raw_ymin)
+        return std::nullopt;
+    const double xmax = decode_bbox_raw_coord(raw_xmin + raw_dx, xorig_, xyscale_);
+    const double ymax = decode_bbox_raw_coord(raw_ymin + raw_dy, yorig_, xyscale_);
     return GdbBbox{xmin, ymin, xmax, ymax};
 }
 

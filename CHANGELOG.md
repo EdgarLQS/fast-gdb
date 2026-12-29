@@ -4,6 +4,41 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-29
+
+### Query optimizer and Reader
+
+- Add opt-in AutoOrder for spatial and attribute filters, cardinality and joint
+  sampling, bounded statistics snapshots, window feedback and plan diagnostics.
+- Fuse eligible scans, prune spatial blocks and masks, reuse candidate buffers,
+  and support ordered parallel reads, optional AVX2 and inclusive BETWEEN.
+- Improve polygon window tests and handle legacy nullable layouts and managed
+  v3 row tails. Strengthen source validation, cancellation and index fallback.
+
+### Query tuning
+
+- Documented the opt-in AutoOrder and attribute sampling combination for
+  selective indexed queries. The default plan remains unchanged.
+
+### Linux validation
+
+- Added [P27 sustained read, heap and cold-cache checks](docs/quality/acceptance/P27-linux-2026-12-29.md)
+  and a [P28 paired baseline comparison](docs/quality/acceptance/P28-linux-2026-12-29.md).
+- Exclude null and empty shapes from spatial reference queries even when
+  OpenFileGDB skips a full-extent filter. Attribute-only references retain them.
+
+### Upgrade
+
+- Version 1.0.1 targets ABI 2. Rebuild all consumers and
+  plugins with matching headers. The linear Reader query types have changed.
+  Unified restores the 1.0 Query, QueryPlan and QueryReport layouts and
+  exposes optional hints separately. See the [upgrade guide](docs/governance/releases/v1.0.1.md).
+
+### Fixed
+
+- Preserve exact upper grid vertices during bounding box filtering.
+- Use the MinGW SDK header casing for Windows cross-builds on Linux.
+
 ## [1.0.0] - 2026-12-13
 
 ### Upgrade
