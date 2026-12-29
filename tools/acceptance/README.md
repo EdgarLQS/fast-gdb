@@ -153,3 +153,16 @@ python3 tools/acceptance/stream_parity.py build/bin/fast_gdb_cursor_probe ROOT M
 The driver checks two packed FID buffers per block, the final partial block, count, end marker and child exit. Each SHA-256 covers ordered one-based unsigned 64-bit little-endian FIDs only. JSONL reader_peak_kib is the native process Linux VmHWM including resident mappings, or null when unavailable. It excludes Python and GDAL. This measures a verification run with pipe I/O, not query latency.
 
 By default only IDs are requested. With a positive stride N the cursor reads attributes and geometry on every row and sends samples at zero-based positions 0, N, 2N and so on. Use 1 for every row. Samples compare column names in order, nulls, integers, real values as double bits, UTF-8 strings/XML, binary and exact little-endian ISO WKB. Unsupported non-null types fail. Equivalent geometries with different encodings can fail this strict comparison. See [results and limits](../../docs/quality/acceptance/P37-hardening.md).
+
+### Reader scale gate (P47)
+
+Build fast_gdb_cursor_probe in Release mode and use Python with a writable OpenFileGDB driver. The gate generates a temporary dense table with one integer column and no shapes, compares every ordered FID against OpenFileGDB, samples complete records, and checks the first, middle and last 100 FIDs of an OBJECTID range. The queried path must retain zero result FIDs. Page latency starts after engine open. The comparison timer includes Python, GDAL and pipe I/O. The Linux RSS limit applies to the native comparison process only.
+
+```sh
+python3 tools/acceptance/reader_scale_gate.py build/bin/fast_gdb_cursor_probe --rows 100000 --sample-every 1000
+python3 tools/acceptance/reader_scale_gate.py build/bin/fast_gdb_cursor_probe --rows 100000000 --max-peak-kib 3145728 --max-first-ms 5
+```
+
+Use --existing PATH.gdb to reuse a generated entries table. Defaults are three runs per page and disabled timing and memory thresholds. Set budgets for a controlled host. The 100 million row generation needs about 1.4 GiB on disk plus temporary space. The built-in optimizer release check separately compares native forward spatial pages against the full result without clock thresholds.
+
+The cursor probe also checks attribute-page for each combined job. This requests a bounded AttributeFirst forward page. Inspect the reported plan to distinguish ATX execution from a fallback. A table containing an index need not use it.

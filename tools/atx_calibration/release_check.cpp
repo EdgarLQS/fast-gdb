@@ -64,6 +64,19 @@ int main(int argc, char** argv) {
                     std::adjacent_find(ids.begin(), ids.end()) != ids.end()) return 4;
                 if (argc == 9 && std::to_string(ids.size()) != argv[8]) return 4;
                 reference = ids;
+                // Keep a deterministic structural gate on every build. Clock and
+                // RSS budgets are exercised separately on controlled hosts.
+                auto page_request = request;
+                page_request.limit = 2;
+                page_request.include_geometry = false;
+                auto page = engine.open_forward_cursor(page_request);
+                if (page.query_result().status != QueryStatus::Ok ||
+                    page.query_result().matched_fids.size() > page_request.limit) return 7;
+                QueryFeature row;
+                for (size_t i = 0; i < std::min<size_t>(2, ids.size()); ++i) {
+                    if (!page.next(row) || row.fid != ids[i]) return 7;
+                }
+                if (page.next(row) || !page.error().empty()) return 7;
             }
             const size_t remaining = reference.size() - request.offset;
             const size_t expected = request.limit ? std::min(remaining, request.limit) : remaining;

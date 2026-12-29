@@ -35,6 +35,7 @@ int main(int argc, char** argv) try {
         if (!page) q.field_projection = std::vector<size_t>{};
     } else if (!page || page > 10000 || (q.limit && q.limit != page)) return 2;
     else if (mode == "auto") q.atx_policy = AtxPolicy::AutoOrder;
+    else if (mode == "atx-page" && kind == "C" && q.limit) q.atx_policy = AtxPolicy::AttributeFirst;
     else if (mode == "sorted") q.sort_fids = true;
     else if (mode == "projection" || mode == "forward") q.field_projection = std::vector<size_t>{};
     else if (mode != "native" && mode != "page") return 2;
@@ -54,7 +55,7 @@ int main(int argc, char** argv) try {
     ids.reserve(page);
     QueryFeature row;
     const auto start = Clock::now();
-    auto cursor = (mode == "forward" || mode == "page") ? engine.open_forward_cursor(q) : engine.open_cursor(q);
+    auto cursor = (mode == "forward" || mode == "page" || mode == "atx-page") ? engine.open_forward_cursor(q) : engine.open_cursor(q);
     const auto opened = Clock::now();
     const auto& result = cursor.query_result();
     if (result.status != QueryStatus::Ok) {

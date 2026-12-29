@@ -79,6 +79,7 @@ def main():
             cases.append(("spatial-middle", "page", count // 2, a.page))
         if prefix[3] == "C":
             cases.append(("auto", "auto", 0, a.page))
+            cases.append(("attribute-page", "atx-page", 0, a.page))
         samples = {case: [] for case in cases}
         for run in range(a.runs):
             for case in cases[run % len(cases):] + cases[:run % len(cases)]:
