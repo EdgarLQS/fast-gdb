@@ -134,3 +134,5 @@ The forward-prefix and forward-middle cases use open_forward_cursor with explici
 Spatial-page and spatial-middle use open_forward_cursor with a finite limit. Check paths before comparing counters. On bbox:ordered-page or spatial-where:ordered-page only the visited prefix contributes metrics. Other paths use the existing planner. See [P31–P33](../../docs/quality/acceptance/P31-P33-reader.md).
 
 For WHERE-only jobs, where-prefix consumes the first page without a query limit and where-middle uses a limited forward scan after half the matches. Both return normal attributes with geometry output off. See [P34–P37](../../docs/quality/acceptance/P34-P37-reader.md).
+
+Run `python3 tools/acceptance/where_blocks.py build/bin/fast_gdb_cursor_probe` with a writable OpenFileGDB driver to create a temporary wide table with NULLs, growing records and deletions. The driver compares 11 predicates at page sizes 1, 31 and 257. Each JSON line represents a checked case.

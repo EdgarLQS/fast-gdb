@@ -1508,3 +1508,38 @@ TEST(ReaderContractTest, ForwardWhereDefersOutputUntilAfterFiltering) {
     EXPECT_EQ(layer->query(QueryRequest{}).status, QueryStatus::Ok);
 #endif
 }
+
+TEST(ReaderContractTest, ForwardWhereCrossesBlockBoundariesInLogicalOrder) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/benchmark/wide_50_gdal.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("features", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.kind = QueryKind::WhereClause;
+    q.where_clause = "OBJECTID > 137 AND OBJECTID < 960";
+    q.include_geometry = false;
+    q.field_projection = std::vector<size_t>{0};
+    for (size_t offset : {0U, 31U, 255U, 256U, 257U, 820U, 822U}) {
+        q.offset = offset;
+        q.limit = 300;
+        const auto expected = layer->query(q);
+        ASSERT_EQ(expected.status, QueryStatus::Ok);
+        ASSERT_EQ(expected.matched_fids.size(), std::min<size_t>(300, 822 - offset));
+        auto cursor = layer->open_forward_cursor(q);
+        QueryFeature row;
+        for (auto id : expected.matched_fids) {
+            ASSERT_TRUE(cursor.next(row)) << cursor.error();
+            EXPECT_EQ(row.fid, id);
+        }
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.error().empty());
+        EXPECT_TRUE(cursor.query_result().matched_fids.empty());
+    }
+#endif
+}
