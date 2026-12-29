@@ -480,7 +480,12 @@ FeatureCursor QueryEngine::open_forward_cursor(const QueryRequest& request) {
     return open_cursor_impl(request, true);
 }
 
-FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool forward) {
+FeatureCursor QueryEngine::open_forward_after(const QueryRequest& request, RowSlot last_fid) {
+    return open_cursor_impl(request, true, last_fid);
+}
+
+FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool forward,
+                                             std::optional<RowSlot> after) {
     QueryResult result;
     if (parser_ == nullptr) {
         result.status = QueryStatus::EngineNotOpen;
@@ -520,6 +525,14 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
     const bool preflight = where && request.max_result_features &&
         (!request.limit || request.limit > request.max_result_features);
     std::unique_ptr<detail::ForwardWhere> stream;
+    if (after && (request.offset || preflight || (!where && request.kind != QueryKind::SequentialScan))) {
+        result.status = QueryStatus::InvalidRequest;
+        result.error = "resume requires sequential or WHERE with zero offset and a compatible budget";
+        return FeatureCursor::failed(result, result.error);
+    }
+    size_t forward_offset = request.offset;
+    if (after) forward_offset = *after >= parser_->feature_count()
+        ? parser_->active_feature_count() : detail::live_lower_bound(*parser_, *after + 1);
     size_t forward_count = 0;
     if (forward && !spatial_page && !preflight) {
         auto reject = [&](QueryStatus status, const char* message) {
@@ -538,10 +551,10 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
             auto expression = prepare_where(request.where_clause, &result.query_preparation_cache_hit);
             if (!expression.valid()) return reject(QueryStatus::InvalidRequest, expression.error().c_str());
             stream = std::make_unique<detail::ForwardWhere>(
-                std::move(expression), *parser_, request.offset, request.limit);
+                std::move(expression), *parser_, request.offset, request.limit, after ? forward_offset : 0);
         }
         const size_t active = parser_->active_feature_count();
-        forward_count = active - std::min(active, request.offset);
+        forward_count = active - std::min(active, forward_offset);
         if (request.limit) forward_count = std::min(forward_count, request.limit);
         if (request.max_result_features && forward_count > request.max_result_features)
             return reject(QueryStatus::ResultLimitExceeded, "query result exceeds max_result_features");
@@ -575,7 +588,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
             feature_limit);
         if (forward) {
             if (stream) cursor->set_where(std::move(stream));
-            else cursor->set_forward_window(request.offset, forward_count);
+            else cursor->set_forward_window(forward_offset, forward_count);
             cursor->set_field_projection(request.field_projection);
             cursor->set_cancel_callback(request.cancel_requested);
         }

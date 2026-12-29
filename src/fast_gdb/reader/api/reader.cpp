@@ -264,7 +264,12 @@ FeatureCursor Layer::open_forward_cursor(const QueryRequest& request) {
     return open_cursor_impl(request, true);
 }
 
-FeatureCursor Layer::open_cursor_impl(const QueryRequest& request, bool forward) {
+FeatureCursor Layer::open_forward_after(const QueryRequest& request, RowSlot last_fid) {
+    return open_cursor_impl(request, true, last_fid);
+}
+
+FeatureCursor Layer::open_cursor_impl(const QueryRequest& request, bool forward,
+                                             std::optional<RowSlot> after) {
     if (!source_is_current()) {
         QueryResult result;
         result.status = QueryStatus::SourceChanged;
@@ -273,7 +278,7 @@ FeatureCursor Layer::open_cursor_impl(const QueryRequest& request, bool forward)
         return FeatureCursor::failed(result, result.error);
     }
     if (engine_ != nullptr) {
-        FeatureCursor cursor = forward ? engine_->open_forward_cursor(request)
+        FeatureCursor cursor = after ? engine_->open_forward_after(request, *after) : forward ? engine_->open_forward_cursor(request)
                                         : engine_->open_cursor(request);
         if (!source_is_current()) {
             QueryResult result;

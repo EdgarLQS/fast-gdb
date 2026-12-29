@@ -498,6 +498,8 @@ public:
      * SpatialBbox and SpatialWhere require a limit and retain the page FIDs.
      * On ordered-page paths metrics count visited rows only, never full totals. */
     FAST_GDB_READER_API FeatureCursor open_forward_cursor(const QueryRequest& request);
+    /** Resume a sequential or WHERE cursor strictly after a zero-based FID. */
+    FAST_GDB_READER_API FeatureCursor open_forward_after(const QueryRequest& request, RowSlot last_fid);
     /** 按 FID 读取单条记录。
      * @param fid 要读取的零基 FID。
      * @param record 接收属性字段的输出对象。
@@ -572,7 +574,8 @@ public:
     const GdbTableParser* table() const { return parser_.get(); }
 
 private:
-    FeatureCursor open_cursor_impl(const QueryRequest& request, bool forward);
+    FeatureCursor open_cursor_impl(const QueryRequest& request, bool forward,
+                                   std::optional<RowSlot> after = std::nullopt);
     CompiledWhere prepare_where(const std::string& text,
                                 bool* cache_hit = nullptr) const;
     bool source_current() const;

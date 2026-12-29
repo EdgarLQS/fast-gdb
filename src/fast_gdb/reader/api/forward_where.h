@@ -27,9 +27,9 @@ inline size_t live_lower_bound(const GdbTableParser& table, RowSlot key) {
 // Own predicate state, never a row view. FieldRef storage expires at callback exit.
 class ForwardWhere {
 public:
-    ForwardWhere(CompiledWhere expression, GdbTableParser& table, size_t offset, size_t limit)
+    ForwardWhere(CompiledWhere expression, GdbTableParser& table, size_t offset, size_t limit, size_t resume = 0)
         : expression_(std::move(expression)), integers_(IntegerBlock::prepare(expression_, table)),
-          projection_(table, expression_.referenced_field_indexes()), skip_(offset), limit_(limit) {
+          projection_(table, expression_.referenced_field_indexes()), skip_(offset), limit_(limit), active_(resume) {
         const auto p = expression_.integer_predicate();
         if (!p || p->literals.size() != 1 || p->op == AttrOp::Ne ||
             table.fields().at(p->field).type != FieldType::ObjectId) return;
@@ -46,6 +46,7 @@ public:
             case AttrOp::Gt: active_ = past; break;
             default: break;
         }
+        active_ = std::min(end_, std::max(active_, resume));
         active_ += std::min(skip_, end_ - active_);
     }
 

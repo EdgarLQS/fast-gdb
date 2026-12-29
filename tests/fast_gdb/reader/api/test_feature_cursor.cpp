@@ -287,3 +287,26 @@ TEST_F(ForwardCursorRegression, ObjectIdRangeIsOneBasedAndBounded) {
         }
     }
 }
+
+TEST_F(ForwardCursorRegression, ResumeStartsStrictlyAfterLogicalSlot) {
+    for (auto sql : {"", "OBJECTID > 2", "OBJECTID != 5"}) {
+        QueryRequest q;
+        q.kind = *sql ? QueryKind::WhereClause : QueryKind::SequentialScan;
+        q.where_clause = sql;
+        q.limit = 3;
+        QueryFeature row;
+        auto first = layer->open_forward_cursor(q);
+        while (first.next(row)) {}
+        auto last = row.fid;
+        auto next = layer->open_forward_after(q, last);
+        ASSERT_TRUE(next.next(row));
+        EXPECT_EQ(row.fid, last + 1);
+        ASSERT_TRUE(next.next(row));
+        EXPECT_EQ(row.fid, last + (q.where_clause == "OBJECTID != 5" ? 3 : 2));
+        while (next.next(row)) {}
+        auto end = layer->open_forward_after(q, ~RowSlot{0});
+        EXPECT_FALSE(end.next(row));
+        q.offset = 1;
+        EXPECT_EQ(layer->open_forward_after(q, last).query_result().status, QueryStatus::InvalidRequest);
+    }
+}
