@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gdb_table.h"
+#include "projected_scan.h"
 #include "integer_block.h"
 #include "query_where_internal.h"
 
@@ -14,9 +14,9 @@ namespace explorgdb::detail {
 // Own predicate state, never a row view. FieldRef storage expires at callback exit.
 class ForwardWhere {
 public:
-    ForwardWhere(CompiledWhere expression, const GdbTableParser& table, size_t offset, size_t limit)
+    ForwardWhere(CompiledWhere expression, GdbTableParser& table, size_t offset, size_t limit)
         : expression_(std::move(expression)), integers_(IntegerBlock::prepare(expression_, table)),
-          skip_(offset), limit_(limit) {}
+          projection_(table, expression_.referenced_field_indexes()), skip_(offset), limit_(limit) {}
 
     const char* path() const noexcept { return integers_ ? "where:forward-int32" : "where:forward"; }
 
@@ -47,12 +47,12 @@ public:
             candidates_.clear();
             for (size_t i = 0; i < count; ++i)
                 candidates_.push_back(table.active_feature_fid_at(active_ + i));
-            auto status = filter(table, cancel);
+            auto status = filter(cancel);
             if (status == Step::ReadError && count > 1) {
                 // A speculative read beyond the requested page may fail.
                 // Discard the entire block and retry only its first logical row.
                 candidates_.resize(1);
-                status = filter(table, cancel);
+                status = filter(cancel);
             }
             if (status != Step::Match) return status;
             active_ += candidates_.size();
@@ -63,12 +63,11 @@ public:
 private:
     static constexpr size_t block_rows = IntegerBlock::capacity;
 
-    Step filter(GdbTableParser& table, const std::function<bool()>& cancel) {
+    Step filter(const std::function<bool()>& cancel) {
         pending_.clear();
         if (integers_) integers_->reset();
         bool cancelled = false;
-        const auto scanned = table.scan_projected_candidates(
-            candidates_, expression_.referenced_field_indexes(),
+        const auto scanned = projection_.scan(candidates_,
             [&](RowSlot fid, const FieldRef* fields, int count) {
                 if (cancel && cancel()) {
                     cancelled = true;
@@ -93,6 +92,7 @@ private:
     size_t position_ = 0;
     CompiledWhere expression_;
     std::unique_ptr<IntegerBlock> integers_;
+    ProjectedScan projection_;
     size_t skip_, limit_;
     size_t active_ = 0, emitted_ = 0;
 };

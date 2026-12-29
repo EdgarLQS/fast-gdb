@@ -1,7 +1,7 @@
 // 文件说明：fast-gdb 源码实现。
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
-#include "gdb_table.h"
+#include "projected_scan.h"
 #include "field_layout.h"
 
 #include <algorithm>
@@ -14,10 +14,7 @@
 namespace explorgdb {
 namespace {
 
-struct CandidateRow {
-    RowSlot fid = 0;
-    uint64_t offset = 0;
-};
+using detail::CandidateRow;
 
 bool read_varuint_checked(const uint8_t*& cursor,
                           const uint8_t* end,
@@ -65,15 +62,7 @@ size_t bitmap_bytes_for(int nullable_count) {
 
 // Compact physical layout for repeated candidate reads. An unselected
 // column still consumes its null bit, length prefix and payload bytes.
-struct ColumnStep {
-    FieldType type;
-    uint8_t width;
-    int null_bit;
-    bool selected;
-    size_t index;
-    unsigned count;
-    uint8_t null_mask;
-};
+using detail::ColumnStep;
 
 std::vector<ColumnStep> projection_plan(const std::vector<FieldDescriptor>& fields,
                                         const std::vector<size_t>& selected) {
@@ -329,30 +318,38 @@ uint64_t GdbTableParser::scan_field_candidates(
 uint64_t GdbTableParser::scan_projected_candidates(
     const std::vector<RowSlot>& candidates,
     const std::vector<size_t>& selected, ScanCallback callback) {
+    if (!callback || candidates.empty()) return 0;
+    return detail::ProjectedScan(*this, selected).scan(candidates, callback);
+}
+
+detail::ProjectedScan::ProjectedScan(GdbTableParser& table, const std::vector<size_t>& selected)
+    : table_(table), nullable_count_(table.nullable_field_count()) {
     for (size_t index : selected)
-        if (index >= fields_.size()) return 0;
-    if (!callback || candidates.empty() || fields_.empty() ||
-        active_feature_count() == 0) {
-        return 0;
-    }
+        if (index >= table.fields_.size()) return;
+    steps_ = projection_plan(table.fields_, selected);
+    refs_.resize(table.fields_.size());
+    valid_ = !table.fields_.empty();
+}
 
-    const uint64_t file_size64 = static_cast<uint64_t>(file_size_);
+uint64_t detail::ProjectedScan::scan(const std::vector<RowSlot>& candidates,
+                                     const GdbTableParser::ScanCallback& callback) {
+    if (!valid_ || !callback || candidates.empty() || !table_.active_feature_count()) return 0;
+    const auto& fields_ = table_.fields_;
+    const uint64_t file_size64 = static_cast<uint64_t>(table_.file_size_);
     const int field_count = static_cast<int>(fields_.size());
-    const int nullable_count = nullable_field_count();
-    std::vector<FieldRef> refs(fields_.size());
-    // parse_row_refs sizes the second buffer only on a layout fallback.
-    std::vector<FieldRef> scratch;
-    std::vector<uint8_t> row_bytes;
+    const int nullable_count = nullable_count_;
+    auto& refs = refs_;
+    auto& scratch = scratch_;
+    std::vector<uint8_t> oversized;
     uint64_t scanned = 0;
-
-    const auto steps = projection_plan(fields_, selected);
+    const auto& steps = steps_;
     const size_t bitmap_bytes = bitmap_bytes_for(nullable_count);
     auto emit_candidate = [&](RowSlot fid,
                               const uint8_t* row_begin,
                               size_t row_size) -> bool {
         const bool projected = !steps.empty() &&
             parse_projected_refs(steps, bitmap_bytes, fid, row_begin, row_size, refs);
-        if (!projected && !parse_row_refs(fields_, header_.version, nullable_count, fid,
+        if (!projected && !parse_row_refs(fields_, table_.header_.version, nullable_count, fid,
                                          row_begin, row_size, refs, scratch)) {
             return false;
         }
@@ -365,7 +362,7 @@ uint64_t GdbTableParser::scan_projected_candidates(
     uint64_t previous_offset = 0;
     bool have_previous_offset = false;
     for (RowSlot fid : candidates) {
-        const uint64_t offset = feature_offset(fid);
+        const uint64_t offset = table_.feature_offset(fid);
         if (offset == 0 || offset > file_size64 ||
             file_size64 - offset < 4U) {
             return 0;
@@ -379,27 +376,28 @@ uint64_t GdbTableParser::scan_projected_candidates(
     // The common Linux/macOS path has a full mmap and candidates already sorted
     // by FID. When their physical offsets are also monotonic, scanning them
     // directly avoids allocating and sorting a second candidate vector.
-    if (mapped_data_ != nullptr && physical_offsets_monotonic) {
+    if (table_.mapped_data_ != nullptr && physical_offsets_monotonic) {
         for (RowSlot fid : candidates) {
-            const uint64_t offset = feature_offset(fid);
+            const uint64_t offset = table_.feature_offset(fid);
             uint32_t row_size = 0;
-            std::memcpy(&row_size, mapped_data_ + offset, sizeof(row_size));
+            std::memcpy(&row_size, table_.mapped_data_ + offset, sizeof(row_size));
             if (static_cast<uint64_t>(row_size) >
                 file_size64 - offset - 4U) {
                 return 0;
             }
             const uint8_t* row_begin = row_size == 0
                 ? nullptr
-                : mapped_data_ + offset + 4U;
+                : table_.mapped_data_ + offset + 4U;
             if (!emit_candidate(fid, row_begin, row_size)) break;
         }
         return scanned;
     }
 
-    std::vector<CandidateRow> physical;
+    auto& physical = physical_;
+    physical.clear();
     physical.reserve(candidates.size());
     for (RowSlot fid : candidates)
-        physical.push_back(CandidateRow{fid, feature_offset(fid)});
+        physical.push_back(CandidateRow{fid, table_.feature_offset(fid)});
     std::sort(physical.begin(), physical.end(),
               [](const CandidateRow& left, const CandidateRow& right) {
                   if (left.offset != right.offset)
@@ -411,9 +409,9 @@ uint64_t GdbTableParser::scan_projected_candidates(
         uint32_t row_size = 0;
         const uint8_t* row_begin = nullptr;
 
-        if (mapped_data_ != nullptr) {
+        if (table_.mapped_data_ != nullptr) {
             std::memcpy(&row_size,
-                        mapped_data_ + candidate.offset,
+                        table_.mapped_data_ + candidate.offset,
                         sizeof(row_size));
             if (static_cast<uint64_t>(row_size) >
                 file_size64 - candidate.offset - 4U) {
@@ -421,18 +419,22 @@ uint64_t GdbTableParser::scan_projected_candidates(
             }
             row_begin = row_size == 0
                 ? nullptr
-                : mapped_data_ + candidate.offset + 4U;
+                : table_.mapped_data_ + candidate.offset + 4U;
         } else {
             uint8_t prefix[4];
-            if (!read_at(candidate.offset, prefix, sizeof(prefix))) return 0;
+            if (!table_.read_at(candidate.offset, prefix, sizeof(prefix))) return 0;
             std::memcpy(&row_size, prefix, sizeof(row_size));
             if (static_cast<uint64_t>(row_size) >
                 file_size64 - candidate.offset - 4U) {
                 return 0;
             }
+            constexpr size_t max_retained = 1024 * 1024;
+            auto& row_bytes = row_size > max_retained ? oversized : bytes_;
+            if (row_size <= max_retained && row_size > bytes_.capacity())
+                bytes_.reserve(max_retained < 2ULL * row_size ? max_retained : 2ULL * row_size);
             row_bytes.resize(row_size);
             if (row_size != 0 &&
-                !read_at(candidate.offset + 4U,
+                !table_.read_at(candidate.offset + 4U,
                          row_bytes.data(), row_bytes.size())) {
                 return 0;
             }

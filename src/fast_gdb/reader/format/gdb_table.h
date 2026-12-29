@@ -26,6 +26,7 @@
 #include <vector>
 
 namespace explorgdb {
+namespace detail { class ProjectedScan; }
 
 /**
  * 单条完整要素读取的可选阶段耗时。
@@ -327,6 +328,7 @@ public:
                                   bool& limit_exceeded);
 
 private:
+    friend class detail::ProjectedScan;
     bool source_is_current() const noexcept;
     bool install_tablx_data(
                             std::shared_ptr<const std::vector<uint64_t>> offsets,

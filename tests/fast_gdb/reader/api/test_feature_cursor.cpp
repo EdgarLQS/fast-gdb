@@ -4,10 +4,12 @@
 #include <gtest/gtest.h>
 
 #include "query_engine.h"
+#include "projected_scan.h"
 #include "reader.h"
 #include "catalog_resolver.h"
 #include "gdb_catalog.h"
 #include <filesystem>
+#include <algorithm>
 #include <stdexcept>
 #include "cursor_fids.h"
 #include "query_engine_internal.h"
@@ -232,5 +234,33 @@ TEST_F(ForwardCursorRegression, EngineMovePreservesLeaseAndReopenInvalidatesOldC
     EXPECT_TRUE(moved.open());
     EXPECT_FALSE(cursor.move_to(0));
     EXPECT_EQ(cursor.query_result().status, QueryStatus::EngineNotOpen);
+}
+#endif
+
+#ifdef FAST_GDB_SOURCE_DIR
+TEST_F(ForwardCursorRegression, ProjectionBuffersSurviveInterruptedAndAlternatingBlocks) {
+    GdbCatalog catalog;
+    ASSERT_TRUE(catalog.scan((std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/benchmark/wide_50_gdal.gdb").string()));
+    CatalogResolver resolver(catalog);
+    ASSERT_TRUE(resolver.load());
+    auto resolved = resolver.resolve("features");
+    ASSERT_TRUE(resolved);
+    QueryEngine engine(catalog, *resolved);
+    ASSERT_TRUE(engine.open());
+    detail::ProjectedScan scan(*engine.table(), {0, 1});
+    EXPECT_EQ(scan.scan({0, 1}, [](RowSlot, const FieldRef*, int) { return false; }), 0U);
+    for (const std::vector<RowSlot>& ids : std::vector<std::vector<RowSlot>>{{8, 2, 0}, {3}, {4, 5, 6}}) {
+        std::vector<RowSlot> actual;
+        EXPECT_EQ(scan.scan(ids, [&](RowSlot fid, const FieldRef* fields, int count) {
+            EXPECT_GT(count, 1);
+            EXPECT_NE(fields, nullptr);
+            actual.push_back(fid);
+            return true;
+        }), ids.size());
+        auto expected = ids;
+        std::sort(expected.begin(), expected.end());
+        EXPECT_EQ(actual, expected);
+    }
 }
 #endif
