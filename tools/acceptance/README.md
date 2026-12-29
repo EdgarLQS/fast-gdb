@@ -130,3 +130,5 @@ Defaults are 100 rows and five runs with rotating case order. Each process opens
 See the [P30 audit](../../docs/quality/acceptance/P30-cursor-audit.md) for measurement boundaries and findings.
 
 The forward-prefix and forward-middle cases use open_forward_cursor with explicit empty projection. They do not materialize a sequential result FID array.
+
+Spatial-page and spatial-middle use open_forward_cursor with a finite limit. Check paths before comparing counters. On bbox:ordered-page or spatial-where:ordered-page only the visited prefix contributes metrics. Other paths use the existing planner. See [P31–P33](../../docs/quality/acceptance/P31-P33-reader.md).

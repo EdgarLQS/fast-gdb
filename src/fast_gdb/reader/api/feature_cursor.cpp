@@ -76,7 +76,10 @@ public:
     using ReleaseCallback = std::function<void(uint64_t)>;
     using EngineValidCallback = std::function<bool()>;
 
+    void disable_seek() noexcept { forward_only_ = true; }
+
     void set_forward_window(size_t offset, size_t count) noexcept {
+        disable_seek();
         next_active_fid_index_ = offset;
         forward_end_ = offset + count; // count is bounded by active_count - offset
     }
@@ -214,7 +217,7 @@ public:
     }
 
     bool move_to(RowSlot fid) {
-        if (forward_end_) return false;
+        if (forward_only_) return false;
         if (state_ == State::Failed) return false;
         if (!engine_is_current() || !ensure_lease()) return false;
 
@@ -381,6 +384,7 @@ private:
     bool include_geometry_ = true;
     bool fids_sorted_ = true;
     size_t fid_index_ = 0;
+    bool forward_only_ = false;
     std::optional<size_t> forward_end_;
     size_t next_active_fid_index_ = 0;
     RowSlot feature_limit_ = 0;
@@ -466,8 +470,10 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
         return control->open_generation == planned_open_generation;
     };
 
+    const bool spatial_page = forward && request.limit &&
+        (request.kind == QueryKind::SpatialBbox || request.kind == QueryKind::SpatialWhere);
     size_t forward_count = 0;
-    if (forward) {
+    if (forward && !spatial_page) {
         auto reject = [&](QueryStatus status, const char* message) {
             result.status = status;
             result.error = result.fallback_reason = message;
@@ -475,7 +481,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
             return FeatureCursor::failed(std::move(result), message);
         };
         if (request.kind != QueryKind::SequentialScan)
-            return reject(QueryStatus::Unsupported, "forward cursor requires a sequential scan");
+            return reject(QueryStatus::Unsupported, "forward cursor requires a sequential scan or limited spatial query");
         if (!projection_is_valid(request, parser_.get()))
             return reject(QueryStatus::InvalidRequest, "field projection index is out of range");
         if (request.cancel_requested && request.cancel_requested())
@@ -533,11 +539,10 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
         return FeatureCursor(std::move(cursor));
     }
 
-    result = query(request);
+    result = spatial_page ? query_impl(request, std::nullopt, true) : query(request);
     if (query_result_is_error(request, result)) {
-        std::string error = result.fallback_reason.empty()
-            ? kFallbackInvalidRequest
-            : result.fallback_reason;
+        std::string error = result.error.empty() ? result.fallback_reason : result.error;
+        if (error.empty()) error = kFallbackInvalidRequest;
         if (result.status == QueryStatus::Ok) {
             result.status = QueryStatus::InvalidRequest;
             result.error = error;
@@ -562,10 +567,12 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
     }
     result.record.reset();
     if (result.matched_fids.empty()) {
-        return FeatureCursor(std::make_unique<FeatureCursor::Impl>(
+        auto empty = std::make_unique<FeatureCursor::Impl>(
             parser_.get(), 0, std::move(acquire),
             std::move(release), std::move(engine_valid),
-            std::move(result), request.profile_feature_reads));
+            std::move(result), request.profile_feature_reads);
+        if (forward) empty->disable_seek();
+        return FeatureCursor(std::move(empty));
     }
 
     const uint64_t generation =
@@ -587,6 +594,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
     cursor->set_field_projection(request.field_projection);
     cursor->set_geometry_read_options(request.geometry_read_options);
     cursor->set_include_geometry(request.include_geometry);
+    if (forward) cursor->disable_seek();
     cursor->set_fids_sorted(request.sort_fids);
     return FeatureCursor(std::move(cursor));
 }

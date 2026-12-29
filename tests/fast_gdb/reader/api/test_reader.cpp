@@ -1380,3 +1380,79 @@ TEST(ReaderContractTest, ForwardWindowProjectsCancelsAndReleasesLease) {
     EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
 #endif
 }
+
+TEST(ReaderContractTest, SpatialForwardPageStopsAfterExactMatches) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.where_clause = "road_id >= 2";
+    q.xmin = -180;
+    q.ymin = -90;
+    q.xmax = 180;
+    q.ymax = 90;
+    q.sort_fids = true;
+    q.include_geometry = false;
+    q.offset = 1;
+    q.limit = 1;
+    for (auto kind : {QueryKind::SpatialBbox, QueryKind::SpatialWhere}) {
+        q.kind = kind;
+        const auto full = layer->query(q);
+        ASSERT_EQ(full.status, QueryStatus::Ok);
+        ASSERT_EQ(full.matched_fids.size(), 1U);
+        auto cursor = layer->open_forward_cursor(q);
+        const auto& result = cursor.query_result();
+        ASSERT_EQ(result.status, QueryStatus::Ok) << result.error;
+        EXPECT_EQ(result.matched_fids, full.matched_fids);
+        EXPECT_LT(result.spatial_metrics.candidate_count, result.spatial_metrics.feature_count);
+        if (kind == QueryKind::SpatialWhere) {
+            EXPECT_EQ(result.combined_metrics.final_match_count, 2U);
+            EXPECT_GT(full.combined_metrics.final_match_count, 2U);
+        }
+        QueryFeature row;
+        EXPECT_FALSE(cursor.move_to(0));
+        ASSERT_TRUE(cursor.next(row));
+        EXPECT_EQ(row.fid, full.matched_fids[0]);
+        EXPECT_FALSE(cursor.next(row));
+    }
+
+    q.limit = 0;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::Unsupported);
+    q.limit = 3;
+    q.max_result_features = 1;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::ResultLimitExceeded);
+    q.max_result_features = 0;
+    int checks = 0;
+    q.cancel_requested = [&] { return ++checks >= 4; };
+    auto cancelled = layer->open_forward_cursor(q);
+    EXPECT_EQ(cancelled.query_result().status, QueryStatus::Cancelled);
+    EXPECT_EQ(cancelled.error(), "query cancelled");
+    EXPECT_TRUE(cancelled.query_result().matched_fids.empty());
+    q.cancel_requested = {};
+    q.atx_policy = AtxPolicy::AutoOrder;
+    const auto expected = layer->query(q);
+    {
+        auto fallback = layer->open_forward_cursor(q);
+        EXPECT_EQ(fallback.query_result().status, QueryStatus::Ok);
+        EXPECT_EQ(fallback.query_result().matched_fids, expected.matched_fids);
+        EXPECT_EQ(fallback.query_result().combined_metrics.final_match_count,
+                  expected.combined_metrics.final_match_count);
+        EXPECT_FALSE(fallback.move_to(0));
+    }
+    q.atx_policy = AtxPolicy::Legacy;
+    q.where_clause = "road_id > 9999";
+    auto empty = layer->open_forward_cursor(q);
+    EXPECT_EQ(empty.query_result().status, QueryStatus::Ok);
+    EXPECT_TRUE(empty.query_result().matched_fids.empty());
+    EXPECT_FALSE(empty.move_to(0));
+    q.where_clause = "invalid SQL";
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
+#endif
+}

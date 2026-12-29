@@ -50,6 +50,9 @@ def main():
             cases.append(("projected-prefix", "projection", 0, 0))
             cases.append(("forward-prefix", "forward", 0, 0))
             cases.append(("forward-middle", "forward", count // 2, a.page))
+        if prefix[3] in ("S", "C"):
+            cases.append(("spatial-page", "page", 0, a.page))
+            cases.append(("spatial-middle", "page", count // 2, a.page))
         if prefix[3] == "C":
             cases.append(("auto", "auto", 0, a.page))
         samples = {case: [] for case in cases}

@@ -159,8 +159,9 @@ public:
      * @return 流式查询游标。
      */
     FeatureCursor open_cursor(const QueryRequest& request);
-    /** Forward-only sequential scan. No result FID list or move_to support.
-     * Offset and limit count active rows. Other query kinds are rejected. */
+    /** Forward-only scan, without move_to. Sequential scans do not store FIDs.
+     * SpatialBbox and SpatialWhere require a limit and retain the page FIDs.
+     * On ordered-page paths metrics count visited rows only, never full totals. */
     FeatureCursor open_forward_cursor(const QueryRequest& request);
     /** 按 FID 读取一条记录。
      * @param fid 要读取的零基 FID。

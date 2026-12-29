@@ -492,8 +492,9 @@ public:
      * @return 查询游标；请求无效或引擎未打开时返回失败游标。
      */
     FAST_GDB_READER_API FeatureCursor open_cursor(const QueryRequest& request);
-    /** Forward-only sequential scan. No result FID list or move_to support.
-     * Offset and limit count active rows. Other query kinds are rejected. */
+    /** Forward-only scan, without move_to. Sequential scans do not store FIDs.
+     * SpatialBbox and SpatialWhere require a limit and retain the page FIDs.
+     * On ordered-page paths metrics count visited rows only, never full totals. */
     FAST_GDB_READER_API FeatureCursor open_forward_cursor(const QueryRequest& request);
     /** 按 FID 读取单条记录。
      * @param fid 要读取的零基 FID。
@@ -626,7 +627,9 @@ private:
                             bool* skipped_unsupported_curve = nullptr);
     QueryResult query_sequential_scan(const QueryRequest& request) const;
     QueryResult query_spatial(const QueryRequest& request);
-    QueryResult query_impl(const QueryRequest& request, std::optional<int64_t> integer_value);
+    QueryResult query_impl(const QueryRequest& request, std::optional<int64_t> integer_value,
+                           bool spatial_page = false);
+    std::optional<QueryResult> try_spatial_page(const QueryRequest& request);
     QueryResult query_attribute(const QueryRequest& request, std::optional<int64_t> integer_value = std::nullopt);
     QueryResult query_where(const QueryRequest& request);
     QueryResult query_spatial_where(const QueryRequest& request);

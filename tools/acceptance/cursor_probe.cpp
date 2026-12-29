@@ -32,7 +32,7 @@ int main(int argc, char** argv) try {
     if (mode == "auto") q.atx_policy = AtxPolicy::AutoOrder;
     else if (mode == "sorted") q.sort_fids = true;
     else if (mode == "projection" || mode == "forward") q.field_projection = std::vector<size_t>{};
-    else if (mode != "native") return 2;
+    else if (mode != "native" && mode != "page") return 2;
     q.include_geometry = false;
     GdbCatalog catalog;
     if (!catalog.scan(argv[1])) return 3;
@@ -47,7 +47,7 @@ int main(int argc, char** argv) try {
     ids.reserve(page);
     QueryFeature row;
     const auto start = Clock::now();
-    auto cursor = mode == "forward" ? engine.open_forward_cursor(q) : engine.open_cursor(q);
+    auto cursor = (mode == "forward" || mode == "page") ? engine.open_forward_cursor(q) : engine.open_cursor(q);
     const auto opened = Clock::now();
     const auto& result = cursor.query_result();
     if (result.status != QueryStatus::Ok) {

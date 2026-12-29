@@ -94,11 +94,14 @@ size_t scan_result_rows(GdbTableParser& parser, const QueryRequest& request, Que
         ++received;
         if (matches(fid, fields, count) && ++hits > request.offset)
             result.matched_fids.push_back(fid);
+        if (result.status != QueryStatus::Ok) return false;
         cancelled = request.cancel_requested && request.cancel_requested();
         limited = stop_after != 0 && hits >= stop_after;
         return !cancelled && !limited;
     });
-    if (cancelled) {
+    if (result.status != QueryStatus::Ok) {
+        result.matched_fids.clear();
+    } else if (cancelled) {
         result.status = QueryStatus::Cancelled;
         result.error = "query cancelled";
         result.matched_fids.clear();
@@ -135,7 +138,7 @@ void classify_query_status(const QueryRequest& request, QueryResult& result) {
 
 QueryResult apply_request_options(QueryResult result,
                                   const QueryRequest& request,
-                                  const GdbTableParser* parser) {
+                                  const GdbTableParser* parser, bool window_applied) {
     if (!projection_is_valid(request, parser)) {
         result.status = QueryStatus::InvalidRequest;
         result.error = "field projection index is out of range";
@@ -152,9 +155,7 @@ QueryResult apply_request_options(QueryResult result,
         return result;
     }
 
-    // These two plans already applied offset and limit in scan_result_rows.
-    if (request.kind != QueryKind::SequentialScan && request.kind != QueryKind::WhereClause)
-        apply_result_window(result, request);
+    if (!window_applied) apply_result_window(result, request);
     if (request.max_result_features != 0 &&
         result.matched_fids.size() > request.max_result_features) {
         result.status = QueryStatus::ResultLimitExceeded;

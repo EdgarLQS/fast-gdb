@@ -3,6 +3,7 @@
 
 #include "query_engine.h"
 #include "query_cost.h"
+#include "query_engine_internal.h"
 #include "attribute_stats.h"
 #include "block_filter.h"
 #include "fid_intersection.h"
@@ -403,6 +404,21 @@ uint64_t scan_rows(GdbTableParser& table, const BlockRuns& runs,
     return scanned;
 }
 
+GdbGeomDecoder joint_decoder(GdbTableParser& table, const FieldDescriptor* geom_field) {
+    const bool has_z =
+        ((table.header().geom_type_full >> 24U) &
+         (1U << 7U)) != 0;
+    const bool has_m =
+        ((table.header().geom_type_full >> 24U) &
+         (1U << 6U)) != 0;
+    return GdbGeomDecoder(
+        geom_field->xorig, geom_field->yorig,
+        geom_field->xyscale,
+        geom_field->zorig, geom_field->zscale,
+        geom_field->morig, geom_field->mscale,
+        has_z, has_m);
+}
+
 // Both index orders re-evaluate the complete WHERE and exact spatial predicate.
 // No partial rows are published when a candidate read is incomplete.
 template <typename Candidates>
@@ -411,19 +427,7 @@ std::optional<QueryResult> scan_joint_candidates(
     const FieldDescriptor* geom_field, size_t geometry_field_index,
     const Candidates& candidates, QueryResult fused, double candidate_lookup_ms,
     CombinedClock::time_point total_start) {
-    const bool has_z =
-        ((table.header().geom_type_full >> 24U) &
-         (1U << 7U)) != 0;
-    const bool has_m =
-        ((table.header().geom_type_full >> 24U) &
-         (1U << 6U)) != 0;
-    GdbGeomDecoder decoder(
-        geom_field->xorig, geom_field->yorig,
-        geom_field->xyscale,
-        geom_field->zorig, geom_field->zscale,
-        geom_field->morig, geom_field->mscale,
-        has_z, has_m);
-
+    auto decoder = joint_decoder(table, geom_field);
     const auto scan_start = CombinedClock::now();
     fused.matched_fids.reserve(std::min(candidates.size(), kBlockBatchRows));
     CombinedClock::duration spatial_time{}, where_time{};
@@ -818,6 +822,68 @@ AttributeEstimate QueryEngine::estimate_attribute(const CompiledWhere& expressio
     result.distinct_values = stats.ndv;
     result.estimated_rows = static_cast<double>(matches) * rows / stats.samples;
     return result;
+}
+
+// Only a serial, ascending active-slot scan may publish a partial page. Other
+// plans retain the complete, sorted and deduplicated query path.
+std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& request) {
+    const auto start = CombinedClock::now();
+    const auto* geom = geometry_field();
+    if (!geom || !request.limit || request.atx_policy != AtxPolicy::Legacy ||
+        request.scan_workers != 1 || request.sample_point_density ||
+        request.profile_fused_scan || request.sample_attribute_density ||
+        request.sample_joint_density || request.use_window_feedback || request.calibrate_order ||
+        !std::isfinite(request.xmin) || !std::isfinite(request.ymin) ||
+        !std::isfinite(request.xmax) || !std::isfinite(request.ymax) ||
+        request.xmin > request.xmax || request.ymin > request.ymax)
+        return std::nullopt;
+
+    const double coverage = query_coverage_ratio(*geom, request.xmin, request.ymin,
+                                                 request.xmax, request.ymax);
+    if (!(coverage >= kDefaultDirectScanCoverage)) return std::nullopt;
+    QueryResult page;
+    const bool joint = request.kind == QueryKind::SpatialWhere;
+    CompiledWhere expression;
+    if (joint) {
+        expression = prepare_where(request.where_clause, &page.query_preparation_cache_hit);
+        if (!expression.valid()) return std::nullopt;
+    }
+    page.execution_path = joint ? "spatial-where:ordered-page" : "bbox:ordered-page";
+    auto& spatial = page.spatial_metrics;
+    spatial.feature_count = parser_->active_feature_count();
+    spatial.estimated_coverage = coverage;
+    spatial.spx_bypassed = true;
+    const auto index = static_cast<size_t>(geom - parser_->fields().data());
+    auto decoder = joint_decoder(*parser_, geom);
+    const auto visited = scan_result_rows_bounded(*parser_, request, page,
+        [&](RowSlot, const FieldRef* fields, int count) {
+            if (!fields || index >= static_cast<size_t>(count)) {
+                page.status = QueryStatus::Unsupported;
+                page.error = "missing geometry field in spatial scan";
+                return false;
+            }
+            const auto decision = evaluate_spatial_ref(fields[index], decoder, request.xmin,
+                request.ymin, request.xmax, request.ymax, spatial);
+            if (decision == SpatialRefDecision::Invalid) {
+                page.status = QueryStatus::Unsupported;
+                page.error = "source geometry predicate could not be evaluated";
+                return false;
+            }
+            if (decision != SpatialRefDecision::Match) return false;
+            if (!joint) return true;
+            ++page.combined_metrics.spatial_match_count;
+            ++page.combined_metrics.attribute_tested;
+            if (!evaluate_where(expression, fields, count)) return false;
+            ++page.combined_metrics.final_match_count;
+            return true;
+        });
+    spatial.candidate_count = visited;
+    spatial.total_ms = elapsed_ms(start);
+    if (joint) {
+        page.combined_metrics.spatial_candidate_count = visited;
+        page.combined_metrics.total_ms = spatial.total_ms;
+    }
+    return page;
 }
 
 QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
