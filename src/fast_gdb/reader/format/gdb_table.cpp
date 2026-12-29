@@ -89,6 +89,7 @@ bool GdbTableParser::open() {
     feature_block_bitmap_.clear();
     block_rank_prefix_.clear();
     active_feature_fids_.clear();
+    compact_active_fids_.clear();
     active_feature_fids_dense_ = false;
     logical_row_count_ = 0;
     active_feature_count_ = 0;
@@ -288,6 +289,10 @@ bool GdbTableParser::install_tablx_data(
     const bool dense_active_fids =
         expected_active_count == logical_row_count;
     std::vector<RowSlot> active_fids;
+    std::vector<uint32_t> compact;
+    const bool narrow = logical_row_count <= (std::numeric_limits<uint32_t>::max)();
+    if (!dense_active_fids && narrow && expected_active_count <= offsets->size())
+        compact.reserve(expected_active_count);
     size_t observed_active_count = 0;
     const uint64_t logical_block_count =
         (logical_row_count + 1023U) / 1024U;
@@ -308,7 +313,8 @@ bool GdbTableParser::install_tablx_data(
                 (*offsets)[static_cast<size_t>(physical_index)] != 0) {
                 ++observed_active_count;
                 if (!dense_active_fids) {
-                    active_fids.push_back(logical_start + local);
+                    if (narrow) compact.push_back(static_cast<uint32_t>(logical_start + local));
+                    else active_fids.push_back(logical_start + local);
                 }
             }
         }
@@ -319,6 +325,7 @@ bool GdbTableParser::install_tablx_data(
     feature_block_bitmap_ = std::move(block_bitmap);
     block_rank_prefix_ = std::move(rank_prefix);
     logical_row_count_ = logical_row_count;
+    compact_active_fids_ = std::move(compact);
     active_feature_fids_ = std::move(active_fids);
     active_feature_fids_dense_ = dense_active_fids;
     active_feature_count_ = expected_active_count;
@@ -332,6 +339,7 @@ bool GdbTableParser::load_tablx(const std::string& tablx_path) {
     feature_block_bitmap_.clear();
     block_rank_prefix_.clear();
     active_feature_fids_.clear();
+    compact_active_fids_.clear();
     active_feature_fids_dense_ = false;
     logical_row_count_ = 0;
     active_feature_count_ = 0;

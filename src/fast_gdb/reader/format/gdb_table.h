@@ -134,13 +134,13 @@ public:
     }
 
     const std::vector<RowSlot>& active_feature_fids() const {
-        if (active_feature_fids_dense_) {
+        if (active_feature_fids_dense_ || !compact_active_fids_.empty()) {
             std::lock_guard<std::mutex> lock(active_feature_fids_mutex_);
             if (active_feature_fids_.empty() && active_feature_count_ != 0) {
                 active_feature_fids_.resize(active_feature_count_);
                 for (size_t index = 0;
                      index < active_feature_fids_.size(); ++index) {
-                    active_feature_fids_[index] = static_cast<RowSlot>(index);
+                    active_feature_fids_[index] = active_feature_fid_at(index);
                 }
             }
         }
@@ -152,7 +152,8 @@ public:
         if (active_index >= active_feature_count_) return logical_row_count_;
         return active_feature_fids_dense_
             ? static_cast<RowSlot>(active_index)
-            : active_feature_fids_[active_index];
+            : compact_active_fids_.empty() ? active_feature_fids_[active_index]
+                                           : static_cast<RowSlot>(compact_active_fids_[active_index]);
     }
 
     bool active_feature_fids_are_dense() const noexcept {
@@ -376,6 +377,8 @@ private:
     std::vector<bool> feature_block_bitmap_;
     std::vector<uint64_t> block_rank_prefix_;
     uint64_t logical_row_count_ = 0;
+    // Sparse 32-bit slots stay compact unless the legacy vector view is requested.
+    std::vector<uint32_t> compact_active_fids_;
     mutable std::vector<RowSlot> active_feature_fids_;
     mutable std::mutex active_feature_fids_mutex_;
     bool active_feature_fids_dense_ = false;

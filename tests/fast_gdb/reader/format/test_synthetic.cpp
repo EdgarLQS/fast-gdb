@@ -442,6 +442,11 @@ TEST(SyntheticTest, SparseBlockMapReadsLogicalRowsFromCompactTableOffsets) {
     EXPECT_EQ(parser.feature_count(), 2049u);
     EXPECT_EQ(parser.active_feature_count(), 2u);
     EXPECT_FALSE(parser.has_feature(1024));
+    EXPECT_EQ(parser.active_feature_fid_at(0), 0U);
+    EXPECT_EQ(parser.active_feature_fid_at(1), 2048U);
+    EXPECT_EQ(parser.active_feature_fid_at(2), 2049U);
+    EXPECT_EQ(parser.active_feature_fids(), (std::vector<RowSlot>{0, 2048}));
+    EXPECT_EQ(parser.active_feature_fid_at(1), 2048U);
 
     FeatureRecord first;
     ASSERT_TRUE(parser.read_record_by_fid(0, first));

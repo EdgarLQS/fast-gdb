@@ -283,12 +283,9 @@ public:
                 }
                 next_active_fid_index_ = static_cast<size_t>(fid);
             } else {
-                const auto& fids = parser->active_feature_fids();
-                const auto iterator =
-                    std::lower_bound(fids.begin(), fids.end(), fid);
-                next_active_fid_index_ =
-                    static_cast<size_t>(iterator - fids.begin());
-                if (iterator == fids.end() || *iterator >= feature_limit_) {
+                next_active_fid_index_ = detail::live_lower_bound(*parser, fid);
+                if (next_active_fid_index_ == parser->active_feature_count() ||
+                    parser->active_feature_fid_at(next_active_fid_index_) >= feature_limit_) {
                     exhaust();
                     return false;
                 }
