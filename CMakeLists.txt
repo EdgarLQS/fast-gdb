@@ -623,7 +623,10 @@ if(BUILD_TESTING)
         target_link_libraries(fast_gdb_driver_test_runner PRIVATE
             GTest::gtest fast_gdb_runtime ${FAST_GDB_GDAL_TARGET})
         fast_gdb_enable_warnings(fast_gdb_driver_test_runner)
+        # Loading the GDAL runtime on cold Windows runners can exceed 5 s.
+        # This only changes discovery, not the execution timeout of a test.
         gtest_discover_tests(fast_gdb_driver_test_runner
+                             DISCOVERY_TIMEOUT 30
                              TEST_PREFIX "fastfilegdb.")
 
         add_executable(fast_gdb_driver_mismatch_test_runner
@@ -646,6 +649,7 @@ if(BUILD_TESTING)
             fast_gdb_driver_mismatch_test_runner)
         gtest_discover_tests(
             fast_gdb_driver_mismatch_test_runner
+            DISCOVERY_TIMEOUT 30
             TEST_PREFIX "fastfilegdb-mismatch.")
     endif()
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gdb_table.h"
+#include "integer_block.h"
 #include "query_where_internal.h"
 
 #include <algorithm>
@@ -13,8 +14,11 @@ namespace explorgdb::detail {
 // Own predicate state, never a row view. FieldRef storage expires at callback exit.
 class ForwardWhere {
 public:
-    ForwardWhere(CompiledWhere expression, size_t offset, size_t limit)
-        : expression_(std::move(expression)), skip_(offset), limit_(limit) {}
+    ForwardWhere(CompiledWhere expression, const GdbTableParser& table, size_t offset, size_t limit)
+        : expression_(std::move(expression)), integers_(IntegerBlock::prepare(expression_, table)),
+          skip_(offset), limit_(limit) {}
+
+    const char* path() const noexcept { return integers_ ? "where:forward-int32" : "where:forward"; }
 
     enum class Step { Match, End, Cancelled, ReadError };
 
@@ -52,10 +56,11 @@ public:
     }
 
 private:
-    static constexpr size_t block_rows = 256;
+    static constexpr size_t block_rows = IntegerBlock::capacity;
 
     Step filter(GdbTableParser& table, const std::function<bool()>& cancel) {
         selected_.clear();
+        if (integers_) integers_->reset();
         bool cancelled = false;
         const auto scanned = table.scan_projected_candidates(
             candidates_, expression_.referenced_field_indexes(),
@@ -64,11 +69,13 @@ private:
                     cancelled = true;
                     return false;
                 }
+                if (integers_) return integers_->append(fid, fields, count);
                 if (evaluate_where(expression_, fields, count)) selected_.push_back(fid);
                 return true;
             });
         if (cancelled) return Step::Cancelled;
         if (scanned != candidates_.size()) return Step::ReadError;
+        if (integers_) integers_->select(selected_);
         // The projected reader may emit in physical offset order.
         if (!std::is_sorted(selected_.begin(), selected_.end()))
             std::sort(selected_.begin(), selected_.end());
@@ -78,6 +85,7 @@ private:
     std::vector<RowSlot> candidates_, selected_;
     size_t position_ = 0;
     CompiledWhere expression_;
+    std::unique_ptr<IntegerBlock> integers_;
     size_t skip_, limit_;
     size_t active_ = 0, emitted_ = 0;
 };

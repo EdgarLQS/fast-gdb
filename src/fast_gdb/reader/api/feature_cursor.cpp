@@ -514,7 +514,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
             auto expression = prepare_where(request.where_clause, &result.query_preparation_cache_hit);
             if (!expression.valid()) return reject(QueryStatus::InvalidRequest, expression.error().c_str());
             stream = std::make_unique<detail::ForwardWhere>(
-                std::move(expression), request.offset, request.limit);
+                std::move(expression), *parser_, request.offset, request.limit);
         }
         const size_t active = parser_->active_feature_count();
         forward_count = active - std::min(active, request.offset);
@@ -534,7 +534,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
         request.sort_fids || request.field_projection.has_value() ||
         static_cast<bool>(request.cancel_requested);
     if (stream || (request.kind == QueryKind::SequentialScan && (forward || !materialized_options))) {
-        result.execution_path = stream ? "where:forward" : kPathCursorSequential;
+        result.execution_path = stream ? stream->path() : kPathCursorSequential;
         const RowSlot feature_limit = parser_->feature_count();
         if (parser_->active_feature_count() == 0) {
             return FeatureCursor(std::make_unique<FeatureCursor::Impl>(
