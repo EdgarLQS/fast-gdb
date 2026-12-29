@@ -492,6 +492,9 @@ public:
      * @return 查询游标；请求无效或引擎未打开时返回失败游标。
      */
     FAST_GDB_READER_API FeatureCursor open_cursor(const QueryRequest& request);
+    /** Forward-only sequential scan. No result FID list or move_to support.
+     * Offset and limit count active rows. Other query kinds are rejected. */
+    FAST_GDB_READER_API FeatureCursor open_forward_cursor(const QueryRequest& request);
     /** 按 FID 读取单条记录。
      * @param fid 要读取的零基 FID。
      * @param record 接收属性字段的输出对象。
@@ -566,6 +569,7 @@ public:
     const GdbTableParser* table() const { return parser_.get(); }
 
 private:
+    FeatureCursor open_cursor_impl(const QueryRequest& request, bool forward);
     CompiledWhere prepare_where(const std::string& text,
                                 bool* cache_hit = nullptr) const;
     bool source_current() const;

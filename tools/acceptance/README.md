@@ -128,3 +128,5 @@ Defaults are 100 rows and five runs with rotating case order. Each process opens
 - auto sets only AutoOrder for combined page one. Each process starts without prior query feedback.
 
 See the [P30 audit](../../docs/quality/acceptance/P30-cursor-audit.md) for measurement boundaries and findings.
+
+The forward-prefix and forward-middle cases use open_forward_cursor with explicit empty projection. They do not materialize a sequential result FID array.

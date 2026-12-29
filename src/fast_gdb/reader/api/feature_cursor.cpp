@@ -2,6 +2,7 @@
 // FeatureCursor — 管理查询结果遍历、引擎租约和 WKB-first 完整要素读取。
 
 #include "query_engine.h"
+#include "query_engine_internal.h"
 
 #include "explorgdb_constants.h"
 
@@ -74,6 +75,11 @@ public:
     using AcquireCallback = std::function<uint64_t()>;
     using ReleaseCallback = std::function<void(uint64_t)>;
     using EngineValidCallback = std::function<bool()>;
+
+    void set_forward_window(size_t offset, size_t count) noexcept {
+        next_active_fid_index_ = offset;
+        forward_end_ = offset + count; // count is bounded by active_count - offset
+    }
 
     void set_cancel_callback(std::function<bool()> callback) {
         cancel_requested_ = std::move(callback);
@@ -154,6 +160,10 @@ public:
     bool next(QueryFeature& output) {
         if (state_ != State::Ready) return false;
         if (!engine_is_current()) return false;
+        if (forward_end_ && next_active_fid_index_ >= *forward_end_) {
+            exhaust();
+            return false;
+        }
         if (cancel_requested_ && cancel_requested_()) {
             query_result_.status = QueryStatus::Cancelled;
             query_result_.error = "query cancelled";
@@ -204,6 +214,7 @@ public:
     }
 
     bool move_to(RowSlot fid) {
+        if (forward_end_) return false;
         if (state_ == State::Failed) return false;
         if (!engine_is_current() || !ensure_lease()) return false;
 
@@ -370,6 +381,7 @@ private:
     bool include_geometry_ = true;
     bool fids_sorted_ = true;
     size_t fid_index_ = 0;
+    std::optional<size_t> forward_end_;
     size_t next_active_fid_index_ = 0;
     RowSlot feature_limit_ = 0;
     bool profile_enabled_ = false;
@@ -415,6 +427,14 @@ const std::string& FeatureCursor::error() const noexcept {
 
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
 FeatureCursor QueryEngine::open_cursor(const QueryRequest& request) {
+    return open_cursor_impl(request, false);
+}
+
+FeatureCursor QueryEngine::open_forward_cursor(const QueryRequest& request) {
+    return open_cursor_impl(request, true);
+}
+
+FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool forward) {
     QueryResult result;
     if (parser_ == nullptr) {
         result.status = QueryStatus::EngineNotOpen;
@@ -446,11 +466,38 @@ FeatureCursor QueryEngine::open_cursor(const QueryRequest& request) {
         return control->open_generation == planned_open_generation;
     };
 
+    size_t forward_count = 0;
+    if (forward) {
+        auto reject = [&](QueryStatus status, const char* message) {
+            result.status = status;
+            result.error = result.fallback_reason = message;
+            result.execution_path = kPathCursorInvalid;
+            return FeatureCursor::failed(std::move(result), message);
+        };
+        if (request.kind != QueryKind::SequentialScan)
+            return reject(QueryStatus::Unsupported, "forward cursor requires a sequential scan");
+        if (!projection_is_valid(request, parser_.get()))
+            return reject(QueryStatus::InvalidRequest, "field projection index is out of range");
+        if (request.cancel_requested && request.cancel_requested())
+            return reject(QueryStatus::Cancelled, "query cancelled");
+        const size_t active = parser_->active_feature_count();
+        forward_count = active - std::min(active, request.offset);
+        if (request.limit) forward_count = std::min(forward_count, request.limit);
+        if (request.max_result_features && forward_count > request.max_result_features)
+            return reject(QueryStatus::ResultLimitExceeded, "query result exceeds max_result_features");
+        if (!forward_count) {
+            result.execution_path = kPathCursorSequential;
+            auto cursor = std::make_unique<FeatureCursor::Impl>(std::move(result));
+            cursor->set_forward_window(0, 0);
+            return FeatureCursor(std::move(cursor));
+        }
+    }
+
     const bool materialized_options = request.offset != 0 ||
         request.limit != 0 || request.max_result_features != 0 ||
         request.sort_fids || request.field_projection.has_value() ||
         static_cast<bool>(request.cancel_requested);
-    if (request.kind == QueryKind::SequentialScan && !materialized_options) {
+    if (request.kind == QueryKind::SequentialScan && (forward || !materialized_options)) {
         result.execution_path = kPathCursorSequential;
         const RowSlot feature_limit = parser_->feature_count();
         if (parser_->active_feature_count() == 0) {
@@ -476,6 +523,11 @@ FeatureCursor QueryEngine::open_cursor(const QueryRequest& request) {
             std::move(release), std::move(engine_valid),
             std::move(result), request.profile_feature_reads,
             feature_limit);
+        if (forward) {
+            cursor->set_forward_window(request.offset, forward_count);
+            cursor->set_field_projection(request.field_projection);
+            cursor->set_cancel_callback(request.cancel_requested);
+        }
         cursor->set_geometry_read_options(request.geometry_read_options);
         cursor->set_include_geometry(request.include_geometry);
         return FeatureCursor(std::move(cursor));

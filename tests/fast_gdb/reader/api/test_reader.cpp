@@ -1328,3 +1328,55 @@ TEST(ReaderContractTest, OrderedScanSkipsOnlyMatchingRows) {
     }
 #endif
 }
+
+TEST(ReaderContractTest, ForwardWindowProjectsCancelsAndReleasesLease) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.offset = 1;
+    q.limit = 2;
+    q.include_geometry = false;
+    q.field_projection = std::vector<size_t>{0};
+    const auto ids = layer->query(q).matched_fids;
+    ASSERT_EQ(ids.size(), 2U);
+    bool cancel = false;
+    q.cancel_requested = [&] { return cancel; };
+    QueryFeature row;
+    auto cursor = layer->open_forward_cursor(q);
+    EXPECT_EQ(cursor.query_result().matched_fids.capacity(), 0U);
+    EXPECT_FALSE(cursor.move_to(ids[1]));
+    ASSERT_TRUE(cursor.next(row));
+    EXPECT_EQ(row.fid, ids[0]);
+    EXPECT_EQ(row.geometry.status, GeometryStatus::NotRequested);
+    ASSERT_GT(row.record.materialized_fields.size(), 1U);
+    EXPECT_EQ(row.record.materialized_fields[0], 1U);
+    EXPECT_EQ(row.record.materialized_fields[1], 0U);
+    cancel = true;
+    EXPECT_FALSE(cursor.next(row));
+    EXPECT_EQ(cursor.query_result().status, QueryStatus::Cancelled);
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::Cancelled);
+    cancel = false;
+    q.max_result_features = 1;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::ResultLimitExceeded);
+    q.max_result_features = 2;
+    auto page = layer->open_forward_cursor(q);
+    for (auto id : ids) {
+        ASSERT_TRUE(page.next(row));
+        EXPECT_EQ(row.fid, id);
+    }
+    EXPECT_FALSE(page.next(row));
+    EXPECT_FALSE(page.move_to(ids[0]));
+    q.offset = static_cast<size_t>(-1);
+    EXPECT_FALSE(layer->open_forward_cursor(q).next(row));
+    q.field_projection = std::vector<size_t>{layer->fields().size()};
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
+#endif
+}

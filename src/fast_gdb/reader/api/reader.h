@@ -159,6 +159,9 @@ public:
      * @return 流式查询游标。
      */
     FeatureCursor open_cursor(const QueryRequest& request);
+    /** Forward-only sequential scan. No result FID list or move_to support.
+     * Offset and limit count active rows. Other query kinds are rejected. */
+    FeatureCursor open_forward_cursor(const QueryRequest& request);
     /** 按 FID 读取一条记录。
      * @param fid 要读取的零基 FID。
      * @param record 接收字段值的输出对象。
@@ -199,6 +202,7 @@ public:
     const MetadataReader& metadata() const noexcept { return metadata_; }
 
 private:
+    FeatureCursor open_cursor_impl(const QueryRequest& request, bool forward);
     Layer(std::shared_ptr<detail::ReaderState> state,
           ResolvedTable resolved,
           std::unique_ptr<QueryEngine> engine);
