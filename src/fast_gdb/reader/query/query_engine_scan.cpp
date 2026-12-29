@@ -27,19 +27,23 @@ bool projection_is_valid(const QueryRequest& request,
 }
 
 void apply_result_window(QueryResult& result, const QueryRequest& request) {
-    if (request.sort_fids) {
-        std::sort(result.matched_fids.begin(), result.matched_fids.end());
-    }
-    if (request.offset >= result.matched_fids.size()) {
-        result.matched_fids.clear();
-    } else if (request.offset != 0) {
-        result.matched_fids.erase(
-            result.matched_fids.begin(),
-            result.matched_fids.begin() +
-                static_cast<std::ptrdiff_t>(request.offset));
-    }
-    if (request.limit != 0 && result.matched_fids.size() > request.limit) {
-        result.matched_fids.resize(request.limit);
+    auto& ids = result.matched_fids;
+    if (request.sort_fids && !std::is_sorted(ids.begin(), ids.end()))
+        std::sort(ids.begin(), ids.end());
+
+    const size_t start = std::min(request.offset, ids.size());
+    const size_t remaining = ids.size() - start;
+    const size_t count = request.limit ? std::min(request.limit, remaining) : remaining;
+    // Copy only a small retained window. Bound temporary storage to 512 KiB
+    // and avoid allocating again for modest slack or large result sets.
+    if (!count) {
+        std::vector<RowSlot>().swap(ids);
+    } else if (count <= 65536 && ids.capacity() >= 8192 && count <= ids.capacity() / 8) {
+        const auto first = ids.begin() + static_cast<std::ptrdiff_t>(start);
+        std::vector<RowSlot>(first, first + static_cast<std::ptrdiff_t>(count)).swap(ids);
+    } else {
+        ids.resize(start + count);
+        if (start) ids.erase(ids.begin(), ids.begin() + static_cast<std::ptrdiff_t>(start));
     }
     if (result.record.has_value() && result.matched_fids.empty()) {
         result.record.reset();

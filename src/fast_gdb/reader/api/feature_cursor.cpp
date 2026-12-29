@@ -4,13 +4,13 @@
 #include "query_engine.h"
 #include "query_engine_internal.h"
 #include "forward_where.h"
+#include "cursor_fids.h"
 
 #include "explorgdb_constants.h"
 
 #include <algorithm>
 #include <functional>
 #include <sstream>
-#include <unordered_set>
 #include <utility>
 
 namespace explorgdb {
@@ -371,12 +371,14 @@ private:
     void exhaust() noexcept {
         if (state_ == State::Failed) return;
         state_ = State::Exhausted;
+        where_.reset();
         release_lease();
     }
 
     void fail(std::string message) {
         if (state_ == State::Failed) return;
         state_ = State::Failed;
+        where_.reset();
         error_ = std::move(message);
         release_lease();
     }
@@ -582,20 +584,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
             std::move(result), std::move(error)));
     }
 
-    if (request.sort_fids) {
-        std::sort(result.matched_fids.begin(),
-                  result.matched_fids.end());
-        result.matched_fids.erase(
-            std::unique(result.matched_fids.begin(),
-                        result.matched_fids.end()),
-            result.matched_fids.end());
-    } else {
-        std::unordered_set<RowSlot> seen;
-        auto end = std::remove_if(
-            result.matched_fids.begin(), result.matched_fids.end(),
-            [&seen](RowSlot fid) { return !seen.insert(fid).second; });
-        result.matched_fids.erase(end, result.matched_fids.end());
-    }
+    const bool sorted = detail::normalize_cursor_fids(result.matched_fids, request.sort_fids);
     result.record.reset();
     if (result.matched_fids.empty()) {
         auto empty = std::make_unique<FeatureCursor::Impl>(
@@ -626,7 +615,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
     cursor->set_geometry_read_options(request.geometry_read_options);
     cursor->set_include_geometry(request.include_geometry);
     if (forward) cursor->disable_seek();
-    cursor->set_fids_sorted(request.sort_fids);
+    cursor->set_fids_sorted(sorted);
     return FeatureCursor(std::move(cursor));
 }
 

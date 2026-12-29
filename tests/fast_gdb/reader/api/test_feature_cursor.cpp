@@ -4,6 +4,8 @@
 #include <gtest/gtest.h>
 
 #include "query_engine.h"
+#include "cursor_fids.h"
+#include "query_engine_internal.h"
 
 #include <cstdint>
 #include <type_traits>
@@ -51,4 +53,32 @@ TEST(FeatureCursorApiTest, QueryFeatureDefaultsAreStable) {
     EXPECT_TRUE(feature.record.field_values.empty());
     EXPECT_TRUE(feature.geometry.wkb.empty());
     EXPECT_EQ(feature.geometry.status, GeometryStatus::Valid);
+}
+
+TEST(FeatureCursorApiTest, NormalizationPreservesNativeOrderAndWideFids) {
+    const RowSlot high = RowSlot{1} << 34;
+    std::vector<RowSlot> ids{high, 4, high, 1, 4};
+    EXPECT_FALSE(explorgdb::detail::normalize_cursor_fids(ids, false));
+    EXPECT_EQ(ids, (std::vector<RowSlot>{high, 4, 1}));
+    EXPECT_TRUE(explorgdb::detail::normalize_cursor_fids(ids, true));
+    EXPECT_EQ(ids, (std::vector<RowSlot>{1, 4, high}));
+    ids.push_back(high);
+    EXPECT_TRUE(explorgdb::detail::normalize_cursor_fids(ids, false));
+    EXPECT_EQ(ids, (std::vector<RowSlot>{1, 4, high}));
+}
+
+TEST(FeatureCursorApiTest, SmallResultWindowReleasesOversizedBackingArray) {
+    QueryRequest q;
+    q.sort_fids = true;
+    q.limit = 3;
+    q.offset = 6000;
+    QueryResult result;
+    for (RowSlot id = 10000; id; --id) result.matched_fids.push_back(id);
+    apply_result_window(result, q);
+    EXPECT_EQ(result.matched_fids, (std::vector<RowSlot>{6001, 6002, 6003}));
+    EXPECT_LT(result.matched_fids.capacity(), 100U);
+    q.offset = static_cast<size_t>(-1);
+    apply_result_window(result, q);
+    EXPECT_TRUE(result.matched_fids.empty());
+    EXPECT_EQ(result.matched_fids.capacity(), 0U);
 }

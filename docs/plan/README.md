@@ -7,7 +7,7 @@
 
 | 想查看什么 | 维护入口 |
 |---|---|
-| Reader 首屏延迟与分页内存 | [P30 游标审查与后续建议](../quality/acceptance/P30-cursor-audit.md) · [P31–P33 实施与验收](../quality/acceptance/P31-P33-reader.md) |
+| Reader 首屏延迟与分页内存 | [P30 游标审查与后续建议](../quality/acceptance/P30-cursor-audit.md) · [P31–P33 实施与验收](../quality/acceptance/P31-P33-reader.md) · [P34–P37 WHERE 执行与内存](../quality/acceptance/P34-P37-reader.md) |
 | S0–S5 的任务定义、验收条件和执行记录 | [完整只读能力与 GDAL 对照升级计划](22_完整只读能力与GDAL对照升级计划.md) |
 | 下一步、缺少的样本与外部环境 | [剩余实施与外部验收入口](24_剩余实施与外部验收入口.md) |
 | 功能、发布与平台证据 | [功能矩阵](../gdal/01_GDAL功能对比矩阵.md) · [构建与平台矩阵](../quality/04_构建与平台矩阵.md) |

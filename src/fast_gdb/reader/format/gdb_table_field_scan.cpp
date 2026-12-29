@@ -340,7 +340,8 @@ uint64_t GdbTableParser::scan_projected_candidates(
     const int field_count = static_cast<int>(fields_.size());
     const int nullable_count = nullable_field_count();
     std::vector<FieldRef> refs(fields_.size());
-    std::vector<FieldRef> scratch(fields_.size());
+    // parse_row_refs sizes the second buffer only on a layout fallback.
+    std::vector<FieldRef> scratch;
     std::vector<uint8_t> row_bytes;
     uint64_t scanned = 0;
 
