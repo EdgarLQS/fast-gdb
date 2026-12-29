@@ -11,17 +11,48 @@
 
 namespace explorgdb::detail {
 
+// First live position whose zero-based slot is at least key.
+inline size_t live_lower_bound(const GdbTableParser& table, RowSlot key) {
+    size_t lo = 0, hi = table.active_feature_count();
+    if (table.active_feature_fids_are_dense()) return key < hi ? static_cast<size_t>(key) : hi;
+    while (lo < hi) {
+        const auto mid = lo + (hi - lo) / 2;
+        if (table.active_feature_fid_at(mid) < key) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
+}
+
+
 // Own predicate state, never a row view. FieldRef storage expires at callback exit.
 class ForwardWhere {
 public:
     ForwardWhere(CompiledWhere expression, GdbTableParser& table, size_t offset, size_t limit)
         : expression_(std::move(expression)), integers_(IntegerBlock::prepare(expression_, table)),
-          projection_(table, expression_.referenced_field_indexes()), skip_(offset), limit_(limit) {}
+          projection_(table, expression_.referenced_field_indexes()), skip_(offset), limit_(limit) {
+        const auto p = expression_.integer_predicate();
+        if (!p || p->literals.size() != 1 || p->op == AttrOp::Ne ||
+            table.fields().at(p->field).type != FieldType::ObjectId) return;
+        const auto n = p->literals.front();
+        const auto first = live_lower_bound(table, n > 0 ? static_cast<RowSlot>(n - 1) : 0);
+        const auto past = live_lower_bound(table, n > 0 ? static_cast<RowSlot>(n) : 0);
+        direct_ = true;
+        end_ = table.active_feature_count();
+        switch (p->op) {
+            case AttrOp::Eq: active_ = first; end_ = past; break;
+            case AttrOp::Lt: end_ = first; break;
+            case AttrOp::Le: end_ = past; break;
+            case AttrOp::Ge: active_ = first; break;
+            case AttrOp::Gt: active_ = past; break;
+            default: break;
+        }
+        active_ += std::min(skip_, end_ - active_);
+    }
 
-    const char* path() const noexcept { return integers_ ? "where:forward-int32" : "where:forward"; }
+    const char* path() const noexcept { return direct_ ? "where:oid-range" : integers_ ? "where:forward-int32" : "where:forward"; }
 
     bool finished(size_t active_count) const noexcept {
-        return (limit_ && emitted_ == limit_) ||
+        return (direct_ && active_ >= end_) || (limit_ && emitted_ == limit_) ||
                (position_ == selected_.size() && active_ >= active_count);
     }
 
@@ -29,6 +60,12 @@ public:
 
     Step next(GdbTableParser& table, const std::function<bool()>& cancel, RowSlot& output) {
         if (limit_ && emitted_ == limit_) return Step::End;
+        if (direct_) {
+            if (active_ >= end_) return Step::End;
+            output = table.active_feature_fid_at(active_++);
+            ++emitted_;
+            return Step::Match;
+        }
         for (;;) {
             while (position_ < selected_.size()) {
                 const auto fid = selected_[position_++];
@@ -94,6 +131,8 @@ private:
     std::unique_ptr<IntegerBlock> integers_;
     ProjectedScan projection_;
     size_t skip_, limit_;
+    bool direct_ = false;
+    size_t end_ = 0;
     size_t active_ = 0, emitted_ = 0;
 };
 

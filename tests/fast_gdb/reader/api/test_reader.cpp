@@ -1565,7 +1565,7 @@ TEST(ReaderContractTest, IntegerBlocksMatchScalarComparisonsAndRespectLiteralWid
         const auto expected = layer->query(q);
         ASSERT_EQ(expected.status, QueryStatus::Ok);
         auto cursor = layer->open_forward_cursor(q);
-        EXPECT_EQ(cursor.query_result().execution_path, "where:forward-int32");
+        EXPECT_EQ(cursor.query_result().execution_path, std::string(op) == "!=" ? "where:forward-int32" : "where:oid-range");
         QueryFeature row;
         for (auto id : expected.matched_fids) {
             ASSERT_TRUE(cursor.next(row));
@@ -1574,7 +1574,7 @@ TEST(ReaderContractTest, IntegerBlocksMatchScalarComparisonsAndRespectLiteralWid
         EXPECT_FALSE(cursor.next(row));
         EXPECT_TRUE(cursor.error().empty());
     }
-    for (const auto* sql : {"OBJECTID >= 2147483648", "OBJECTID < 1.5",
+    for (const auto* sql : {"OBJECTID < 1.5",
                             "OBJECTID IN (1, 2)", "value_000 > 1"}) {
         q.where_clause = sql;
         auto cursor = layer->open_forward_cursor(q);

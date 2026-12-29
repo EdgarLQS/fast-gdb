@@ -113,7 +113,7 @@ protected:
 } // namespace
 
 TEST_F(ForwardCursorRegression, ThrowInsideBlockDiscardsMatchesAndReleasesLease) {
-    for (auto sql : {"OBJECTID >= 1 AND OBJECTID <= 10000", "OBJECTID >= 1"}) {
+    for (auto sql : {"OBJECTID >= 1 AND OBJECTID <= 10000", "OBJECTID != 0"}) {
         QueryRequest q;
         q.kind = QueryKind::WhereClause;
         q.where_clause = sql;
@@ -264,3 +264,26 @@ TEST_F(ForwardCursorRegression, ProjectionBuffersSurviveInterruptedAndAlternatin
     }
 }
 #endif
+
+TEST_F(ForwardCursorRegression, ObjectIdRangeIsOneBasedAndBounded) {
+    for (auto sql : {"OBJECTID >= 2147483648", "OBJECTID <= 0", "OBJECTID > -1",
+                     "OBJECTID = 10000", "OBJECTID >= 9997", "OBJECTID < 4"}) {
+        QueryRequest q;
+        q.kind = QueryKind::WhereClause;
+        q.where_clause = sql;
+        q.limit = 5;
+        for (size_t offset : {0U, 2U}) {
+            q.offset = offset;
+            auto expected = layer->query(q);
+            auto cursor = layer->open_forward_cursor(q);
+            EXPECT_EQ(cursor.query_result().execution_path, "where:oid-range") << sql;
+            QueryFeature row;
+            for (auto id : expected.matched_fids) {
+                ASSERT_TRUE(cursor.next(row));
+                EXPECT_EQ(row.fid, id);
+            }
+            EXPECT_FALSE(cursor.next(row));
+            EXPECT_TRUE(cursor.error().empty());
+        }
+    }
+}
