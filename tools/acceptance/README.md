@@ -111,3 +111,20 @@ g++ -std=c++17 -O3 -I"$PREFIX/include/fast_gdb/unified" tools/acceptance/atx_sin
 另按 P28 的底层引擎口径，主分支 b9ddee9 与候选查询内核 c65326a 比较 9 对、每进程 15 个热样本。每模式 270 个热样本。主分支 54.27 ms、默认 54.43 ms、完整自动配置 4.61 ms。默认总体中位数高 0.29%，18 轮中有 10 轮的中位数低于主分支。未据此修改默认选路。两个测试计时范围不同，不宜直接比较绝对值。高选择性结论只适用于本次样本。
 
 Linux Linear 和无 GDAL 的 Unified 本地候选包分别通过 1 项和 6 项安装消费端测试。未覆盖含 GDAL 的发行包、macOS 与 Windows。
+
+## Native cursor latency (P30)
+
+Use the JSON array above as /private/windows.json. Omit both filters for a whole-layer scan. Use a directory containing the databases as root. The oracle sorts and retains all reference IDs in Python, so allow memory for the full result. Only use native-order cases where ascending FID order is expected. A different valid native ordering will also fail this strict comparison.
+
+```sh
+cmake --build build --target fast_gdb_cursor_probe
+python3 tools/acceptance/cursor_probe.py build/bin/fast_gdb_cursor_probe test_data/gdb /private/windows.json --page 2 --runs 1
+```
+
+Defaults are 100 rows and five runs with rotating case order. Each process opens its engine before timing. JSONL reports median cumulative milliseconds from just before open_cursor to open, first next (or EOF) and page completion. Geometry output is off. fid_count and fid_bytes describe the size and allocated capacity in bytes of matched_fids at open, excluding transient buffers. combined_matches is meaningful only for combined paths. The probe checks ordered page FIDs and EOF after a limited page, not feature values.
+
+- prefix stops consuming after one page without requesting a limit. projected-prefix also explicitly requests an empty native field projection.
+- limit requests page one. middle skips half the reference matches. sorted requests page one with sort_fids.
+- auto sets only AutoOrder for combined page one. Each process starts without prior query feedback.
+
+See the [P30 audit](../../docs/quality/acceptance/P30-cursor-audit.md) for measurement boundaries and findings.

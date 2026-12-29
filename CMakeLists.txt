@@ -289,6 +289,8 @@ if(FAST_GDB_BUILD_TOOLS)
 
     add_executable(fast_gdb_parity EXCLUDE_FROM_ALL tools/acceptance/parity.cpp)
     target_link_libraries(fast_gdb_parity PRIVATE fast_gdb_internal)
+    add_executable(fast_gdb_cursor_probe EXCLUDE_FROM_ALL tools/acceptance/cursor_probe.cpp)
+    target_link_libraries(fast_gdb_cursor_probe PRIVATE fast_gdb_internal)
 
     add_executable(fast_gdb_release_check tools/atx_calibration/release_check.cpp)
     target_link_libraries(fast_gdb_release_check PRIVATE fast_gdb_internal)
