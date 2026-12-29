@@ -85,13 +85,17 @@ size_t scan_stop_after(const QueryRequest& request) {
 template <class Matches>
 size_t scan_result_rows(GdbTableParser& parser, const QueryRequest& request, QueryResult& result, Matches matches) {
     const size_t stop_after = scan_stop_after(request);
+    // sequential_scan visits active slots once in ascending FID order.
+    // Count predicate hits (including the skipped prefix) for early stop.
+    size_t hits = 0;
     size_t received = 0;
     bool cancelled = false, limited = false;
     parser.sequential_scan([&](RowSlot fid, const FieldRef* fields, int count) {
         ++received;
-        if (matches(fid, fields, count)) result.matched_fids.push_back(fid);
+        if (matches(fid, fields, count) && ++hits > request.offset)
+            result.matched_fids.push_back(fid);
         cancelled = request.cancel_requested && request.cancel_requested();
-        limited = stop_after != 0 && result.matched_fids.size() >= stop_after;
+        limited = stop_after != 0 && hits >= stop_after;
         return !cancelled && !limited;
     });
     if (cancelled) {
@@ -148,7 +152,9 @@ QueryResult apply_request_options(QueryResult result,
         return result;
     }
 
-    apply_result_window(result, request);
+    // These two plans already applied offset and limit in scan_result_rows.
+    if (request.kind != QueryKind::SequentialScan && request.kind != QueryKind::WhereClause)
+        apply_result_window(result, request);
     if (request.max_result_features != 0 &&
         result.matched_fids.size() > request.max_result_features) {
         result.status = QueryStatus::ResultLimitExceeded;

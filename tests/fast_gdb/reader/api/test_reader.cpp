@@ -1287,3 +1287,44 @@ TEST(ReaderConcurrencyBenchmarkTest, SharedLayerOpenAndFidReadProfile) {
     }
     EXPECT_TRUE(csv.good());
 }
+
+TEST(ReaderContractTest, OrderedScanSkipsOnlyMatchingRows) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    for (auto kind : {QueryKind::SequentialScan, QueryKind::WhereClause}) {
+        QueryRequest q;
+        q.kind = kind;
+        q.where_clause = "road_id >= 2";
+        const auto all = layer->query(q).matched_fids;
+        ASSERT_GE(all.size(), 4U);
+        q.sort_fids = true;
+        q.offset = 2;
+        q.limit = 1;
+        q.max_result_features = 1;
+        const auto page = layer->query(q);
+        ASSERT_EQ(page.status, QueryStatus::Ok);
+        EXPECT_EQ(page.matched_fids, std::vector<RowSlot>{all[2]});
+        q.limit = 0;
+        EXPECT_EQ(layer->query(q).status, QueryStatus::ResultLimitExceeded);
+        q.max_result_features = 0;
+        EXPECT_EQ(layer->query(q).matched_fids,
+                  std::vector<RowSlot>(all.begin() + 2, all.end()));
+        q.offset = static_cast<size_t>(-1);
+        q.limit = 1;
+        auto empty = layer->query(q);
+        EXPECT_EQ(empty.status, QueryStatus::Ok);
+        EXPECT_EQ(empty.matched_fids.capacity(), 0U);
+        int checks = 0;
+        q.cancel_requested = [&] { return ++checks >= 2; };
+        EXPECT_EQ(layer->query(q).status, QueryStatus::Cancelled);
+    }
+#endif
+}
