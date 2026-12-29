@@ -162,6 +162,10 @@ public:
         }
     }
 
+    // Acquire only after constructing the callbacks and the cursor. If
+    // allocating those throws, no active lease has been registered yet.
+    void activate() { if (state_ == State::Ready) ensure_lease(); }
+
     ~Impl() {
         release_lease();
     }
@@ -293,7 +297,7 @@ public:
     }
 
     bool done() const noexcept {
-        return state_ != State::Ready;
+        return state_ != State::Ready || (engine_valid_ && !engine_valid_());
     }
 
     const QueryResult& query_result() const noexcept {
@@ -318,7 +322,8 @@ private:
 
     bool engine_is_current() {
         if (!engine_valid_ || engine_valid_()) return true;
-        fail(kFallbackEngineReopened);
+        query_result_.status = QueryStatus::EngineNotOpen;
+        fail("query engine was closed or reopened");
         return false;
     }
 
@@ -331,6 +336,7 @@ private:
         }
         generation_ = acquire_();
         if (generation_ == 0) {
+            query_result_.status = QueryStatus::CursorActive;
             fail(kFallbackAnotherCursorActive);
             return false;
         }
@@ -496,14 +502,15 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
     const uint64_t planned_open_generation =
         cursor_control_->open_generation;
     CursorControl* const control = cursor_control_.get();
-    auto acquire = [control]() noexcept {
-        return control->register_feature_cursor();
+    const std::weak_ptr<const int> lifetime = control->lifetime;
+    auto acquire = [control, lifetime]() noexcept -> uint64_t {
+        return lifetime.expired() ? 0 : control->register_feature_cursor();
     };
-    auto release = [control](uint64_t generation) noexcept {
-        control->release_feature_cursor(generation);
+    auto release = [control, lifetime](uint64_t generation) noexcept {
+        if (!lifetime.expired()) control->release_feature_cursor(generation);
     };
-    auto engine_valid = [control, planned_open_generation]() noexcept {
-        return control->open_generation == planned_open_generation;
+    auto engine_valid = [control, lifetime, planned_open_generation]() noexcept {
+        return !lifetime.expired() && control->open_generation == planned_open_generation;
     };
 
     const bool spatial_page = forward && request.limit &&
@@ -561,18 +568,8 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
                 RowSlot(0)));
         }
 
-        const uint64_t generation =
-            control->register_feature_cursor();
-        if (generation == 0) {
-            result.status = QueryStatus::CursorActive;
-            result.error = kFallbackAnotherCursorActive;
-            result.execution_path = kPathCursorInvalid;
-            result.fallback_reason = kFallbackAnotherCursorActive;
-            return FeatureCursor(std::make_unique<FeatureCursor::Impl>(
-                std::move(result), kFallbackAnotherCursorActive));
-        }
         auto cursor = std::make_unique<FeatureCursor::Impl>(
-            parser_.get(), generation, std::move(acquire),
+            parser_.get(), 0, std::move(acquire),
             std::move(release), std::move(engine_valid),
             std::move(result), request.profile_feature_reads,
             feature_limit);
@@ -584,6 +581,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
         }
         cursor->set_geometry_read_options(request.geometry_read_options);
         cursor->set_include_geometry(request.include_geometry);
+        cursor->activate();
         return FeatureCursor(std::move(cursor));
     }
 
@@ -610,19 +608,8 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
         return FeatureCursor(std::move(empty));
     }
 
-    const uint64_t generation =
-        control->register_feature_cursor();
-    if (generation == 0) {
-        result.status = QueryStatus::CursorActive;
-        result.error = kFallbackAnotherCursorActive;
-        result.execution_path = kPathCursorInvalid;
-        result.fallback_reason = kFallbackAnotherCursorActive;
-        return FeatureCursor(std::make_unique<FeatureCursor::Impl>(
-            std::move(result), kFallbackAnotherCursorActive));
-    }
-
     auto cursor = std::make_unique<FeatureCursor::Impl>(
-        parser_.get(), generation, std::move(acquire),
+        parser_.get(), 0, std::move(acquire),
         std::move(release), std::move(engine_valid),
         std::move(result), request.profile_feature_reads);
     cursor->set_cancel_callback(request.cancel_requested);
@@ -631,6 +618,7 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
     cursor->set_include_geometry(request.include_geometry);
     if (forward) cursor->disable_seek();
     cursor->set_fids_sorted(sorted);
+    cursor->activate();
     return FeatureCursor(std::move(cursor));
 }
 

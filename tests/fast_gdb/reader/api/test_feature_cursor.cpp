@@ -5,6 +5,8 @@
 
 #include "query_engine.h"
 #include "reader.h"
+#include "catalog_resolver.h"
+#include "gdb_catalog.h"
 #include <filesystem>
 #include <stdexcept>
 #include "cursor_fids.h"
@@ -181,3 +183,54 @@ TEST_F(ForwardCursorRegression, InvalidAndCancelledCursorsAreTerminal) {
     EXPECT_EQ(cursor.query_result().error, cursor.error());
     EXPECT_FALSE(cursor.next(row));
 }
+
+TEST_F(ForwardCursorRegression, LayerDestructionInvalidatesAllCursorModes) {
+    for (int mode = 0; mode < 4; ++mode) {
+        auto owner = reader->open_layer("features");
+        ASSERT_TRUE(owner);
+        QueryRequest q;
+        if (mode == 1) q.limit = 4;
+        if (mode == 3) {
+            q.kind = QueryKind::WhereClause;
+            q.where_clause = "OBJECTID >= 1";
+        }
+        auto cursor = mode < 2 ? owner->open_cursor(q) : owner->open_forward_cursor(q);
+        QueryFeature row;
+        ASSERT_TRUE(cursor.next(row));
+        owner.reset();
+        EXPECT_TRUE(cursor.done());
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_EQ(cursor.query_result().status, QueryStatus::EngineNotOpen);
+        EXPECT_FALSE(cursor.move_to(0));
+        EXPECT_FALSE(cursor.error().empty());
+    }
+    auto orphan = reader->open_layer("features")->open_cursor(QueryRequest{});
+    EXPECT_FALSE(orphan.move_to(0));
+    auto destroy_only = reader->open_layer("features")->open_forward_cursor(QueryRequest{});
+    EXPECT_TRUE(destroy_only.done());
+}
+
+#ifdef FAST_GDB_SOURCE_DIR
+TEST_F(ForwardCursorRegression, EngineMovePreservesLeaseAndReopenInvalidatesOldCursor) {
+    GdbCatalog catalog;
+    ASSERT_TRUE(catalog.scan((std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/benchmark/wide_50_gdal.gdb").string()));
+    CatalogResolver resolver(catalog);
+    ASSERT_TRUE(resolver.load());
+    auto resolved = resolver.resolve("features");
+    ASSERT_TRUE(resolved);
+    QueryEngine original(catalog, *resolved);
+    ASSERT_TRUE(original.open());
+    QueryRequest q;
+    q.limit = 1;
+    auto cursor = original.open_cursor(q);
+    QueryEngine moved(std::move(original));
+    EXPECT_FALSE(moved.open());
+    QueryFeature row;
+    ASSERT_TRUE(cursor.next(row));
+    EXPECT_FALSE(cursor.next(row));
+    EXPECT_TRUE(moved.open());
+    EXPECT_FALSE(cursor.move_to(0));
+    EXPECT_EQ(cursor.query_result().status, QueryStatus::EngineNotOpen);
+}
+#endif

@@ -390,7 +390,8 @@ class QueryEngine;
  * QueryEngine 的单活动游标。
  *
  * 游标可移动但不可复制；其生命周期占用 QueryEngine 的独占游标租约，避免
- * reopen 或另一个游标改变底层映射状态。
+ * reopen 或另一个游标改变底层映射状态。引擎销毁后游标失效，next 和
+ * move_to 不再读取。调用期间不得并发或从回调重入销毁引擎或游标。
  */
 class FAST_GDB_READER_API FeatureCursor {
 public:
@@ -659,6 +660,9 @@ private:
 
     /** 引擎重开代次与单游标租约状态。 */
     struct CursorControl {
+        // Stable across engine moves. Cursors observe expiry without keeping
+        // the parser, mappings or catalog alive.
+        std::shared_ptr<const int> lifetime = std::make_shared<const int>(0);
         uint64_t open_generation = 0;
         uint64_t next_cursor_generation = 0;
         uint64_t active_cursor_generation = 0;
