@@ -15,7 +15,7 @@
 - [ ] 按[版本策略](version-policy.md)核对 ABI 和消费工程，运行 `python3 tools/release/check_version.py`、`python3 tools/release/check_docs.py --strict`。
 
 - [ ] 同步 `VERSION`、`CMakeLists.txt` 项目版本、发布工作流版本与标签、`CHANGELOG.md` 和版本说明。核对发布资产的预期名称、平台、架构及变体。
-- [ ] 逐项确认候选 PR 上的 `build-matrix`、`geometry-correctness`、`unified-routing`、`adaptive-reader`、`spatial-query`、`reader-only-surface-and-gdal-boundary`，以及 `release` 的验证、GDAL 版本矩阵和打包作业。路径过滤导致必要工作流未触发时，在候选提交上补跑对应工作流或等价验收并记录证据。PR 上预期跳过正式发布作业。
+- [ ] 逐项确认候选 PR 上的 `build-matrix`、`geometry-correctness`、`unified-routing`、`adaptive-reader`、`spatial-query`、`reader-only-surface-and-gdal-boundary`，以及 `release` 的验证、GDAL 版本矩阵和打包作业。路径过滤导致必要工作流未触发时，在候选提交上补跑对应工作流或等价验收并记录证据。PR 上预期跳过 macOS 和正式发布作业。发布前手动运行候选提交的 build-matrix 和 geometry-correctness，补齐 macOS 结果。
 - [ ] 用干净检出和新的构建、安装目录覆盖 GDAL ON/OFF、独立 Linear/Hybrid、Unified、Adaptive 和 single-shared。用各作业的原始参数构建其安装清单中的全部目标。确认 Linux、macOS、Windows 和 Linux single-shared 均有成功结果。
 - [ ] 在 Linux 的干净检出上运行 ASan、UBSan 和泄漏检测。核对必需样本来自 Git 跟踪文件，记录可选样本缺失导致的跳过数量和原因。可从跟踪样本独立运行的测试继续在 CI 执行。
 - [ ] 逐一从独立消费者工程编译、链接并运行对应的已安装目标。消费者至少调用一个真实库入口。检查 Windows 下 MSVC 导入库、DLL 搜索路径和 Conda SDK 前缀，以及 Linux 下非系统 GDAL 的链接与运行路径。
@@ -29,9 +29,9 @@
 
 ## 正式发布
 
-- [ ] 确认最终发布 SHA。检查该提交的 `build-matrix` 和 `geometry-correctness` 均成功，再核对 `release` 的验证、版本矩阵和全部打包作业。手动发布作业的门禁读取同一 SHA 的 `main` push 运行。被取消、跳过或未运行的必需检查需要补齐成功证据。
+- [ ] 确认最终发布 SHA。检查该提交的 `build-matrix` 和 `geometry-correctness` 均成功，再核对 `release` 的验证、版本矩阵和自动预检的五个打包作业。手动发布作业的门禁读取同一 SHA 的 `main` push 运行。被取消、跳过或未运行的必需检查需要补齐成功证据。
 - [ ] 确认同名标签、Release 或草稿不存在，或已按[恢复步骤](troubleshooting.md)核对。main 推送的 publish 应跳过。
-- [ ] 获得授权后从 main 手动触发一次 release，确认 workflow_dispatch 的 SHA 与批准提交一致。不要预先打标签。
+- [ ] 获得授权后从 main 手动触发一次 release，确认 workflow_dispatch 的 SHA 与批准提交一致。不要预先打标签。确认手动运行包含 macOS Unified 和全部七个包，任一失败均不得发布。
 
 - [ ] 等待发布作业结束，核对远端标签解引用后的 SHA、GitHub Release 可见性、附件名称和数量。下载实际发布的包和 `SHA256SUMS.txt`，逐个核验哈希并记录结果。
 - [ ] 如发布尝试只创建了标签，用 `git ls-remote --tags origin 'refs/tags/vX.Y.Z' 'refs/tags/vX.Y.Z^{}'` 核对标签提交。标签指向同一发布 SHA 时可以重试原发布作业。出现 SHA 不一致时先停止并查明来源。

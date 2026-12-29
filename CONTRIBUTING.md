@@ -82,10 +82,12 @@ before retrying cancelled jobs.
 
 ## CI must stay green
 
-Every commit must keep the `build-matrix` GitHub Actions workflow green on all
-three platforms: Linux x64, macOS arm64 and Windows x64. It runs on every push
-to every branch and on every pull request, so a change is only "done" when that
-run reports success for all three jobs.
+For pushes and pull requests, require a green `build-matrix` on the
+branch tip (Linux x64, Linux single-shared and Windows x64). Require
+`adaptive-reader` when triggered. A batch push validates its tip only.
+Manual `build-matrix` dispatch adds macOS arm64. Use it for platform-sensitive
+changes and verify the full matrix before release. The manual release
+workflow requires macOS Unified tests and both macOS packages before publication.
 
 - Do not push new work on top of a failing `build-matrix` run. Fix it or revert
   first.
@@ -103,7 +105,7 @@ run reports success for all three jobs.
 
 A pull request should explain the problem, the scope of the change, the
 validation performed, and any skipped environment-gated tests. Confirm the
-`build-matrix` run for the branch is green on all three platforms before
+`build-matrix` run for the branch is green on all required jobs before
 requesting review. Include
 reproducible commands for non-trivial changes. Do not include generated build
 directories or local benchmark output unless the change specifically requires

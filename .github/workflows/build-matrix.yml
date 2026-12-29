@@ -1,13 +1,4 @@
-# Cross-platform build gate.
-#
-# Runs on every commit to every branch and every pull request. Builds the
-# default unified Reader configuration on x64 Linux, arm64 macOS and x64
-# Windows, then runs the deterministic cross-platform test subset.
-#
-# RULE: this workflow must stay green on all three platforms for every commit.
-# A red run is a blocker - fix or revert before stacking more commits. See
-# CLAUDE.md "CI must stay green" and CONTRIBUTING.md "CI must stay green".
-
+# Push and PR gates run Linux and Windows. Manual dispatch adds macOS.
 name: build-matrix
 
 on:
@@ -21,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-matrix-${{ github.ref }}
+  group: build-matrix-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -31,17 +22,10 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            os_label: linux
-            arch: x64
-          - os: macos-latest
-            os_label: macos
-            arch: arm64
-          - os: windows-latest
-            os_label: windows
-            arch: x64
+      matrix: >-
+        ${{ fromJSON(github.event_name == 'workflow_dispatch' &&
+          '{"include":[{"os":"ubuntu-latest","os_label":"linux","arch":"x64"},{"os":"macos-latest","os_label":"macos","arch":"arm64"},{"os":"windows-latest","os_label":"windows","arch":"x64"}]}' ||
+          '{"include":[{"os":"ubuntu-latest","os_label":"linux","arch":"x64"},{"os":"windows-latest","os_label":"windows","arch":"x64"}]}') }}
     defaults:
       run:
         shell: bash -el {0}

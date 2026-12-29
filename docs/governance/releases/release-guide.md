@@ -37,9 +37,13 @@ gh run list -R "$repo" --branch main --commit "$sha" --event push \
 
 | 事件 | 会执行什么 | 如何判断 |
 |---|---|---|
-| PR 或 main 推送 | 验证、GDAL 矩阵和打包 | publish 跳过符合预期 |
-| main 手动触发 | 重新验证、重新打包、创建标签并发布 | publish 必须成功 |
+| PR 或 main 推送 | Linux 与 Windows 验证、GDAL 矩阵和打包 | publish 跳过符合预期 |
+| main 手动触发 | 三平台验证、打包、创建标签并发布 | publish 必须成功 |
 | 非 main 手动触发 | 不满足 publish 条件 | 不能作为正式发布 |
+
+开发分支可批量推送，按分支头验收 Linux x64、Linux single-shared、Windows x64 和已触发的 adaptive-reader。自动推送和 PR 不调度 macOS。需要提前核查 macOS 时，在 Actions 手动运行 build-matrix，选择对应分支。发布前在候选 SHA 上手动运行 build-matrix 和 geometry-correctness，确认三平台通过。Unified 路由、Reader 边界和 POSIX 空间回归也可手动补跑。不要用 main 上的 release 手动运行做预检，它会尝试发布。
+
+正式发布的 release 手动运行必须通过 macOS Unified、linear 和 unified 两个包及其消费者验证。自动预检只生成五个 Linux 和 Windows 包，正式发布仍需七个包。
 
 发布作业会查同一 SHA 的 main 推送记录，要求 build-matrix 和 geometry-correctness 成功。缺少 push 记录时，单独手动运行同名工作流无法替代。其余门禁按检查清单核对。
 

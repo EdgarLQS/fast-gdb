@@ -19,6 +19,43 @@ env:
   RELEASE_TAG: v1.0.1
 
 jobs:
+  platforms:
+    runs-on: ubuntu-latest
+    outputs:
+      unified: ${{ steps.plan.outputs.unified }}
+      packages: ${{ steps.plan.outputs.packages }}
+    steps:
+      - id: plan
+        shell: python
+        run: |
+          import json
+          import os
+
+          unified = [
+              {"os": "ubuntu-latest", "gdal": "3.9"},
+              {"os": "ubuntu-latest", "gdal": "3.10"},
+              {"os": "ubuntu-latest", "gdal": "3.11"},
+              {"os": "ubuntu-latest", "gdal": "3.12"},
+              {"os": "ubuntu-latest", "gdal": "3.13"},
+              {"os": "ubuntu-latest", "gdal": "3.13.3"},
+              {"os": "macos-latest", "gdal": "3.13"},
+              {"os": "windows-latest", "gdal": "3.13"},
+          ]
+          packages = [
+              {"os": "ubuntu-latest", "asset": "linux-x64-linear", "with_gdal": "OFF", "build_unified": "OFF", "build_driver": "OFF", "variant": "linear", "generator": "TGZ"},
+              {"os": "ubuntu-latest", "asset": "linux-x64-hybrid", "with_gdal": "ON", "build_unified": "OFF", "build_driver": "OFF", "variant": "hybrid", "generator": "TGZ"},
+              {"os": "ubuntu-latest", "asset": "linux-x64-unified", "with_gdal": "ON", "build_unified": "ON", "build_driver": "ON", "variant": "unified", "generator": "TGZ"},
+              {"os": "windows-latest", "asset": "windows-x64-linear", "with_gdal": "OFF", "build_unified": "OFF", "build_driver": "OFF", "variant": "linear", "generator": "ZIP"},
+              {"os": "windows-latest", "asset": "windows-x64-unified", "with_gdal": "ON", "build_unified": "ON", "build_driver": "ON", "variant": "unified", "generator": "ZIP"},
+              {"os": "macos-latest", "asset": "macos-linear", "with_gdal": "OFF", "build_unified": "OFF", "build_driver": "OFF", "variant": "linear", "generator": "TGZ"},
+              {"os": "macos-latest", "asset": "macos-unified", "with_gdal": "ON", "build_unified": "ON", "build_driver": "ON", "variant": "unified", "generator": "TGZ"},
+          ]
+          full = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              for key, rows in (("unified", unified), ("packages", packages)):
+                  selected = [r for r in rows if full or r["os"] != "macos-latest"]
+                  print(key + "=" + json.dumps({"include": selected}), file=out)
+
   verify:
     name: release-gate-linux
     runs-on: ubuntu-latest
@@ -58,28 +95,12 @@ jobs:
           -R '^(geometry|hybrid|unified|fastfilegdb|fastfilegdb-mismatch)\.'
 
   unified-matrix:
+    needs: platforms
     name: release-unified-${{ matrix.os }}-gdal-${{ matrix.gdal }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            gdal: "3.9"
-          - os: ubuntu-latest
-            gdal: "3.10"
-          - os: ubuntu-latest
-            gdal: "3.11"
-          - os: ubuntu-latest
-            gdal: "3.12"
-          - os: ubuntu-latest
-            gdal: "3.13"
-          - os: ubuntu-latest
-            gdal: "3.13.3"
-          - os: macos-latest
-            gdal: "3.13"
-          - os: windows-latest
-            gdal: "3.13"
+      matrix: ${{ fromJSON(needs.platforms.outputs.unified) }}
     defaults:
       run:
         shell: bash -el {0}
@@ -151,60 +172,10 @@ jobs:
 
   package:
     name: package-${{ matrix.asset }}
-    needs: verify
+    needs: [verify, platforms]
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            asset: linux-x64-linear
-            with_gdal: OFF
-            build_unified: OFF
-            build_driver: OFF
-            variant: linear
-            generator: TGZ
-          - os: ubuntu-latest
-            asset: linux-x64-hybrid
-            with_gdal: ON
-            build_unified: OFF
-            build_driver: OFF
-            variant: hybrid
-            generator: TGZ
-          - os: ubuntu-latest
-            asset: linux-x64-unified
-            with_gdal: ON
-            build_unified: ON
-            build_driver: ON
-            variant: unified
-            generator: TGZ
-          - os: windows-latest
-            asset: windows-x64-linear
-            with_gdal: OFF
-            build_unified: OFF
-            build_driver: OFF
-            variant: linear
-            generator: ZIP
-          - os: windows-latest
-            asset: windows-x64-unified
-            with_gdal: ON
-            build_unified: ON
-            build_driver: ON
-            variant: unified
-            generator: ZIP
-          - os: macos-latest
-            asset: macos-linear
-            with_gdal: OFF
-            build_unified: OFF
-            build_driver: OFF
-            variant: linear
-            generator: TGZ
-          - os: macos-latest
-            asset: macos-unified
-            with_gdal: ON
-            build_unified: ON
-            build_driver: ON
-            variant: unified
-            generator: TGZ
+      matrix: ${{ fromJSON(needs.platforms.outputs.packages) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

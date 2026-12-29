@@ -24,12 +24,10 @@ jobs:
     name: 10m-main-regression-${{ matrix.label }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            label: linux
-          - os: macos-latest
-            label: macos
+      matrix: >-
+        ${{ fromJSON(github.event_name == 'workflow_dispatch' &&
+          '{"include":[{"os":"ubuntu-latest","label":"linux"},{"os":"macos-latest","label":"macos"}]}' ||
+          '{"include":[{"os":"ubuntu-latest","label":"linux"}]}') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 360
     steps:
