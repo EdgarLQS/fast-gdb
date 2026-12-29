@@ -1456,3 +1456,55 @@ TEST(ReaderContractTest, SpatialForwardPageStopsAfterExactMatches) {
     EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
 #endif
 }
+
+TEST(ReaderContractTest, ForwardWhereDefersOutputUntilAfterFiltering) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.kind = QueryKind::WhereClause;
+    q.where_clause = "road_id >= 2 AND road_id <= 5";
+    q.field_projection = std::vector<size_t>{};
+    q.profile_feature_reads = true;
+    q.include_geometry = false;
+    q.offset = 1;
+    q.limit = 2;
+    const auto expected = layer->query(q);
+    ASSERT_EQ(expected.matched_fids.size(), 2U);
+    QueryFeature row;
+    {
+        auto cursor = layer->open_forward_cursor(q);
+        ASSERT_EQ(cursor.query_result().status, QueryStatus::Ok);
+        EXPECT_TRUE(cursor.query_result().matched_fids.empty());
+        EXPECT_FALSE(cursor.move_to(0));
+        for (auto id : expected.matched_fids) {
+            ASSERT_TRUE(cursor.next(row));
+            EXPECT_EQ(row.fid, id);
+            EXPECT_EQ(row.geometry.status, GeometryStatus::NotRequested);
+            for (auto flag : row.record.materialized_fields) EXPECT_EQ(flag, 0);
+        }
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.error().empty());
+        EXPECT_EQ(cursor.query_result().feature_cursor_metrics.feature_count, 2U);
+    }
+    q.max_result_features = 1;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::ResultLimitExceeded);
+    q.max_result_features = 0;
+    q.where_clause = "bad SQL";
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
+    q.where_clause = "road_id < 0";
+    int checks = 0;
+    q.cancel_requested = [&] { return ++checks >= 4; };
+    auto cancelled = layer->open_forward_cursor(q);
+    EXPECT_FALSE(cancelled.next(row));
+    EXPECT_EQ(cancelled.query_result().status, QueryStatus::Cancelled);
+    EXPECT_EQ(layer->query(QueryRequest{}).status, QueryStatus::Ok);
+#endif
+}

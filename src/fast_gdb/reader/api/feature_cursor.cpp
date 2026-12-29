@@ -3,6 +3,7 @@
 
 #include "query_engine.h"
 #include "query_engine_internal.h"
+#include "forward_where.h"
 
 #include "explorgdb_constants.h"
 
@@ -75,6 +76,11 @@ public:
     using AcquireCallback = std::function<uint64_t()>;
     using ReleaseCallback = std::function<void(uint64_t)>;
     using EngineValidCallback = std::function<bool()>;
+
+    void set_where(std::unique_ptr<detail::ForwardWhere> stream) {
+        disable_seek();
+        where_ = std::move(stream);
+    }
 
     void disable_seek() noexcept { forward_only_ = true; }
 
@@ -320,6 +326,18 @@ private:
     }
 
     bool next_fid(RowSlot& fid) {
+        if (where_) {
+            using Step = detail::ForwardWhere::Step;
+            const auto step = where_->next(*table_, cancel_requested_, fid);
+            if (step == Step::Match) return true;
+            if (step == Step::End) return false;
+            query_result_.status = step == Step::Cancelled
+                ? QueryStatus::Cancelled : QueryStatus::Unsupported;
+            query_result_.error = step == Step::Cancelled
+                ? "query cancelled" : "forward predicate scan failed";
+            fail(query_result_.error);
+            return false;
+        }
         if (mode_ == Mode::CandidateFids) {
             const auto& fids = query_result_.matched_fids;
             if (fid_index_ >= fids.size()) return false;
@@ -384,6 +402,7 @@ private:
     bool include_geometry_ = true;
     bool fids_sorted_ = true;
     size_t fid_index_ = 0;
+    std::unique_ptr<detail::ForwardWhere> where_;
     bool forward_only_ = false;
     std::optional<size_t> forward_end_;
     size_t next_active_fid_index_ = 0;
@@ -472,27 +491,38 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
 
     const bool spatial_page = forward && request.limit &&
         (request.kind == QueryKind::SpatialBbox || request.kind == QueryKind::SpatialWhere);
+    const bool where = forward && request.kind == QueryKind::WhereClause;
+    // A budget that might reject the result must be checked before publishing rows.
+    const bool preflight = where && request.max_result_features &&
+        (!request.limit || request.limit > request.max_result_features);
+    std::unique_ptr<detail::ForwardWhere> stream;
     size_t forward_count = 0;
-    if (forward && !spatial_page) {
+    if (forward && !spatial_page && !preflight) {
         auto reject = [&](QueryStatus status, const char* message) {
             result.status = status;
             result.error = result.fallback_reason = message;
             result.execution_path = kPathCursorInvalid;
             return FeatureCursor::failed(std::move(result), message);
         };
-        if (request.kind != QueryKind::SequentialScan)
-            return reject(QueryStatus::Unsupported, "forward cursor requires a sequential scan or limited spatial query");
+        if (!where && request.kind != QueryKind::SequentialScan)
+            return reject(QueryStatus::Unsupported, "unsupported forward cursor request");
         if (!projection_is_valid(request, parser_.get()))
             return reject(QueryStatus::InvalidRequest, "field projection index is out of range");
         if (request.cancel_requested && request.cancel_requested())
             return reject(QueryStatus::Cancelled, "query cancelled");
+        if (where) {
+            auto expression = prepare_where(request.where_clause, &result.query_preparation_cache_hit);
+            if (!expression.valid()) return reject(QueryStatus::InvalidRequest, expression.error().c_str());
+            stream = std::make_unique<detail::ForwardWhere>(
+                std::move(expression), request.offset, request.limit);
+        }
         const size_t active = parser_->active_feature_count();
         forward_count = active - std::min(active, request.offset);
         if (request.limit) forward_count = std::min(forward_count, request.limit);
         if (request.max_result_features && forward_count > request.max_result_features)
             return reject(QueryStatus::ResultLimitExceeded, "query result exceeds max_result_features");
         if (!forward_count) {
-            result.execution_path = kPathCursorSequential;
+            result.execution_path = where ? "where:forward" : kPathCursorSequential;
             auto cursor = std::make_unique<FeatureCursor::Impl>(std::move(result));
             cursor->set_forward_window(0, 0);
             return FeatureCursor(std::move(cursor));
@@ -503,8 +533,8 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
         request.limit != 0 || request.max_result_features != 0 ||
         request.sort_fids || request.field_projection.has_value() ||
         static_cast<bool>(request.cancel_requested);
-    if (request.kind == QueryKind::SequentialScan && (forward || !materialized_options)) {
-        result.execution_path = kPathCursorSequential;
+    if (stream || (request.kind == QueryKind::SequentialScan && (forward || !materialized_options))) {
+        result.execution_path = stream ? "where:forward" : kPathCursorSequential;
         const RowSlot feature_limit = parser_->feature_count();
         if (parser_->active_feature_count() == 0) {
             return FeatureCursor(std::make_unique<FeatureCursor::Impl>(
@@ -530,7 +560,8 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
             std::move(result), request.profile_feature_reads,
             feature_limit);
         if (forward) {
-            cursor->set_forward_window(request.offset, forward_count);
+            if (stream) cursor->set_where(std::move(stream));
+            else cursor->set_forward_window(request.offset, forward_count);
             cursor->set_field_projection(request.field_projection);
             cursor->set_cancel_callback(request.cancel_requested);
         }

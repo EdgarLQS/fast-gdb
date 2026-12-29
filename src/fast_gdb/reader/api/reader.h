@@ -160,6 +160,7 @@ public:
      */
     FeatureCursor open_cursor(const QueryRequest& request);
     /** Forward-only scan, without move_to. Sequential scans do not store FIDs.
+     * WhereClause filters lazily unless a result budget requires preflight.
      * SpatialBbox and SpatialWhere require a limit and retain the page FIDs.
      * On ordered-page paths metrics count visited rows only, never full totals. */
     FeatureCursor open_forward_cursor(const QueryRequest& request);

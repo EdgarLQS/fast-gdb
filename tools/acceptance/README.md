@@ -132,3 +132,5 @@ See the [P30 audit](../../docs/quality/acceptance/P30-cursor-audit.md) for measu
 The forward-prefix and forward-middle cases use open_forward_cursor with explicit empty projection. They do not materialize a sequential result FID array.
 
 Spatial-page and spatial-middle use open_forward_cursor with a finite limit. Check paths before comparing counters. On bbox:ordered-page or spatial-where:ordered-page only the visited prefix contributes metrics. Other paths use the existing planner. See [P31–P33](../../docs/quality/acceptance/P31-P33-reader.md).
+
+For WHERE-only jobs, where-prefix consumes the first page without a query limit and where-middle uses a limited forward scan after half the matches. Both return normal attributes with geometry output off. See [P34–P37](../../docs/quality/acceptance/P34-P37-reader.md).
