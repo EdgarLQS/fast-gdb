@@ -29,6 +29,32 @@ namespace {
 
 using namespace fast_gdb::unified;
 
+TEST(UnifiedFastFacadeTest, FastWhereUsesForwardPages) {
+    OpenOptions options;
+    options.backend = BackendPreference::FastOnly;
+    auto dataset = Dataset::open(explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb").string(), options);
+    ASSERT_TRUE(dataset);
+    auto layer = dataset.value().open_layer("roads");
+    ASSERT_TRUE(layer);
+    Query q;
+    q.attribute_filter = "road_id >= 1";
+    q.limit = 2;
+    q.offset = 1;
+    q.include_geometry = false;
+    auto cursor = layer.value().open_cursor(q);
+    ASSERT_TRUE(cursor);
+    EXPECT_EQ(cursor.value().query_report().execution_path.find("where:forward"), 0U);
+    for (int i = 0; i < 2; ++i) {
+        auto row = cursor.value().next();
+        ASSERT_TRUE(row);
+        ASSERT_TRUE(row.value());
+    }
+    auto end = cursor.value().next();
+    ASSERT_TRUE(end);
+    EXPECT_FALSE(end.value());
+}
+
 TEST(UnifiedFastFacadeTest, OptInSpatialWhereReportsNativePlan) {
     OpenOptions options;
     options.backend = BackendPreference::FastOnly;
