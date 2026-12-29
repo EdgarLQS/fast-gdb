@@ -830,7 +830,9 @@ AttributeEstimate QueryEngine::estimate_attribute(const CompiledWhere& expressio
 std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& request) {
     const auto start = CombinedClock::now();
     const auto* geom = geometry_field();
-    if (!geom || !request.limit || request.atx_policy != AtxPolicy::Legacy ||
+    const bool attribute_first = request.kind == QueryKind::SpatialWhere &&
+                                 request.atx_policy == AtxPolicy::AttributeFirst;
+    if (!geom || !request.limit || (!attribute_first && request.atx_policy != AtxPolicy::Legacy) ||
         request.scan_workers != 1 || request.sample_point_density ||
         request.profile_fused_scan || request.sample_attribute_density ||
         request.sample_joint_density || request.use_window_feedback || request.calibrate_order ||
@@ -878,14 +880,32 @@ std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& req
             return true;
         };
     size_t visited = 0;
-    if (coverage < kDefaultDirectScanCoverage) {
+    if (attribute_first || coverage < kDefaultDirectScanCoverage) {
         std::vector<RowSlot> ids;
-        std::string reason;
-        const GdbBbox box{request.xmin, request.ymin, request.xmax, request.ymax};
-        if (!spatial_candidates(box, ids, reason, spatial)) return std::nullopt;
-        spatial.spx_bypassed = false;
-        page.combined_metrics.used_spatial_index = true;
-        page.execution_path = joint ? "spatial-where:spx-page" : "bbox:spx-page";
+        if (attribute_first) {
+            const auto predicate = expression.indexable_predicate();
+            if (!predicate) return std::nullopt;
+            auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);
+            if (!atx.available || !query_attribute_candidates(atx, parser_->feature_count(), *predicate,
+                    make_value_context(predicate->field_index, predicate->temporal_milliseconds.has_value())))
+                return std::nullopt;
+            ids = std::move(atx.fids);
+            auto& metrics = page.combined_metrics;
+            record_attribute_index_metrics(atx, metrics);
+            metrics.used_attribute_index = true;
+            metrics.attribute_candidate_count = ids.size();
+            metrics.order_plan.reason = OrderReason::Forced;
+            metrics.atx_trace.decision = AtxDecision::AttributeFirst;
+            metrics.attribute_ms = atx.metadata_ms + atx.index_metrics.total_ms;
+            page.execution_path = "spatial-where:atx-page";
+        } else {
+            std::string reason;
+            const GdbBbox box{request.xmin, request.ymin, request.xmax, request.ymax};
+            if (!spatial_candidates(box, ids, reason, spatial)) return std::nullopt;
+            spatial.spx_bypassed = false;
+            page.combined_metrics.used_spatial_index = true;
+            page.execution_path = joint ? "spatial-where:spx-page" : "bbox:spx-page";
+        }
         // Candidate order is not a public guarantee. Normalize before pagination,
         // and restore logical order after each physical scan.
         if (!std::is_sorted(ids.begin(), ids.end())) std::sort(ids.begin(), ids.end());

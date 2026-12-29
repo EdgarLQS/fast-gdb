@@ -321,6 +321,15 @@ TEST(QueryEngineTest, AutoOrderRechecksCandidatesAndResetsOnOpen) {
         EXPECT_EQ(r.matched_fids, expected.matched_fids);
         const bool eligible = q.where_clause.find(" OR ") == std::string::npos;
         EXPECT_EQ(r.combined_metrics.used_attribute_index, eligible);
+        auto bounded = q;
+        bounded.limit = 1;
+        auto cursor = engine.open_forward_cursor(bounded);
+        if (eligible) EXPECT_EQ(cursor.query_result().execution_path, "spatial-where:atx-page");
+        QueryFeature row;
+        ASSERT_EQ(cursor.next(row), !expected.matched_fids.empty());
+        if (!expected.matched_fids.empty()) EXPECT_EQ(row.fid, expected.matched_fids.front());
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.error().empty());
         EXPECT_EQ(r.combined_metrics.atx_trace.decision == AtxDecision::AttributeFirst, eligible);
     }
     q.atx_policy = AtxPolicy::AutoOrder;
