@@ -123,6 +123,7 @@ TEST_F(ForwardCursorRegression, ThrowInsideBlockDiscardsMatchesAndReleasesLease)
         QueryFeature row;
         row.fid = 999;
         EXPECT_THROW(cursor.next(row), std::runtime_error);
+        EXPECT_TRUE(cursor.done());
         EXPECT_EQ(row.fid, 999U);
         EXPECT_NE(cursor.query_result().status, QueryStatus::Ok);
         EXPECT_FALSE(cursor.error().empty());
@@ -135,4 +136,48 @@ TEST_F(ForwardCursorRegression, ThrowInsideBlockDiscardsMatchesAndReleasesLease)
             EXPECT_EQ(row.fid, id);
         }
     }
+}
+
+TEST_F(ForwardCursorRegression, FinishedPageWinsOverLateCancel) {
+    for (auto kind : {QueryKind::SequentialScan, QueryKind::WhereClause,
+                      QueryKind::SpatialBbox, QueryKind::SpatialWhere}) {
+        QueryRequest q;
+        q.kind = kind;
+        q.where_clause = "OBJECTID >= 1";
+        q.xmin = -180; q.xmax = 180;
+        q.ymin = -90; q.ymax = 90;
+        q.limit = 1;
+        q.include_geometry = false;
+        bool cancel = false;
+        q.cancel_requested = [&] { return cancel; };
+        auto cursor = layer->open_forward_cursor(q);
+        QueryFeature row;
+        ASSERT_TRUE(cursor.next(row)) << cursor.error();
+        cancel = true;
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.done());
+        EXPECT_TRUE(cursor.error().empty());
+        EXPECT_EQ(cursor.query_result().status, QueryStatus::Ok);
+    }
+}
+
+TEST_F(ForwardCursorRegression, InvalidAndCancelledCursorsAreTerminal) {
+    QueryRequest q;
+    q.kind = QueryKind::WhereClause;
+    q.where_clause = "bad SQL";
+    auto invalid = layer->open_forward_cursor(q);
+    EXPECT_TRUE(invalid.done());
+    EXPECT_EQ(invalid.query_result().status, QueryStatus::InvalidRequest);
+    bool cancel = false;
+    q.where_clause = "OBJECTID > 1";
+    q.cancel_requested = [&] { return cancel; };
+    auto cursor = layer->open_forward_cursor(q);
+    QueryFeature row;
+    ASSERT_TRUE(cursor.next(row));
+    cancel = true;
+    EXPECT_FALSE(cursor.next(row));
+    EXPECT_TRUE(cursor.done());
+    EXPECT_EQ(cursor.query_result().status, QueryStatus::Cancelled);
+    EXPECT_EQ(cursor.query_result().error, cursor.error());
+    EXPECT_FALSE(cursor.next(row));
 }

@@ -169,7 +169,10 @@ public:
     bool next(QueryFeature& output) try {
         if (state_ != State::Ready) return false;
         if (!engine_is_current()) return false;
-        if (forward_end_ && next_active_fid_index_ >= *forward_end_) {
+        // A completed window cannot be retroactively cancelled.
+        if ((forward_end_ && next_active_fid_index_ >= *forward_end_) ||
+            (where_ && where_->finished(table_->active_feature_count())) ||
+            (mode_ == Mode::CandidateFids && fid_index_ >= query_result_.matched_fids.size())) {
             exhaust();
             return false;
         }
@@ -290,7 +293,7 @@ public:
     }
 
     bool done() const noexcept {
-        return state_ == State::Exhausted;
+        return state_ != State::Ready;
     }
 
     const QueryResult& query_result() const noexcept {
@@ -388,8 +391,11 @@ private:
         if (state_ == State::Failed) return;
         state_ = State::Failed;
         where_.reset();
-        error_ = std::move(message);
         release_lease();
+        if (query_result_.status == QueryStatus::Ok)
+            query_result_.status = QueryStatus::Unsupported;
+        error_ = std::move(message);
+        query_result_.error = error_;
     }
 
     void release_lease() noexcept {

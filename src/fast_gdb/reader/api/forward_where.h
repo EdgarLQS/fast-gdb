@@ -20,6 +20,11 @@ public:
 
     const char* path() const noexcept { return integers_ ? "where:forward-int32" : "where:forward"; }
 
+    bool finished(size_t active_count) const noexcept {
+        return (limit_ && emitted_ == limit_) ||
+               (position_ == selected_.size() && active_ >= active_count);
+    }
+
     enum class Step { Match, End, Cancelled, ReadError };
 
     Step next(GdbTableParser& table, const std::function<bool()>& cancel, RowSlot& output) {
