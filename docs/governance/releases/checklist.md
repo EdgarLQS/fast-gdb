@@ -6,7 +6,13 @@
 
 从发布候选 PR 开始记录提交 SHA、CI 链接、安装包清单和验收结果。合入 `main` 后，按实际发布提交重新核对 GitHub Actions。历史案例见 [v0.3.0 发布复盘](../../plan/evidence/refactor-2026-12/release-v0.3.0-ci-fixes.md)。
 
+按[操作手册](release-guide.md)执行。直接提交 main 时，在推送前完成候选检查，推送后保留同一 SHA 的验证记录。
+
+记录字段包括发行编号、ABI、候选 SHA、main 最终 SHA、push 运行链接、手动发布运行链接、失败作业及重试结果、资产校验结果和遗留风险。
+
 ## 合入前
+
+- [ ] 按[版本策略](version-policy.md)核对 ABI 和消费工程，运行 `python3 tools/release/check_version.py`、`python3 tools/release/check_docs.py --strict`。
 
 - [ ] 同步 `VERSION`、`CMakeLists.txt` 项目版本、发布工作流版本与标签、`CHANGELOG.md` 和版本说明。核对发布资产的预期名称、平台、架构及变体。
 - [ ] 逐项确认候选 PR 上的 `build-matrix`、`geometry-correctness`、`unified-routing`、`adaptive-reader`、`spatial-query`、`reader-only-surface-and-gdal-boundary`，以及 `release` 的验证、GDAL 版本矩阵和打包作业。路径过滤导致必要工作流未触发时，在候选提交上补跑对应工作流或等价验收并记录证据。PR 上预期跳过正式发布作业。
@@ -23,10 +29,15 @@
 
 ## 正式发布
 
-- [ ] 确认最终发布 SHA。检查该提交的 `build-matrix` 和 `geometry-correctness` 均成功，再核对 `release` 的验证、版本矩阵和全部打包作业。当前自动发布门禁读取同一 SHA 的 `main` push 运行。被取消、跳过或未运行的必需检查需要补齐成功证据。
+- [ ] 确认最终发布 SHA。检查该提交的 `build-matrix` 和 `geometry-correctness` 均成功，再核对 `release` 的验证、版本矩阵和全部打包作业。手动发布作业的门禁读取同一 SHA 的 `main` push 运行。被取消、跳过或未运行的必需检查需要补齐成功证据。
+- [ ] 确认同名标签、Release 或草稿不存在，或已按[恢复步骤](troubleshooting.md)核对。main 推送的 publish 应跳过。
+- [ ] 获得授权后从 main 手动触发一次 release，确认 workflow_dispatch 的 SHA 与批准提交一致。不要预先打标签。
+
 - [ ] 等待发布作业结束，核对远端标签解引用后的 SHA、GitHub Release 可见性、附件名称和数量。下载实际发布的包和 `SHA256SUMS.txt`，逐个核验哈希并记录结果。
 - [ ] 如发布尝试只创建了标签，用 `git ls-remote --tags origin 'refs/tags/vX.Y.Z' 'refs/tags/vX.Y.Z^{}'` 核对标签提交。标签指向同一发布 SHA 时可以重试原发布作业。出现 SHA 不一致时先停止并查明来源。
 
 ## 失败处理
+
+遇到空日志先看作业注释和执行步骤。参见[故障排查](troubleshooting.md)及 [v1.0.1 复盘](retrospective-v1.0.1.md)。
 
 记录提交 SHA、工作流和作业链接、首条具体错误、复现参数及修复后的结果。区分依赖下载、配置、编译、链接、加载、测试、归档检查和发布失败。拿不到日志时保留待确认状态。候选进入完整验证后，先收齐本轮结果或确认明确故障，再提交对应修复，避免新推送取消旧候选尚未完成的证据。

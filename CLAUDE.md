@@ -131,6 +131,11 @@ minimum merge bar for any change, on any branch, at any version.
 
 ## Release validation
 
+Read the [release guide](docs/governance/releases/release-guide.md).
+Run `python3 tools/release/check_version.py` and `python3 tools/release/check_docs.py --strict`.
+A green push does not publish a release. Dispatch only when authorized and
+verify the tag resolves to the approved commit. Report missing evidence.
+
 Use the [release checklist](docs/governance/releases/checklist.md) on the
 candidate PR before merging. Record the CI and package-consumer results, then
 verify the final commit, tag and downloadable assets on GitHub.

@@ -72,6 +72,14 @@ and checks the result of a filtered query on the bundled FileGDB.
   documents when behavior or support status changes.
 - Keep historical material under `docs/archive/` clearly marked as historical.
 
+## Release preparation
+
+Follow the [release guide](docs/governance/releases/release-guide.md) and
+[checklist](docs/governance/releases/checklist.md). Record the final main SHA
+after a squash. A push validates and packages the commit. Only a manual
+release run from main can publish it. Check [job annotations](docs/governance/releases/troubleshooting.md)
+before retrying cancelled jobs.
+
 ## CI must stay green
 
 Every commit must keep the `build-matrix` GitHub Actions workflow green on all

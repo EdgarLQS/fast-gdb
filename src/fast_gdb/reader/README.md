@@ -68,7 +68,7 @@ ISO WKB; unknown parts, opaque tails, and invalid topology fail closed. This
 WKT is not a lossless representation of ArcGIS part labels, so use the
 structured model and raw payload when those distinctions matter. A real ArcGIS
 MultiPatch sample is still required to verify binary layout and compare surface
-mapping with GDAL. See the [GDAL comparison matrix](../../../../docs/gdal/01_GDAL功能对比矩阵.md).
+mapping with GDAL. See the [GDAL comparison matrix](../../../docs/gdal/01_GDAL功能对比矩阵.md).
 
 The current public FID contract is zero-based `uint32_t`. Every tablx loading
 path rejects a physical slot domain larger than `UINT32_MAX`; it never silently

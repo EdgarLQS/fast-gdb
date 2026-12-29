@@ -88,6 +88,8 @@ python3 tools/acceptance/compare.py "$OLD/bin/parity_main" "$NEW/bin/fast_gdb_pa
 
 运行 `python3 tools/acceptance/test_oracle.py` 可验证全图层窗口对空几何的处理。部分 OpenFileGDB 版本可能在覆盖整层时放行无几何记录。参考程序对空间条件显式剔除空几何，纯属性和整表查询保留这些记录。
 
+以下记录对应发布前的候选验证。正式平台构建与发布结果见 [v1.0.1 复盘](../../docs/governance/releases/retrospective-v1.0.1.md)。
+
 ## 1.0.1 发布候选 ATX 单条命中复核
 
 使用 Linux 上安装的 Unified 运行库。PREFIX 指向安装目录。指定已知只返回一条记录的空间和属性组合，并从独立参考端取得期望 FID。

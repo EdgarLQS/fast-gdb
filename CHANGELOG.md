@@ -4,6 +4,10 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+### Documentation
+
+- Add a [release guide](docs/governance/releases/release-guide.md), runner troubleshooting and read-only checks for version consistency and local documentation links.
+
 ## [1.0.1] - 2026-12-29
 
 ### Query optimizer and Reader

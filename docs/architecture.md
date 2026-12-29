@@ -1,6 +1,6 @@
 # Reader 架构与查询生命周期
 
-本文以 v0.3.0 之后的源码为准。第一次接入请先[运行示例](../README.md#运行第一次查询)。要追踪一条记录的磁盘布局，请读[原生 Reader 源码导读](gdb/source-guide/README.md)。[早期重构草案](superpowers/specs/2026-12-05-fast-gdb-refactor-design.md)保留了当时的方案和分阶段记录，部分目标目录、构建选项和 API 已经调整。
+本文以 v1.0.1 的 Reader 为基线。第一次接入请先[运行示例](../README.md#运行第一次查询)。要追踪一条记录的磁盘布局，请读[原生 Reader 源码导读](gdb/source-guide/README.md)。[早期重构草案](superpowers/specs/2026-12-05-fast-gdb-refactor-design.md)保留了当时的方案和分阶段记录，部分目标目录、构建选项和 API 已经调整。
 
 ## 一次查询经过哪些模块
 
@@ -31,6 +31,12 @@ flowchart TD
 | 元数据、字段定义和要素值 | [元数据](../src/fast_gdb/unified/unified_mapping.cpp) · [Schema](../src/fast_gdb/unified/unified_mapping_schema.cpp) · [Feature](../src/fast_gdb/unified/unified_mapping_feature.cpp) | 字段位置、Unset、NULL、日期时区、WKB 和 FID 映射 |
 | OpenFileGDB 读取与兼容性 | [unified_gdal.cpp](../src/fast_gdb/unified/unified_gdal.cpp) · [GDAL Schema](../src/fast_gdb/unified/unified_gdal_schema.cpp) | 只读打开、结构一致、过滤和排序预算 |
 | 公开游标、批量读取与计量 | [unified_facade.cpp](../src/fast_gdb/unified/unified_facade.cpp) | [接口测试](../tests/fast_gdb/unified/test_unified_fast.cpp)检查取消、超时、内存上限与结果所有权 |
+
+## 空间与属性条件如何选路
+
+Unified 先完成后端选择。原生 Reader 的 [联合查询](../src/fast_gdb/reader/query/query_engine_combined.cpp) 默认使用 Legacy。需要比较索引访问顺序时，向 `open_cursor_with_options` 传入 `SpatialWhereOptionsV1` 并设置 `auto_order`。对高选择性 ATX 条件可再启用 `sample_attributes`，用样本估计候选规模。采样有额外成本，不能保证一定使用索引。
+
+计划意图通过 `explain_with_options` 查看。实际路径读取游标的 `query_report().execution_path`。开启 `hints.explain` 后可读取 `spatial_where_details()`。估计只用于选路，实际候选仍须复核。GDAL 回退不提供原生诊断。[选路示例](../tools/atx_calibration/ORDER.md) · [结果对照](../tools/acceptance/README.md)
 
 ## 数据集与图层共享什么
 

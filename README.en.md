@@ -6,6 +6,8 @@ fast-gdb is a read-only C++17 library for ESRI FileGDB vector data. It supports 
 
 For new applications, link **`fast_gdb::unified`**. You can read local `.gdb` directories without GDAL. With GDAL enabled, `Auto` can route some queries to OpenFileGDB before returning a cursor. The build also provides the optional read-only `FastFileGDB` driver. S3 routing is experimental. See the [capability matrix](docs/gdal/01_GDAL功能对比矩阵.md).
 
+[Download v1.0.1](https://github.com/EdgarLQS/fast-gdb/releases/tag/v1.0.1) · [Release history](docs/governance/releases/README.md) · [Release guide (Chinese)](docs/governance/releases/release-guide.md)
+
 ## Selective indexed filters
 
 For a combined spatial and attribute query with a selective ATX filter, try

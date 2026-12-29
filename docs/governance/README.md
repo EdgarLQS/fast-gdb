@@ -6,6 +6,8 @@
 
 本目录统一承载“为什么这样设计”和“每个版本交付了什么”，但 ADR 与 release 保持独立文件。
 
+[发布手册](releases/release-guide.md) · [版本策略](releases/version-policy.md) · [CI 与发布故障排查](releases/troubleshooting.md)
+
 开源维护入口：
 
 - [许可证](../../LICENSE)

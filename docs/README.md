@@ -2,6 +2,8 @@
 
 [中文首页](../README.md) · [English README](../README.en.md) · [贡献指南](../CONTRIBUTING.md) · [安全策略](../SECURITY.md) · [许可证](../LICENSE)
 
+[发布指南](governance/releases/release-guide.md) · [版本记录](governance/releases/README.md) · [故障排查](governance/releases/troubleshooting.md) · [真实数据验收](quality/README.md)
+
 ## 查询优化器
 
 [原生与统一接口](../tools/atx_calibration/ORDER.md) · [空间窗口采样](../tools/atx_calibration/WINDOWS.md) · [FID 求交](../tools/atx_calibration/FID.md) · [大图层性能基线](../tools/scale/README.md) · [发布验证](../tools/atx_calibration/README.md#p17-发布前验证)
