@@ -4,6 +4,11 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+### Query tuning
+
+- Documented the opt-in AutoOrder and attribute sampling combination for
+  selective indexed queries. The default plan remains unchanged.
+
 ### Linux validation
 
 - Added [P27 sustained read, heap and cold-cache checks](docs/quality/acceptance/P27-linux-2026-12-29.md)

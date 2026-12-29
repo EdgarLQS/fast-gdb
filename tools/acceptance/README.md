@@ -87,3 +87,25 @@ python3 tools/acceptance/compare.py "$OLD/bin/parity_main" "$NEW/bin/fast_gdb_pa
 每对测试反转版本顺序，不同对之间轮换首个版本。每轮独立启动进程、首查一次、热查五次、最后分页一次。每次都与同一份参考 FID 核对。复合条件额外测试 AutoOrder 与采样、反馈、校准及最多 4 个扫描线程的组合。输出 runs_ms 中每组首项是首查，后续为热查。change_pct 为相对主分支热耗时中位数的百分比变化，负值代表耗时降低。完整结果只在进程退出码为 0 且记录数等于清单长度时有效。
 
 运行 `python3 tools/acceptance/test_oracle.py` 可验证全图层窗口对空几何的处理。部分 OpenFileGDB 版本可能在覆盖整层时放行无几何记录。参考程序对空间条件显式剔除空几何，纯属性和整表查询保留这些记录。
+
+## 2.0.0 发布候选 ATX 单条命中复核
+
+使用 Linux 上安装的 Unified 运行库。PREFIX 指向安装目录。指定已知只返回一条记录的空间和属性组合，并从独立参考端取得期望 FID。
+
+```bash
+g++ -std=c++17 -O3 -I"$PREFIX/include/fast_gdb/unified" tools/acceptance/atx_single.cpp \
+  -L"$PREFIX/lib" -Wl,-rpath,"$PREFIX/lib" -lfast_gdb_runtime -o atx_single
+./atx_single "$DB" "$LAYER" "$XMIN" "$YMIN" "$XMAX" "$YMAX" "$WHERE" "$EXPECTED_FID"
+```
+
+2026-12-29，在 P28 的 10 万面 ATX 副本上复核。Linux x86-64、GCC 14.2、Release，单逻辑 CPU。三种配置轮换顺序，各打开 12 次游标，关闭几何输出。计时从打开游标到读完唯一记录并确认结束，包含属性读取，排除数据集和图层打开时间。36 次均与 OpenFileGDB 的参考 FID 一致。输入错误的期望 FID 时工具按预期返回 6。
+
+| Unified 选项 | ATX 优先次数 | 耗时中位数 |
+|---|---:|---:|
+| 默认 | 0/12 | 60.14 ms |
+| 仅 auto_order | 0/12 | 59.11 ms |
+| auto_order 和 sample_attributes | 12/12 | 4.85 ms |
+
+另按 P28 的底层引擎口径，主分支 b9ddee9 与候选查询内核 c65326a 比较 9 对、每进程 15 个热样本。每模式 270 个热样本。主分支 54.27 ms、默认 54.43 ms、完整自动配置 4.61 ms。默认总体中位数高 0.29%，18 轮中有 10 轮的中位数低于主分支。未据此修改默认选路。两个测试计时范围不同，不宜直接比较绝对值。高选择性结论只适用于本次样本。
+
+Linux Linear 和无 GDAL 的 Unified 本地候选包分别通过 1 项和 6 项安装消费端测试。未覆盖含 GDAL 的发行包、macOS 与 Windows。
