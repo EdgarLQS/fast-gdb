@@ -59,7 +59,7 @@ private:
     static constexpr size_t block_rows = IntegerBlock::capacity;
 
     Step filter(GdbTableParser& table, const std::function<bool()>& cancel) {
-        selected_.clear();
+        pending_.clear();
         if (integers_) integers_->reset();
         bool cancelled = false;
         const auto scanned = table.scan_projected_candidates(
@@ -70,19 +70,21 @@ private:
                     return false;
                 }
                 if (integers_) return integers_->append(fid, fields, count);
-                if (evaluate_where(expression_, fields, count)) selected_.push_back(fid);
+                if (evaluate_where(expression_, fields, count)) pending_.push_back(fid);
                 return true;
             });
         if (cancelled) return Step::Cancelled;
         if (scanned != candidates_.size()) return Step::ReadError;
-        if (integers_) integers_->select(selected_);
+        if (integers_) integers_->select(pending_);
         // The projected reader may emit in physical offset order.
-        if (!std::is_sorted(selected_.begin(), selected_.end()))
-            std::sort(selected_.begin(), selected_.end());
+        if (!std::is_sorted(pending_.begin(), pending_.end()))
+            std::sort(pending_.begin(), pending_.end());
+        // Publish only after the complete logical block has succeeded.
+        selected_.swap(pending_);
         return Step::Match;
     }
 
-    std::vector<RowSlot> candidates_, selected_;
+    std::vector<RowSlot> candidates_, selected_, pending_;
     size_t position_ = 0;
     CompiledWhere expression_;
     std::unique_ptr<IntegerBlock> integers_;

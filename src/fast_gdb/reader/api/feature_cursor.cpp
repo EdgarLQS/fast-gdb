@@ -166,7 +166,7 @@ public:
         release_lease();
     }
 
-    bool next(QueryFeature& output) {
+    bool next(QueryFeature& output) try {
         if (state_ != State::Ready) return false;
         if (!engine_is_current()) return false;
         if (forward_end_ && next_active_fid_index_ >= *forward_end_) {
@@ -220,6 +220,15 @@ public:
         if (profile_enabled_) add_metrics(metrics);
         output = std::move(candidate);
         return true;
+    } catch (...) {
+        // A callback may throw after advancing a scan. Never resume a partial
+        // batch or keep the engine leased. Preserve the original exception.
+        state_ = State::Failed;
+        where_.reset();
+        release_lease();
+        query_result_.status = QueryStatus::Unsupported;
+        error_ = query_result_.error = "cursor iteration threw";
+        throw;
     }
 
     bool move_to(RowSlot fid) {

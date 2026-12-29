@@ -4,6 +4,9 @@
 #include <gtest/gtest.h>
 
 #include "query_engine.h"
+#include "reader.h"
+#include <filesystem>
+#include <stdexcept>
 #include "cursor_fids.h"
 #include "query_engine_internal.h"
 
@@ -81,4 +84,55 @@ TEST(FeatureCursorApiTest, SmallResultWindowReleasesOversizedBackingArray) {
     apply_result_window(result, q);
     EXPECT_TRUE(result.matched_fids.empty());
     EXPECT_EQ(result.matched_fids.capacity(), 0U);
+}
+
+namespace {
+class ForwardCursorRegression : public ::testing::Test {
+protected:
+    void SetUp() override {
+#ifdef FAST_GDB_SOURCE_DIR
+        const auto path = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+            "test_data/benchmark/wide_50_gdal.gdb";
+        reader = Reader::open(path.string());
+        ASSERT_TRUE(reader);
+        auto opened = reader->open_layer("features");
+        ASSERT_TRUE(opened);
+        layer.emplace(std::move(*opened));
+        ASSERT_TRUE(layer);
+#else
+        GTEST_SKIP();
+#endif
+    }
+    std::optional<Reader> reader;
+    std::optional<Layer> layer;
+};
+} // namespace
+
+TEST_F(ForwardCursorRegression, ThrowInsideBlockDiscardsMatchesAndReleasesLease) {
+    for (auto sql : {"OBJECTID >= 1 AND OBJECTID <= 10000", "OBJECTID >= 1"}) {
+        QueryRequest q;
+        q.kind = QueryKind::WhereClause;
+        q.where_clause = sql;
+        q.limit = 8;
+        int calls = 0;
+        q.cancel_requested = [&] {
+            if (++calls == 8) throw std::runtime_error("cancel callback");
+            return false;
+        };
+        auto cursor = layer->open_forward_cursor(q);
+        QueryFeature row;
+        row.fid = 999;
+        EXPECT_THROW(cursor.next(row), std::runtime_error);
+        EXPECT_EQ(row.fid, 999U);
+        EXPECT_NE(cursor.query_result().status, QueryStatus::Ok);
+        EXPECT_FALSE(cursor.error().empty());
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_FALSE(cursor.move_to(0));
+        q.cancel_requested = {};
+        auto fresh = layer->open_forward_cursor(q);
+        for (RowSlot id = 0; id < 8; ++id) {
+            ASSERT_TRUE(fresh.next(row));
+            EXPECT_EQ(row.fid, id);
+        }
+    }
 }
