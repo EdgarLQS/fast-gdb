@@ -30,12 +30,16 @@ int main(int argc, char** argv) try {
     if (rounds < 1 || rounds > 500000 || workers < 0 || workers > 64) return 2;
     const int seconds = argc == 12 ? std::stoi(argv[11]) : 0;
     if (seconds < 0 || seconds > 86400) return 2;
+#ifdef FAST_GDB_BASELINE
+    if (workers) return 2;
+#else
     if (workers) {
         q.atx_policy = AtxPolicy::AutoOrder;
         q.scan_workers = workers;
         q.sample_attribute_density = q.sample_point_density = true;
         q.sample_joint_density = q.use_window_feedback = q.calibrate_order = true;
     }
+#endif
     std::ios::sync_with_stdio(false);
     std::cin.tie(nullptr);
     std::vector<RowSlot> ids;
@@ -81,8 +85,13 @@ int main(int argc, char** argv) try {
                       << " actual=" << actual.size() << " " << result.error << '\n';
             return 4;
         }
+#ifdef FAST_GDB_BASELINE
+        const int used = 0;
+#else
+        const auto used = result.combined_metrics.scan_workers_used;
+#endif
         std::cout << ms << ' ' << actual.size() << ' ' << result.execution_path
-                  << ' ' << result.combined_metrics.scan_workers_used << std::endl;
+                  << ' ' << used << std::endl;
         if (page) break;
     }
     return 0;

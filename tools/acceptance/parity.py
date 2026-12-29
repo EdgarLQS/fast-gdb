@@ -19,7 +19,16 @@ def reference(db, name, where, box):
             raise ValueError("expected four coordinates")
         layer.SetSpatialFilterRect(*box)
     layer.ResetReading()
-    ids = sorted(f.GetFID() for f in layer)
+    # OpenFileGDB may elide a rectangle covering the full layer extent,
+    # admitting null shapes. A null or empty geometry cannot intersect a box.
+    ids = []
+    for feature in layer:
+        if box is not None:
+            shape = feature.GetGeometryRef()
+            if shape is None or shape.IsEmpty():
+                continue
+        ids.append(feature.GetFID())
+    ids.sort()
     return len(ids), (str(len(ids)) + "\n" + "\n".join(map(str, ids)) + "\n").encode()
 
 

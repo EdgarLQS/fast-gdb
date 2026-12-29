@@ -4,6 +4,13 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+### Linux validation
+
+- Added [P27 sustained read, heap and cold-cache checks](docs/quality/acceptance/P27-linux-2026-12-29.md)
+  and a [P28 paired baseline comparison](docs/quality/acceptance/P28-linux-2026-12-29.md).
+- Exclude null and empty shapes from spatial reference queries even when
+  OpenFileGDB skips a full-extent filter. Attribute-only references retain them.
+
 ### Upgrade
 
 - The development package now targets ABI 2. Rebuild all consumers and

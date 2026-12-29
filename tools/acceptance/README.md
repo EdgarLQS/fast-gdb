@@ -67,3 +67,23 @@ python3 tools/acceptance/cold.py "$bin" /data /private/windows.json --scratch /d
 - 指定正数 --seconds 后，每个客户端完成打开后，至少执行两次完整查询且达到指定秒数，最后校验一次分页。--rounds 是每个客户端的完整查询上限。提前达到上限时测试失败。按预计速率留出余量，并为打开和分页预留超时时间。父进程缓存测量行，内存开销随客户端数和轮数增长。RSS 只采样子进程。
 - heap.py 需要 Linux 上支持 profiling 的 libjemalloc.so.2。空输入在初始化流后、打开库前退出，给出对照堆。程序按映射文件与文件偏移消除地址随机化差异，逐栈比较对象数和字节数。2 轮和 50 轮退出时任一栈不同都会失败，需定位缓存或泄漏来源。相同只能说明本次退出剖面无新增留存，运行期间的增长需结合 RSS 观察。
 - --scratch 选择临时副本所在卷。--require-cold 要求每份副本首次查询前文件驻留页为零，且进程有块输入。无法确认时返回非零。该结果只覆盖 Linux 页缓存层，底层设备、宿主机和存储服务仍可能命中缓存。
+
+## P28 主分支与优化分支配对测试
+
+在本分支根目录运行。BASE 为 b9ddee9 源码目录，OLD 和 NEW 分别为两边 Release 构建目录，均使用相同工具链、默认内置曲线后端、关闭 GDAL、启用工具。两边使用同一份比较程序。基线宏仅屏蔽旧版缺少的优化选项和线程统计。
+
+```bash
+set -eu
+cmake --build "$OLD" --target fast_gdb_internal
+cmake --build "$NEW" --target fast_gdb_parity
+g++ -O3 -DNDEBUG -std=c++17 -DFAST_GDB_BASELINE \
+  -I"$BASE"/src/fast_gdb/common -I"$BASE"/src/fast_gdb/reader/{api,format,index,io,geometry,query} \
+  tools/acceptance/parity.cpp -L"$OLD" -lfast_gdb_internal -lfast_gdb_geometry -lfast_gdb_common \
+  -pthread -o "$OLD/bin/parity_main"
+python3 tools/acceptance/compare.py "$OLD/bin/parity_main" "$NEW/bin/fast_gdb_parity" \
+  /data /private/windows.json --pairs 3 --warm 5 > /private/comparison.jsonl
+```
+
+每对测试反转版本顺序，不同对之间轮换首个版本。每轮独立启动进程、首查一次、热查五次、最后分页一次。每次都与同一份参考 FID 核对。复合条件额外测试 AutoOrder 与采样、反馈、校准及最多 4 个扫描线程的组合。输出 runs_ms 中每组首项是首查，后续为热查。change_pct 为相对主分支热耗时中位数的百分比变化，负值代表耗时降低。完整结果只在进程退出码为 0 且记录数等于清单长度时有效。
+
+运行 `python3 tools/acceptance/test_oracle.py` 可验证全图层窗口对空几何的处理。部分 OpenFileGDB 版本可能在覆盖整层时放行无几何记录。参考程序对空间条件显式剔除空几何，纯属性和整表查询保留这些记录。
