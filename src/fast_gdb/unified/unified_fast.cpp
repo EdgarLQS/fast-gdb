@@ -62,7 +62,7 @@ struct FastCursor final : detail::CursorState {
     Result<std::optional<Feature>> read_next() override {
         explorgdb::QueryFeature row;
         if (cursor.next(row)) {
-            auto feature = map_feature(row, *layer_state->snapshot, source.layer);
+            auto feature = map_feature(std::move(row), *layer_state->snapshot, source.layer);
             if (!feature) return feature.error();
             return std::optional<Feature>{std::move(feature).value()};
         }
@@ -252,7 +252,7 @@ Result<Feature> read_fast_feature_by_fid(
                 ? "Reader could not materialize the requested FID"
                 : cursor.error());
     }
-    return map_feature(source, *state->snapshot, layer);
+    return map_feature(std::move(source), *state->snapshot, layer);
 }
 
 Result<BoundedBinaryValue> read_fast_binary_field_by_fid(

@@ -90,14 +90,14 @@ MultiPatch public_multipatch(const explorgdb::MultiPatchModel& source) {
     return value;
 }
 
-Geometry map_geometry(const explorgdb::GeometryValue& source) {
+Geometry map_geometry(explorgdb::GeometryValue&& source) {
     Geometry geometry;
     geometry.type = source.geometry_type;
     geometry.srid = source.srid;
     geometry.has_z = source.has_z;
     geometry.has_m = source.has_m;
-    geometry.wkb = source.wkb;
-    geometry.source_payload = source.source_payload;
+    geometry.wkb = std::move(source.wkb);
+    geometry.source_payload = std::move(source.source_payload);
     if (source.multipatch) {
         geometry.multipatch = public_multipatch(*source.multipatch);
     }
@@ -109,7 +109,7 @@ Geometry map_geometry(const explorgdb::GeometryValue& source) {
         source.linearization_max_angle_step_degrees;
     geometry.linearization_max_segments_per_curve =
         source.linearization_max_segments_per_curve;
-    geometry.diagnostic = source.diagnostic;
+    geometry.diagnostic = std::move(source.diagnostic);
     switch (source.backend) {
         case explorgdb::GeometryBackend::FastGdb:
             geometry.backend = GeometryBackend::FastGdb;
@@ -145,7 +145,7 @@ Geometry map_geometry(const explorgdb::GeometryValue& source) {
     } else if (source.status == explorgdb::GeometryStatus::Empty) {
         geometry.state = GeometryState::Empty;
     } else if (source.status == explorgdb::GeometryStatus::Valid) {
-        geometry.state = source.wkb.empty()
+        geometry.state = geometry.wkb.empty()
             ? GeometryState::Null : GeometryState::Value;
     } else if (source.source_payload_state !=
                explorgdb::GeometrySourcePayloadState::NotPresent) {
@@ -156,7 +156,7 @@ Geometry map_geometry(const explorgdb::GeometryValue& source) {
     return geometry;
 }
 
-Result<Feature> map_feature(const explorgdb::QueryFeature& source,
+Result<Feature> map_feature(explorgdb::QueryFeature&& source,
                             const detail::LayerStateSnapshot& state,
                             const explorgdb::Layer& layer) {
     if (!same_fast_field_schema(state.source_fields, layer.fields()) ||
@@ -193,7 +193,7 @@ Result<Feature> map_feature(const explorgdb::QueryFeature& source,
         feature.fields.push_back(
             map_field(descriptors[source_index], source.record, source_index));
     }
-    feature.geometry = map_geometry(source.geometry);
+    feature.geometry = map_geometry(std::move(source.geometry));
     feature.geometry.srs_wkt = state.schema.srs_wkt;
     return feature;
 }
