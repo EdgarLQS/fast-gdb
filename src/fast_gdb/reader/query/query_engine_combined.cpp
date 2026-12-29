@@ -3,6 +3,7 @@
 
 #include "query_engine.h"
 #include "query_cost.h"
+#include "projected_scan.h"
 #include "query_engine_internal.h"
 #include "attribute_stats.h"
 #include "block_filter.h"
@@ -840,7 +841,7 @@ std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& req
 
     const double coverage = query_coverage_ratio(*geom, request.xmin, request.ymin,
                                                  request.xmax, request.ymax);
-    if (!(coverage >= kDefaultDirectScanCoverage)) return std::nullopt;
+    if (!std::isfinite(coverage)) return std::nullopt;
     QueryResult page;
     const bool joint = request.kind == QueryKind::SpatialWhere;
     CompiledWhere expression;
@@ -855,8 +856,7 @@ std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& req
     spatial.spx_bypassed = true;
     const auto index = static_cast<size_t>(geom - parser_->fields().data());
     auto decoder = joint_decoder(*parser_, geom);
-    const auto visited = scan_result_rows_bounded(*parser_, request, page,
-        [&](RowSlot, const FieldRef* fields, int count) {
+    auto matches = [&](RowSlot, const FieldRef* fields, int count) {
             if (!fields || index >= static_cast<size_t>(count)) {
                 page.status = QueryStatus::Unsupported;
                 page.error = "missing geometry field in spatial scan";
@@ -876,7 +876,61 @@ std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& req
             if (!evaluate_where(expression, fields, count)) return false;
             ++page.combined_metrics.final_match_count;
             return true;
-        });
+        };
+    size_t visited = 0;
+    if (coverage < kDefaultDirectScanCoverage) {
+        std::vector<RowSlot> ids;
+        std::string reason;
+        const GdbBbox box{request.xmin, request.ymin, request.xmax, request.ymax};
+        if (!spatial_candidates(box, ids, reason, spatial)) return std::nullopt;
+        spatial.spx_bypassed = false;
+        page.combined_metrics.used_spatial_index = true;
+        page.execution_path = joint ? "spatial-where:spx-page" : "bbox:spx-page";
+        // Candidate order is not a public guarantee. Normalize before pagination,
+        // and restore logical order after each physical scan.
+        if (!std::is_sorted(ids.begin(), ids.end())) std::sort(ids.begin(), ids.end());
+        ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+        std::vector<size_t> columns;
+        if (joint) columns = expression.referenced_field_indexes();
+        columns.push_back(index);
+        detail::ProjectedScan scan(*parser_, columns);
+        std::vector<RowSlot> block, hits;
+        size_t skip = request.offset;
+        for (size_t begin = 0; begin < ids.size();) {
+            const auto end = begin + std::min<size_t>(128, ids.size() - begin);
+            block.assign(ids.begin() + begin, ids.begin() + end);
+            begin = end;
+            hits.clear();
+            const auto read = scan.scan(block, [&](RowSlot id, const FieldRef* fields, int n) {
+                if (request.cancel_requested && request.cancel_requested()) {
+                    page.status = QueryStatus::Cancelled;
+                    page.error = "query cancelled";
+                    return false;
+                }
+                if (matches(id, fields, n)) hits.push_back(id);
+                return page.status == QueryStatus::Ok;
+            });
+            if (page.status != QueryStatus::Ok) {
+                page.matched_fids.clear();
+                return page;
+            }
+            if (read != block.size()) return std::nullopt;
+            visited += read;
+            std::sort(hits.begin(), hits.end());
+            for (auto id : hits) {
+                if (skip) { --skip; continue; }
+                page.matched_fids.push_back(id);
+                if (page.matched_fids.size() == request.limit ||
+                    (request.max_result_features && page.matched_fids.size() > request.max_result_features))
+                    break;
+            }
+            if (page.matched_fids.size() == request.limit ||
+                (request.max_result_features && page.matched_fids.size() > request.max_result_features))
+                break;
+        }
+    } else {
+        visited = scan_result_rows_bounded(*parser_, request, page, matches);
+    }
     spatial.candidate_count = visited;
     spatial.total_ms = elapsed_ms(start);
     if (joint) {
