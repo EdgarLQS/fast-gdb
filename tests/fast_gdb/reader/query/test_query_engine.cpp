@@ -362,6 +362,12 @@ TEST(QueryEngineTest, AutoOrderRechecksCandidatesAndResetsOnOpen) {
     EXPECT_EQ(empty.combined_metrics.order_plan.attribute_rows, 0u);
     EXPECT_NE(explain_spatial_where(empty).find("planned_first=atx"), std::string::npos);
     EXPECT_TRUE(empty.matched_fids.empty());
+    {
+        auto page = engine.open_forward_cursor(q);
+        EXPECT_EQ(page.query_result().execution_path, "spatial-where:atx-page");
+        EXPECT_EQ(page.query_result().combined_metrics.order_plan.reason, OrderReason::AttributeCheaper);
+        EXPECT_TRUE(page.query_result().matched_fids.empty());
+    }
     ASSERT_TRUE(engine.open());
     EXPECT_NE(engine.query(q).combined_metrics.atx_trace.decision, AtxDecision::AttributeFirst);
 

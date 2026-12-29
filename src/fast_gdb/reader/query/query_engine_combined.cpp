@@ -830,9 +830,11 @@ AttributeEstimate QueryEngine::estimate_attribute(const CompiledWhere& expressio
 std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& request) {
     const auto start = CombinedClock::now();
     const auto* geom = geometry_field();
-    const bool attribute_first = request.kind == QueryKind::SpatialWhere &&
+    const bool auto_page = request.kind == QueryKind::SpatialWhere &&
+                           request.atx_policy == AtxPolicy::AutoOrder;
+    bool attribute_first = request.kind == QueryKind::SpatialWhere &&
                                  request.atx_policy == AtxPolicy::AttributeFirst;
-    if (!geom || !request.limit || (!attribute_first && request.atx_policy != AtxPolicy::Legacy) ||
+    if (!geom || !request.limit || (!auto_page && !attribute_first && request.atx_policy != AtxPolicy::Legacy) ||
         request.scan_workers != 1 || request.sample_point_density ||
         request.profile_fused_scan || request.sample_attribute_density ||
         request.sample_joint_density || request.use_window_feedback || request.calibrate_order ||
@@ -850,6 +852,23 @@ std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& req
     if (joint) {
         expression = prepare_where(request.where_clause, &page.query_preparation_cache_hit);
         if (!expression.valid()) return std::nullopt;
+    }
+    if (auto_page) {
+        // Only price a validated historical cardinality. Limit the estimated
+        // benefit of ATX by the cost of returning an early spatial page.
+        std::optional<size_t> prior;
+        for (const auto& item : atx_cardinalities_) {
+            if (item.clause == request.where_clause) { prior = item.candidates; break; }
+        }
+        if (!prior) return std::nullopt;
+        const auto rows = parser_->active_feature_count();
+        auto& plan = page.combined_metrics.order_plan;
+        plan = detail::plan_candidate_order(AtxPolicy::AutoOrder, rows, coverage, false, prior);
+        const double page_work = static_cast<double>(request.offset) + request.limit;
+        if (plan.attribute_first() && plan.attribute_work_rows >= page_work)
+            plan.reason = OrderReason::SpatialCheaper;
+        attribute_first = plan.attribute_first();
+        if (plan.reason == OrderReason::InvalidEstimate) return std::nullopt;
     }
     page.execution_path = joint ? "spatial-where:ordered-page" : "bbox:ordered-page";
     auto& spatial = page.spatial_metrics;
@@ -894,7 +913,7 @@ std::optional<QueryResult> QueryEngine::try_spatial_page(const QueryRequest& req
             record_attribute_index_metrics(atx, metrics);
             metrics.used_attribute_index = true;
             metrics.attribute_candidate_count = ids.size();
-            metrics.order_plan.reason = OrderReason::Forced;
+            if (!auto_page) metrics.order_plan.reason = OrderReason::Forced;
             metrics.atx_trace.decision = AtxDecision::AttributeFirst;
             metrics.attribute_ms = atx.metadata_ms + atx.index_metrics.total_ms;
             page.execution_path = "spatial-where:atx-page";
