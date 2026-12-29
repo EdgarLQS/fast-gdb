@@ -27,7 +27,18 @@ public:
     uint64_t scan(const std::vector<RowSlot>& candidates,
                   const GdbTableParser::ScanCallback& callback);
 
+    // Metadata for canonical rows only. Never retain a mapped pointer.
+    struct RowLayout {
+        uint32_t length = 0;
+        uint8_t count = 0;
+        uint8_t flags[16]{};
+    };
+    const RowLayout& layout() const { return layout_; }
+    void capture_layout() { capture_ = true; }
+
 private:
+    RowLayout layout_;
+    bool capture_ = false;
     GdbTableParser& table_;
     int nullable_count_;
     bool valid_ = false;

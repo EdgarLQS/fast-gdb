@@ -353,6 +353,14 @@ uint64_t detail::ProjectedScan::scan(const std::vector<RowSlot>& candidates,
                                          row_begin, row_size, refs, scratch)) {
             return false;
         }
+        if (capture_) {
+            layout_.length = 0;
+            if (projected && bitmap_bytes <= sizeof(layout_.flags)) {
+                layout_.length = static_cast<uint32_t>(row_size);
+                layout_.count = static_cast<uint8_t>(bitmap_bytes);
+                if (bitmap_bytes) std::memcpy(layout_.flags, row_begin, bitmap_bytes);
+            }
+        }
         if (!callback(fid, refs.data(), field_count)) return false;
         ++scanned;
         return true;

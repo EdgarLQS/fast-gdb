@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -48,6 +49,30 @@ public:
         }
         active_ = std::min(end_, std::max(active_, resume));
         active_ += std::min(skip_, end_ - active_);
+    }
+
+    void reuse_numeric_projection(const std::vector<size_t>& fields, const GdbTableParser& table) {
+        if (direct_ || fields.size() != 1 || fields != expression_.referenced_field_indexes()) return;
+        const auto type = table.fields()[fields.front()].type;
+        if (type != FieldType::Float64 && type != FieldType::Float32 &&
+            type != FieldType::Int32 && type != FieldType::Int16 && type != FieldType::Int64) return;
+        column_ = fields.front();
+        projection_.capture_layout();
+    }
+
+    bool materialize(RowSlot id, size_t width, FeatureRecord& record) const {
+        if (!column_ || cache_.empty()) return false;
+        const auto it = std::lower_bound(cache_.begin(), cache_.end(), id,
+            [](const Cached& row, RowSlot key) { return row.fid < key; });
+        if (it == cache_.end() || it->fid != id) return false;
+        record.fid = id;
+        record.blob_len = it->layout.length;
+        record.nullable_flags.assign(it->layout.flags, it->layout.flags + it->layout.count);
+        record.materialized_fields.assign(width, 0);
+        record.materialized_fields[*column_] = 1;
+        record.field_values.resize(width, nullptr);
+        record.field_values[*column_] = it->value;
+        return true;
     }
 
     const char* path() const noexcept { return direct_ ? "where:oid-range" : integers_ ? "where:forward-int32" : "where:forward"; }
@@ -103,6 +128,7 @@ private:
 
     Step filter(const std::function<bool()>& cancel) {
         pending_.clear();
+        cache_.clear();
         if (integers_) integers_->reset();
         bool cancelled = false;
         const auto scanned = projection_.scan(candidates_,
@@ -110,6 +136,21 @@ private:
                 if (cancel && cancel()) {
                     cancelled = true;
                     return false;
+                }
+                if (column_ && projection_.layout().length) {
+                    const auto& field = fields[*column_];
+                    FieldValue value = nullptr;
+                    if (!field.is_null) {
+                        switch (field.type) {
+                            case FieldType::Int16: value = field.as_i16(); break;
+                            case FieldType::Int32: value = field.as_i32(); break;
+                            case FieldType::Int64: value = field.as_i64(); break;
+                            case FieldType::Float32: value = static_cast<double>(field.as_f32()); break;
+                            case FieldType::Float64: value = field.as_f64(); break;
+                            default: return false;
+                        }
+                    }
+                    cache_.push_back({fid, projection_.layout(), std::move(value)});
                 }
                 if (integers_) return integers_->append(fid, fields, count);
                 if (evaluate_where(expression_, fields, count)) pending_.push_back(fid);
@@ -121,11 +162,19 @@ private:
         // The projected reader may emit in physical offset order.
         if (!std::is_sorted(pending_.begin(), pending_.end()))
             std::sort(pending_.begin(), pending_.end());
+        if (column_) {
+            const auto less = [](const Cached& a, const Cached& b) { return a.fid < b.fid; };
+            if (!std::is_sorted(cache_.begin(), cache_.end(), less))
+                std::sort(cache_.begin(), cache_.end(), less);
+        }
         // Publish only after the complete logical block has succeeded.
         selected_.swap(pending_);
         return Step::Match;
     }
 
+    struct Cached { RowSlot fid; ProjectedScan::RowLayout layout; FieldValue value; };
+    std::optional<size_t> column_;
+    std::vector<Cached> cache_;
     std::vector<RowSlot> candidates_, selected_, pending_;
     size_t position_ = 0;
     CompiledWhere expression_;

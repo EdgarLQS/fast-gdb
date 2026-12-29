@@ -310,3 +310,31 @@ TEST_F(ForwardCursorRegression, ResumeStartsStrictlyAfterLogicalSlot) {
         EXPECT_EQ(layer->open_forward_after(q, last).query_result().status, QueryStatus::InvalidRequest);
     }
 }
+
+TEST_F(ForwardCursorRegression, NumericProjectionPreservesOwnedValuesAcrossBlocks) {
+    QueryRequest q;
+    q.kind = QueryKind::WhereClause;
+    q.where_clause = "value_000 >= 0";
+    q.include_geometry = false;
+    q.limit = 320;
+    const auto& fields = layer->fields();
+    auto it = std::find_if(fields.begin(), fields.end(), [](const auto& f) { return f.name == "value_000"; });
+    ASSERT_NE(it, fields.end());
+    const auto col = static_cast<size_t>(it - fields.begin());
+    q.field_projection = std::vector<size_t>{col};
+    auto cursor = layer->open_forward_cursor(q);
+    std::vector<QueryFeature> rows;
+    QueryFeature row;
+    while (cursor.next(row)) rows.push_back(std::move(row));
+    ASSERT_EQ(rows.size(), q.limit);
+    q.profile_feature_reads = true;
+    auto reference = layer->open_forward_cursor(q);
+    for (const auto& saved : rows) {
+        ASSERT_TRUE(reference.next(row));
+        EXPECT_EQ(saved.fid, row.fid);
+        EXPECT_EQ(saved.record.blob_len, row.record.blob_len);
+        EXPECT_EQ(saved.record.nullable_flags, row.record.nullable_flags);
+        EXPECT_EQ(saved.record.materialized_fields, row.record.materialized_fields);
+        EXPECT_EQ(std::get<double>(saved.record.field_values[col]), std::get<double>(row.record.field_values[col]));
+    }
+}

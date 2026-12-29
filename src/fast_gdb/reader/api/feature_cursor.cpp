@@ -204,7 +204,10 @@ public:
         FeatureReadMetrics metrics;
         FeatureReadMetrics* metrics_ptr =
             profile_enabled_ ? &metrics : nullptr;
-        if (!parser->read_feature_by_fid(
+        if (where_ && where_->materialize(fid, parser->fields().size(), candidate.record)) {
+            candidate.geometry.status = GeometryStatus::NotRequested;
+            candidate.geometry.diagnostic = "geometry was not requested";
+        } else if (!parser->read_feature_by_fid(
                 fid, candidate.record, candidate.geometry, metrics_ptr,
                 field_projection_.has_value() ? &*field_projection_ : nullptr,
                 geometry_read_options_, include_geometry_)) {
@@ -552,6 +555,8 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
             if (!expression.valid()) return reject(QueryStatus::InvalidRequest, expression.error().c_str());
             stream = std::make_unique<detail::ForwardWhere>(
                 std::move(expression), *parser_, request.offset, request.limit, after ? forward_offset : 0);
+            if (!request.include_geometry && !request.profile_feature_reads && request.field_projection)
+                stream->reuse_numeric_projection(*request.field_projection, *parser_);
         }
         const size_t active = parser_->active_feature_count();
         forward_count = active - std::min(active, forward_offset);
