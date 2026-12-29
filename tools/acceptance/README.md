@@ -138,3 +138,18 @@ For WHERE-only jobs, where-prefix consumes the first page without a query limit 
 Run `python3 tools/acceptance/where_blocks.py build/bin/fast_gdb_cursor_probe` with a writable OpenFileGDB driver to create a temporary wide table with NULLs, growing records and deletions. The driver compares 11 predicates at page sizes 1, 31 and 257. Each JSON line represents a checked case.
 
 For P37 on Linux, compare two Release probes with a manifest containing only sequential and WHERE-only jobs. Run `python3 tools/acceptance/cursor_memory.py BEFORE AFTER ROOT MANIFEST`. This uses the original cursor without a limit, explicit empty projection for sequential jobs and normal attributes for WHERE. Three fresh processes per build run in alternating order. The script checks agreement on up to 100 FIDs across runs and reports median peak process RSS in KiB and first-row latency. Run cursor_probe.py separately for GDAL parity. The memory driver intentionally does not load GDAL or retain the full reference list before spawning children.
+
+### Streaming comparison (P37.5)
+
+Use a read-only, stable dataset with strictly increasing positive OpenFileGDB FIDs. The page driver now keeps only the first and middle reference pages, using a second pass for the middle. For unordered reference results use parity.py on small datasets. Its sorted comparison retains all FIDs.
+
+For sequential and WHERE jobs, omit box or set it to null. Spatial forward queries require a finite page limit, so keep them in cursor_probe.py.
+
+```sh
+python3 tools/acceptance/test_stream_parity.py build/bin/fast_gdb_cursor_probe
+python3 tools/acceptance/stream_parity.py build/bin/fast_gdb_cursor_probe ROOT MANIFEST --block 65536 --sample-every 10000
+```
+
+The driver checks two packed FID buffers per block, the final partial block, count, end marker and child exit. Each SHA-256 covers ordered one-based unsigned 64-bit little-endian FIDs only. JSONL reader_peak_kib is the native process Linux VmHWM including resident mappings, or null when unavailable. It excludes Python and GDAL. This measures a verification run with pipe I/O, not query latency.
+
+By default only IDs are requested. With a positive stride N the cursor reads attributes and geometry on every row and sends samples at zero-based positions 0, N, 2N and so on. Use 1 for every row. Samples compare column names in order, nulls, integers, real values as double bits, UTF-8 strings/XML, binary and exact little-endian ISO WKB. Unsupported non-null types fail. Equivalent geometries with different encodings can fail this strict comparison. See [results and limits](../../docs/quality/acceptance/P37-hardening.md).

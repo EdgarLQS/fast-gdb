@@ -5,7 +5,29 @@ from pathlib import Path
 import statistics
 import subprocess
 
-from parity import command, gdal, ogr, reference
+from parity import command, gdal, ogr, reference_rows
+
+
+def reference_pages(db, name, where, box, page):
+    first, middle = [], []
+    count = last = 0
+    for feature in reference_rows(db, name, where, box):
+        fid = feature.GetFID()
+        if fid <= last:
+            raise ValueError("expected increasing OpenFileGDB FIDs, use parity.py for unordered layers")
+        last = fid
+        if count < page:
+            first.append(fid)
+        count += 1
+    offset = count // 2
+    if not offset:
+        return count, {0: first}
+    for i, feature in enumerate(reference_rows(db, name, where, box)):
+        if i >= offset:
+            middle.append(feature.GetFID())
+            if len(middle) == page:
+                break
+    return count, {0: first, offset: middle}
 
 
 def probe(cmd, expected):
@@ -38,9 +60,8 @@ def main():
         path = a.root / item["db"]
         name, where, box = item["layer"], item.get("where", ""), item.get("box")
         db = gdal.OpenEx(str(path), gdal.OF_VECTOR, allowed_drivers=["OpenFileGDB"])
-        count, payload = reference(db, name, where, box)
+        count, pages = reference_pages(db, name, where, box, a.page)
         db = None
-        ids = list(map(int, payload.split()[1:]))
         # Share the query arguments with parity.py, replacing workers and rounds.
         prefix = command(a.binary.resolve(), path, name, where, box, 0, 1)[:-2]
         cases = [("prefix", "native", 0, 0), ("limit", "native", 0, a.page),
@@ -63,7 +84,7 @@ def main():
             for case in cases[run % len(cases):] + cases[:run % len(cases)]:
                 label, mode, offset, limit = case
                 cmd = prefix + [str(offset), str(limit), str(a.page), mode]
-                samples[case].append(probe(cmd, ids[offset:offset + a.page]))
+                samples[case].append(probe(cmd, pages[offset]))
         for case, group in samples.items():
             summary = {key: statistics.median(row[key] for row in group)
                        for key in group[0] if key != "path"}

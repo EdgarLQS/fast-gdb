@@ -2,6 +2,7 @@
 #include "catalog_resolver.h"
 #include "gdb_catalog.h"
 #include "query_engine.h"
+#include "stream_probe.h"
 #include <chrono>
 #include <iostream>
 #include <string>
@@ -27,13 +28,17 @@ int main(int argc, char** argv) try {
     q.offset = std::stoull(argv[9]);
     q.limit = std::stoull(argv[10]);
     const size_t page = std::stoull(argv[11]);
-    if (!page || page > 10000 || (q.limit && q.limit != page)) return 2;
     const std::string mode = argv[12];
-    if (mode == "auto") q.atx_policy = AtxPolicy::AutoOrder;
+    const bool stream = mode == "stream";
+    if (stream) {
+        if (q.offset || q.limit || (kind != "A" && kind != "W")) return 2;
+        if (!page) q.field_projection = std::vector<size_t>{};
+    } else if (!page || page > 10000 || (q.limit && q.limit != page)) return 2;
+    else if (mode == "auto") q.atx_policy = AtxPolicy::AutoOrder;
     else if (mode == "sorted") q.sort_fids = true;
     else if (mode == "projection" || mode == "forward") q.field_projection = std::vector<size_t>{};
     else if (mode != "native" && mode != "page") return 2;
-    q.include_geometry = false;
+    q.include_geometry = stream && page != 0;
     GdbCatalog catalog;
     if (!catalog.scan(argv[1])) return 3;
     CatalogResolver resolver(catalog);
@@ -42,6 +47,8 @@ int main(int argc, char** argv) try {
     if (!layer) return 3;
     QueryEngine engine(catalog, *layer);
     if (!engine.open()) return 3;
+
+    if (stream) return stream_probe::run(engine, q, page);
 
     std::vector<RowSlot> ids;
     ids.reserve(page);

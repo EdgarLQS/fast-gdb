@@ -7,7 +7,7 @@ import subprocess
 from osgeo import gdal, ogr
 
 
-def reference(db, name, where, box):
+def reference_rows(db, name, where, box):
     layer = db.GetLayerByName(name)
     if layer is None:
         raise ValueError(f"no such layer: {name}")
@@ -21,13 +21,16 @@ def reference(db, name, where, box):
     layer.ResetReading()
     # OpenFileGDB may elide a rectangle covering the full layer extent,
     # admitting null shapes. A null or empty geometry cannot intersect a box.
-    ids = []
     for feature in layer:
         if box is not None:
             shape = feature.GetGeometryRef()
             if shape is None or shape.IsEmpty():
                 continue
-        ids.append(feature.GetFID())
+        yield feature
+
+
+def reference(db, name, where, box):
+    ids = [f.GetFID() for f in reference_rows(db, name, where, box)]
     ids.sort()
     return len(ids), (str(len(ids)) + "\n" + "\n".join(map(str, ids)) + "\n").encode()
 
