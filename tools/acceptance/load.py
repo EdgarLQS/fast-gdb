@@ -22,7 +22,7 @@ def resident_kib(pid):
     return None
 
 
-def exercise(cmd, payload, timeout, barrier):
+def exercise(cmd, payload, timeout, barrier, seconds):
     barrier.wait(timeout=30)
     start = time.monotonic()
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -48,9 +48,12 @@ def exercise(cmd, payload, timeout, barrier):
             stop.set()
             watcher.join()
         end = time.monotonic()
-        if child.returncode or len(out.splitlines()) != int(cmd[-1]) + 1:
+        lines = out.splitlines()
+        valid = (3 <= len(lines) <= int(cmd[-2]) + 1 and end - start >= seconds
+                 if seconds else len(lines) == int(cmd[-1]) + 1)
+        if child.returncode or not valid:
             raise RuntimeError(f"parity failure {child.returncode}: {err[:240]!r}")
-        passes = [float(line.split()[0]) for line in out.splitlines()[:-1]]
+        passes = [float(line.split()[0]) for line in lines[:-1]]
         return start, end, passes, samples
 
 
@@ -77,10 +80,14 @@ def main():
     p.add_argument("--clients", type=int, nargs="+", default=[1, 4])
     p.add_argument("--rounds", type=int, default=20)
     p.add_argument("--workers", type=int, default=0)
+    p.add_argument("--seconds", type=int, default=0,
+                   help="minimum run per client, with --rounds as a hard cap")
     p.add_argument("--timeout", type=float, default=600)
     a = p.parse_args()
-    if not 2 <= a.rounds <= 100000 or not all(1 <= n <= 128 for n in a.clients):
-        p.error("require 2..100000 rounds and 1..128 clients")
+    if not 0 <= a.seconds <= 86400 or not math.isfinite(a.timeout) or a.timeout <= a.seconds:
+        p.error("require 0..86400 seconds and a longer timeout")
+    if not 2 <= a.rounds <= 500000 or not all(1 <= n <= 128 for n in a.clients):
+        p.error("require 2..500000 rounds and 1..128 clients")
     gdal.UseExceptions()
     ogr.UseExceptions()
     jobs = json.loads(a.manifest.read_text(encoding="utf-8"))
@@ -95,12 +102,14 @@ def main():
         count, payload = reference(db, name, where, box)
         db = None
         cmd = command(a.binary.resolve(), path, name, where, box, a.workers, a.rounds)
+        if a.seconds:
+            cmd.append(str(a.seconds))
         for n in a.clients:
             barrier = threading.Barrier(n)
             with concurrent.futures.ThreadPoolExecutor(n) as pool:
-                futures = [pool.submit(exercise, cmd, payload, a.timeout, barrier) for _ in range(n)]
+                futures = [pool.submit(exercise, cmd, payload, a.timeout, barrier, a.seconds) for _ in range(n)]
                 report = summarize([future.result() for future in futures])
-            print(json.dumps(dict(query=index, rows=count, workers=a.workers, **report)), flush=True)
+            print(json.dumps(dict(query=index, rows=count, workers=a.workers, minimum_seconds=a.seconds, **report)), flush=True)
 
 
 if __name__ == "__main__":

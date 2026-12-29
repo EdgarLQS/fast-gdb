@@ -12,7 +12,7 @@
 using namespace explorgdb;
 
 int main(int argc, char** argv) try {
-    if (argc != 11) return 2;
+    if (argc != 11 && argc != 12) return 2;
     const std::string kind = argv[3];
     QueryRequest q;
     if (kind == "A") q.kind = QueryKind::SequentialScan;
@@ -27,7 +27,9 @@ int main(int argc, char** argv) try {
     q.ymax = std::stod(argv[7]);
     q.where_clause = argv[8];
     const int workers = std::stoi(argv[9]), rounds = std::stoi(argv[10]);
-    if (rounds < 1 || rounds > 100000 || workers < 0 || workers > 64) return 2;
+    if (rounds < 1 || rounds > 500000 || workers < 0 || workers > 64) return 2;
+    const int seconds = argc == 12 ? std::stoi(argv[11]) : 0;
+    if (seconds < 0 || seconds > 86400) return 2;
     if (workers) {
         q.atx_policy = AtxPolicy::AutoOrder;
         q.scan_workers = workers;
@@ -54,8 +56,16 @@ int main(int argc, char** argv) try {
     if (!layer) return 3;
     QueryEngine engine(catalog, *layer);
     if (!engine.open()) return 3;
-    for (int pass = 0; pass <= rounds; ++pass) {
-        if (pass == rounds) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    for (int pass = 0; ; ++pass) {
+        // In timed mode, rounds is a safety cap on buffered measurements.
+        const bool page = seconds ? pass >= 2 && std::chrono::steady_clock::now() >= deadline
+                                  : pass == rounds;
+        if (!page && pass == rounds) {
+            std::cerr << "duration not reached before round cap\n";
+            return 6;
+        }
+        if (page) {
             q.offset = count / 2;
             q.limit = 31;
         }
@@ -73,6 +83,7 @@ int main(int argc, char** argv) try {
         }
         std::cout << ms << ' ' << actual.size() << ' ' << result.execution_path
                   << ' ' << result.combined_metrics.scan_workers_used << std::endl;
+        if (page) break;
     }
     return 0;
 } catch (const std::exception& e) {

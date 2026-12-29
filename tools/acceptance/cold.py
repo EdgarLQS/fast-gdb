@@ -41,6 +41,9 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--trials", type=int, default=3)
+    parser.add_argument("--scratch", type=Path, help="parent directory on the test volume")
+    parser.add_argument("--require-cold", action="store_true",
+                        help="fail unless every fresh copy starts nonresident and triggers input")
     args = parser.parse_args()
     jobs = json.loads(args.manifest.read_text(encoding="utf-8"))
     if not jobs or args.trials < 1:
@@ -54,7 +57,7 @@ def main():
         count, payload = reference(db, name, where, box)
         db = None
         for trial in range(args.trials):
-            with tempfile.TemporaryDirectory() as tmp:
+            with tempfile.TemporaryDirectory(dir=args.scratch) as tmp:
                 # Copy only regular files. Never link to the original database.
                 dst = Path(tmp) / src.name
                 dst.mkdir()
@@ -75,14 +78,20 @@ def main():
                                             check=True, timeout=180)
                     elapsed = time.monotonic() - start
                     after = resource.getrusage(resource.RUSAGE_CHILDREN)
+                    blocks = after.ru_inblock - before.ru_inblock
+                    cold = bool(phase == "eviction_hint" and residency and
+                                residency[0] == 0 and residency[1] > 0 and blocks > 0)
                     passes = result.stdout.splitlines()
                     if len(passes) != 3:
                         raise RuntimeError("incomplete parity run")
                     print(json.dumps(dict(query=index, trial=trial, phase=phase, rows=count,
-                        resident_total=residency, input_blocks=after.ru_inblock-before.ru_inblock,
+                        resident_total=residency, input_blocks=blocks,
+                        cold_verified=cold,
                         major_faults=after.ru_majflt-before.ru_majflt,
                         wall_seconds=elapsed, first_ms=float(passes[0].split()[0]),
                         repeat_ms=float(passes[1].split()[0]))), flush=True)
+                    if args.require_cold and phase == "eviction_hint" and not cold:
+                        raise RuntimeError("unverified page-cache eviction or missing block input")
 
 
 if __name__ == "__main__":
