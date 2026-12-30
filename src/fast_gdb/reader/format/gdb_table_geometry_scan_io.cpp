@@ -243,7 +243,7 @@ bool valid_record_size(uint64_t offset, uint32_t row_size,
 }
 
 bool row_prefix_fits(const ReadBatch& batch, uint64_t offset) {
-    if (batch.rows.empty() || offset < batch.offset) return false;
+    if ((!batch.active_count && batch.rows.empty()) || offset < batch.offset) return false;
     const uint64_t local64 = offset - batch.offset;
     if (local64 > std::numeric_limits<size_t>::max()) return false;
     const size_t local = static_cast<size_t>(local64);

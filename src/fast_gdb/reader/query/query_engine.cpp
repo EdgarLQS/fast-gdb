@@ -188,6 +188,7 @@ bool QueryEngine::open() {
     std::vector<uint64_t>().swap(scan_masks_);
     scan_clause_.clear();
     histogram_failed_ = false;
+    deferred_point_proof_ = false;
     parser_.reset();
     source_tablx_identity_.reset();
     capabilities_ = CapabilityReport{};

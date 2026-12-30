@@ -24,7 +24,11 @@ concurrency:
 
 jobs:
   windows-release-matrix:
-    name: windows-release-1m-10m-main-ab
+    name: windows-release-1m-10m-${{ matrix.mode }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [mmap, fallback-sync, fallback-overlapped, main-ab]
     runs-on: windows-latest
     timeout-minutes: 360
     steps:
@@ -32,6 +36,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Checkout main baseline
+        if: matrix.mode == 'main-ab'
         uses: actions/checkout@v4
         with:
           ref: main
@@ -49,6 +54,7 @@ jobs:
             mingw-w64-ucrt-x86_64-python
 
       - name: Install identical benchmark harness in baseline
+        if: matrix.mode == 'main-ab'
         shell: msys2 {0}
         run: |
           dir=tests/fast_gdb/integration/gdal_parity/benchmark
@@ -67,6 +73,7 @@ jobs:
           -DBUILD_TESTING=ON
 
       - name: Configure main baseline Windows Release build
+        if: matrix.mode == 'main-ab'
         shell: msys2 {0}
         run: >-
           cmake -S baseline -B baseline/build-windows -G Ninja
@@ -83,7 +90,10 @@ jobs:
         run: |
           echo "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_PATH"
           cmake --build build-windows --target gdb_tutorial_test_runner generate_large_gdb --parallel 2
-          cmake --build baseline/build-windows --target gdb_tutorial_test_runner --parallel 2
+      - name: Build baseline benchmark
+        if: matrix.mode == 'main-ab'
+        shell: msys2 {0}
+        run: cmake --build baseline/build-windows --target gdb_tutorial_test_runner --parallel 2
 
       - name: Run Windows mmap and positional-I/O unit tests
         shell: msys2 {0}
@@ -125,6 +135,7 @@ jobs:
           }
 
       - name: Diagnose 10M cold mmap on both revisions before the performance gate
+        if: matrix.mode == 'main-ab'
         shell: pwsh
         env:
           FAST_GDB_RUN_SPATIAL_BENCHMARKS: '1'
@@ -153,9 +164,11 @@ jobs:
           }
 
       - name: Run Windows Release acceptance matrix
+        if: matrix.mode != 'main-ab'
         shell: pwsh
         run: |
           ./tools/ci/windows/run_spatial_acceptance.ps1 `
+            -IoModes '${{ matrix.mode }}' `
             -BuildDir build-windows `
             -DataRoot test_data/spatial_matrix/windows `
             -OutputDir artifacts/windows-spatial-acceptance `
@@ -163,8 +176,13 @@ jobs:
             -Generate
 
       - name: Run isolated Windows fallback current-versus-main A/B
+        if: matrix.mode == 'main-ab'
         shell: pwsh
         run: |
+          $dir = 'test_data/spatial_matrix/windows/point_1m'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          & ./build-windows/bin/generate_large_gdb.exe --count 1000000 --geometry point --distribution uniform --output "$dir/point_1m.gdb"
+          if ($LASTEXITCODE) { throw "Fixture generation failed" }
           ./tools/ci/windows/run_spatial_main_ab.ps1 `
             -CurrentBuildDir build-windows `
             -BaselineBuildDir baseline/build-windows `
@@ -176,7 +194,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: windows-spatial-acceptance-${{ github.run_id }}
+          name: windows-spatial-acceptance-${{ matrix.mode }}-${{ github.run_id }}
           path: |
             artifacts/windows-spatial-acceptance
             artifacts/windows-spatial-main-ab

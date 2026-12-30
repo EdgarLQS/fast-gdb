@@ -624,6 +624,7 @@ private:
     AttributeEstimate estimate_attribute(const CompiledWhere& expression);
     std::weak_ptr<const detail::SpatialSourceIndex> spatial_proof_;
     bool histogram_failed_ = false;
+    bool deferred_point_proof_ = false;
     SpatialEstimate estimate_points(const QueryRequest& request);
     const FieldDescriptor* geometry_field() const;
     bool feature_intersects(RowSlot fid,

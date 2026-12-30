@@ -194,12 +194,6 @@ TimedQueryResult query_fast_gdb_fresh_open(const std::string& gdb_path,
     }
     timed.wall_ms = std::chrono::duration<double, std::milli>(
         Clock::now() - start).count();
-    if (env_enabled("FAST_GDB_TRACE_PROOF")) {
-        const auto& m = timed.query.spatial_metrics;
-        std::printf("cold wall_ms=%.2f build_ms=%.2f lookup_ms=%.2f scan_ms=%.2f path=%s\n",
-                    timed.wall_ms, m.source_directory_build_ms, m.candidate_lookup_ms,
-                    m.geometry_scan_ms, timed.query.execution_path.c_str());
-    }
     return timed;
 }
 

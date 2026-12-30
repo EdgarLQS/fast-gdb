@@ -22,6 +22,40 @@
 #include "gdb_table_geometry_scan_internal.h"
 
 namespace explorgdb {
+namespace {
+// The canonical locator tries all present nullable bits first and accepts
+// an exact-length match immediately. Only specialize that first attempt.
+struct FixedGeometryLayout {
+    size_t prefix = 0, suffix = 0;
+    bool enabled = false;
+    geometry_scan_detail::GeometryLocation locate(
+        const std::vector<FieldDescriptor>& fields, int index, uint32_t version,
+        int nullable, const uint8_t* begin, const uint8_t* end) const {
+        if (enabled && static_cast<size_t>(end - begin) > prefix + suffix &&
+            (!nullable || !(begin[0] & ((1U << nullable) - 1U)))) {
+            const size_t length = begin[prefix];
+            if (length && length < 128 && prefix + 1 + length + suffix == static_cast<size_t>(end - begin))
+                return {true, begin + prefix + 1, length, false};
+        }
+        return geometry_scan_detail::locate_geometry(fields, index, version, nullable, begin, end);
+    }
+};
+
+FixedGeometryLayout fixed_geometry_layout(const std::vector<FieldDescriptor>& fields,
+                                          int index, int nullable) {
+    if (nullable < 0 || nullable > 8) return {};
+    FixedGeometryLayout layout;
+    layout.prefix = nullable ? 1 : 0;
+    for (size_t i = 0; i < fields.size(); ++i) {
+        if (i == static_cast<size_t>(index) || fields[i].type == FieldType::ObjectId) continue;
+        const size_t width = fixed_physical_width(fields[i].type);
+        if (!width) return {};
+        (i < static_cast<size_t>(index) ? layout.prefix : layout.suffix) += width;
+    }
+    layout.enabled = true;
+    return layout;
+}
+} // namespace
 
 // 方法实现：具体用途、参数和返回值契约见对应头文件或本文件声明。
 // 方法实现：用途、参数和返回值契约见对应头文件或本文件声明。
@@ -34,6 +68,7 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
 
     const uint64_t file_size64 = static_cast<uint64_t>(file_size_);
     const int nullable_count = nullable_field_count();
+    const auto layout = fixed_geometry_layout(fields_, geometry_field_index_, nullable_count);
     uint64_t scanned = 0;
 
     auto emit_row = [&](RowSlot fid,
@@ -45,7 +80,7 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
             return true;
         }
         if (row_begin == nullptr) return false;
-        const geometry_scan_detail::GeometryLocation located = geometry_scan_detail::locate_geometry(
+        const auto located = layout.locate(
             fields_, geometry_field_index_, header_.version, nullable_count,
             row_begin, row_begin + row_size);
         if (!located.accepted) {
@@ -164,7 +199,9 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
 
         ++counters.batch_reads;
         counters.batch_bytes += result.bytes.size();
-        for (const geometry_scan_detail::RowRef& row : result.batch.rows) {
+        for (size_t i = 0; i < result.batch.active_count; ++i) {
+            const auto fid = active_feature_fid_at(result.batch.first_active + i);
+            const geometry_scan_detail::RowRef row{fid, feature_offset(fid)};
             if (row.offset < result.batch.offset) {
                 io_failed = true;
                 return false;
@@ -247,7 +284,7 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
     };
 
     auto submit_batch = [&](geometry_scan_detail::ReadBatch batch) -> bool {
-        if (batch.rows.empty()) return true;
+        if (!batch.active_count) return true;
         if (requested_depth <= 1U) {
             geometry_scan_detail::BatchResult result = read_sync(std::move(batch));
             return process_batch(result);
@@ -276,14 +313,14 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
 #else
     const size_t requested_depth = 1U;
     auto submit_batch = [&](geometry_scan_detail::ReadBatch batch) -> bool {
-        if (batch.rows.empty()) return true;
+        if (!batch.active_count) return true;
         geometry_scan_detail::BatchResult result = read_sync(std::move(batch));
         return process_batch(result);
     };
 #endif
 
     auto finish_current = [&]() -> bool {
-        if (current.rows.empty()) return true;
+        if (!current.active_count) return true;
         geometry_scan_detail::ReadBatch batch = std::move(current);
         current = geometry_scan_detail::ReadBatch{};
         return submit_batch(std::move(batch));
@@ -293,8 +330,7 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
          active_index < active_feature_count(); ++active_index) {
         const RowSlot fid = active_feature_fid_at(active_index);
         const uint64_t offset = feature_offset(fid);
-        if (offset == 0 || offset >= file_size64) continue;
-        if (!geometry_scan_detail::has_record_prefix(offset, file_size64)) {
+        if (!offset || !geometry_scan_detail::has_record_prefix(offset, file_size64)) {
             io_failed = true;
             break;
         }
@@ -302,7 +338,8 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
             if (!finish_current()) break;
             current = geometry_scan_detail::start_batch(offset, file_size64, batch_limit);
         }
-        current.rows.push_back(geometry_scan_detail::RowRef{fid, offset});
+        if (!current.active_count) current.first_active = active_index;
+        ++current.active_count;
     }
 
     if (!callback_stopped && !io_failed) {
@@ -346,14 +383,15 @@ uint64_t GdbTableParser::scan_geometry_candidates(
         if (offset == 0 || !geometry_scan_detail::has_record_prefix(offset, file_size64)) return 0;
         physical.push_back(geometry_scan_detail::RowRef{fid, offset});
     }
-    std::sort(physical.begin(), physical.end(),
-              [](const geometry_scan_detail::RowRef& left, const geometry_scan_detail::RowRef& right) {
-                  if (left.offset != right.offset)
-                      return left.offset < right.offset;
-                  return left.fid < right.fid;
-              });
+    const auto order = [](const auto& left, const auto& right) {
+        if (left.offset != right.offset) return left.offset < right.offset;
+        return left.fid < right.fid;
+    };
+    if (!std::is_sorted(physical.begin(), physical.end(), order))
+        std::sort(physical.begin(), physical.end(), order);
 
     const int nullable_count = nullable_field_count();
+    const auto layout = fixed_geometry_layout(fields_, geometry_field_index_, nullable_count);
     uint64_t scanned = 0;
     auto emit_candidate = [&](RowSlot fid,
                               const uint8_t* row_begin,
@@ -364,7 +402,7 @@ uint64_t GdbTableParser::scan_geometry_candidates(
             return true;
         }
         if (row_begin == nullptr) return false;
-        const geometry_scan_detail::GeometryLocation located = geometry_scan_detail::locate_geometry(
+        const auto located = layout.locate(
             fields_, geometry_field_index_, header_.version, nullable_count,
             row_begin, row_begin + row_size);
         if (!located.accepted) {

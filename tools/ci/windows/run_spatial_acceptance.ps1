@@ -4,6 +4,8 @@ param(
     [string]$BaselineBuildDir = "",
     [string]$DataRoot = "test_data/spatial_matrix/windows",
     [string]$OutputDir = "artifacts/windows-spatial-acceptance",
+    [ValidateSet("mmap", "fallback-sync", "fallback-overlapped")]
+    [string[]]$IoModes = @("mmap", "fallback-sync", "fallback-overlapped"),
     [switch]$Generate,
     [string]$RamMapPath = ""
 )
@@ -338,12 +340,11 @@ $coverages = @(
     "coverage_80pct",
     "coverage_full"
 )
-$ioModes = @("mmap", "fallback-sync", "fallback-overlapped")
 $cacheStates = @("cold", "warm")
 $results = New-Object System.Collections.Generic.List[object]
 
 foreach ($dataSet in $dataSets) {
-    foreach ($ioMode in $ioModes) {
+    foreach ($ioMode in $IoModes) {
         foreach ($cacheState in $cacheStates) {
             foreach ($coverage in $coverages) {
                 $results.Add((Invoke-Benchmark -Runner $runner -Scale $dataSet.Scale `

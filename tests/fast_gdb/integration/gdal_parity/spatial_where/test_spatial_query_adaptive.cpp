@@ -319,6 +319,27 @@ TEST_F(SpatialQueryAdaptiveTest,
     EXPECT_EQ(result.spatial_metrics.invalid_geometries, 0u);
 }
 
+TEST_F(SpatialQueryAdaptiveTest, DensePointColdScanAndCertifiedRepeatAgree) {
+    const auto path = create_adaptive_point_gdb(1U << 20);
+    ASSERT_FALSE(path.empty());
+    GdbCatalog catalog;
+    auto engine = open_engine(path, catalog);
+    ASSERT_NE(engine, nullptr);
+    const auto query = [&] { return engine->query_bbox_unified(-0.1, -0.1, 1.1, 1.1); };
+    const auto cold = query();
+    ASSERT_EQ(cold.status, QueryStatus::Ok);
+    EXPECT_TRUE(cold.spatial_metrics.spx_bypassed);
+    EXPECT_TRUE(cold.spatial_metrics.geometry_only_scan);
+    EXPECT_EQ(cold.matched_fids, (std::vector<RowSlot>{0, 1, 100, 101}));
+    const auto repeat = query();
+    ASSERT_EQ(repeat.status, QueryStatus::Ok);
+    EXPECT_FALSE(repeat.spatial_metrics.spx_bypassed);
+    EXPECT_EQ(repeat.matched_fids, cold.matched_fids);
+    const auto warm = query();
+    EXPECT_TRUE(warm.spatial_metrics.source_directory_hit);
+    EXPECT_EQ(warm.matched_fids, cold.matched_fids);
+}
+
 #ifdef _WIN32
 /**
  * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
