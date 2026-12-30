@@ -800,6 +800,30 @@ TEST(GeometryModelDecoder, BezierRespectsBothBudgets) {
     EXPECT_FALSE(linearize_curves(r).valid());
 }
 
+TEST(GeometryModelDecoder, HalfGridSeparatesRoundedArcFromOppositeEdge) {
+    auto polygon = [](int height) {
+        std::vector<uint8_t> blob;
+        write_varuint(blob, 51 | 0x20000000ULL);
+        for (int n : {5, 1, 1}) write_varuint(blob, n);
+        write_bbox(blob, 0, 0, 8, 2);
+        for (int d : {0, 0, 8, 0, 0, height, -8, 0, 0, -height})
+            write_varint(blob, d);
+        write_varuint(blob, 0);
+        write_varuint(blob, 1);
+        write_double_le(blob, 4.0);
+        write_double_le(blob, -4.0);
+        write_u32_le(blob, 0);
+        return blob;
+    };
+    GdbGeomDecoder decoder(0, 0, 1, 0, 1, 0, 1, false, false);
+    auto blob = polygon(2);
+    auto model = decoder.decode_model(blob.data(), blob.size());
+    ASSERT_TRUE(model.valid());
+    EXPECT_EQ(model.transform.xy_scale, 2.0);
+    blob = polygon(1);
+    EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
+}
+
 TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
     // Triangle hole before shell. Both start at (0, 0).
     std::vector<uint8_t> blob{5, 7, 2};

@@ -278,6 +278,30 @@ GeometryModel GdbGeomDecoder::decode_impl(
                 }
                 auto builtin =
                     BuiltinLinearizingCurveBackend().read_geometry(request);
+                // Grid rounding can merge a sampled arc with a nearby edge.
+                // Retry once at half-grid spacing with the same world-space
+                // chord tolerance and budgets. Never repair or drop rings.
+                if (polygon_type && (builtin.status == GeometryStatus::TouchingRings ||
+                                     builtin.status == GeometryStatus::SelfIntersection) &&
+                    request.transform.xy_scale > 0 &&
+                    std::isfinite(request.transform.xy_scale * 2)) {
+                    const auto safe = [](int64_t v) {
+                        return v >= std::numeric_limits<int64_t>::min() / 2 &&
+                               v <= std::numeric_limits<int64_t>::max() / 2;
+                    };
+                    if (std::all_of(request.points.begin(), request.points.end(),
+                                    [&](const GridPoint& p) { return safe(p.x) && safe(p.y); })) {
+                        if (request.options.max_chord_error <= 0)
+                            request.options.max_chord_error = 0.25 / request.transform.xy_scale;
+                        request.transform.xy_scale *= 2;
+                        for (auto& p : request.points) {
+                            p.x *= 2;
+                            p.y *= 2;
+                        }
+                        auto refined = BuiltinLinearizingCurveBackend().read_geometry(request);
+                        if (refined.valid()) builtin = std::move(refined);
+                    }
+                }
                 if (builtin.valid())
                     builtin.conservative_source_bounds =
                         conservative_curve_bounds(request);
