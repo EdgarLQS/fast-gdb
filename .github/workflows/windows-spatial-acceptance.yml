@@ -46,6 +46,7 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-gdal
+            mingw-w64-ucrt-x86_64-python
 
       - name: Install identical benchmark harness in baseline
         shell: msys2 {0}
@@ -80,6 +81,7 @@ jobs:
       - name: Build current and main benchmark binaries
         shell: msys2 {0}
         run: |
+          echo "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_PATH"
           cmake --build build-windows --target gdb_tutorial_test_runner generate_large_gdb --parallel 2
           cmake --build baseline/build-windows --target gdb_tutorial_test_runner --parallel 2
 
@@ -119,7 +121,6 @@ jobs:
       - name: Run Windows Release acceptance matrix
         shell: pwsh
         run: |
-          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
           ./tools/ci/windows/run_spatial_acceptance.ps1 `
             -BuildDir build-windows `
             -DataRoot test_data/spatial_matrix/windows `
@@ -130,7 +131,6 @@ jobs:
       - name: Run isolated Windows fallback current-versus-main A/B
         shell: pwsh
         run: |
-          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
           ./tools/ci/windows/run_spatial_main_ab.ps1 `
             -CurrentBuildDir build-windows `
             -BaselineBuildDir baseline/build-windows `
