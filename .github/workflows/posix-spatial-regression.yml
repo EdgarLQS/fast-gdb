@@ -30,9 +30,14 @@ jobs:
           '{"include":[{"os":"ubuntu-latest","label":"linux"}]}') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 360
+    defaults:
+      run:
+        working-directory: current
     steps:
       - name: Checkout current branch
         uses: actions/checkout@v4
+        with:
+          path: current
 
       - name: Checkout main baseline
         uses: actions/checkout@v4
@@ -52,9 +57,9 @@ jobs:
         shell: bash
         run: brew install ninja gdal
 
-      - name: Install identical benchmark harness in baseline
+      - name: Verify identical benchmark harness without modifying either checkout
         shell: bash
-        run: cp tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp baseline/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp
+        run: cmp tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp ../baseline/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp
 
       - name: Configure current Release build
         shell: bash
@@ -71,7 +76,7 @@ jobs:
       - name: Configure main baseline Release build
         shell: bash
         run: >-
-          cmake -S baseline -B baseline/build-posix -G Ninja
+          cmake -S ../baseline -B ../baseline/build-posix -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DFAST_GDB_WITH_GDAL=ON
           -DFAST_GDB_CURVE_BACKEND=BUILTIN
@@ -84,12 +89,12 @@ jobs:
         shell: bash
         run: |
           cmake --build build-posix --target gdb_tutorial_test_runner generate_large_gdb --parallel 2
-          cmake --build baseline/build-posix --target gdb_tutorial_test_runner --parallel 2
+          cmake --build ../baseline/build-posix --target gdb_tutorial_test_runner --parallel 2
 
       - name: Restore reusable 10M point fixture
         uses: actions/cache@v4
         with:
-          path: test_data/spatial_matrix/posix/point_10m
+          path: current/test_data/spatial_matrix/posix/point_10m
           key: posix-${{ matrix.label }}-spatial-point-10m-v1
 
       - name: Generate 10M point fixture
@@ -115,8 +120,10 @@ jobs:
           FAST_GDB_SPATIAL_PROFILE: '1'
         run: |
           python3 tools/ci/run_spatial_regression.py \
+            --current-sha "$GITHUB_SHA" \
+            --baseline-sha "$(git -C ../baseline rev-parse HEAD)" \
             --current-build build-posix \
-            --baseline-build baseline/build-posix \
+            --baseline-build ../baseline/build-posix \
             --gdb test_data/spatial_matrix/posix/point_10m/point_10m.gdb \
             --output artifacts/posix-spatial-regression/${{ matrix.label }} \
             --trials 20 \
@@ -127,5 +134,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: posix-spatial-regression-${{ matrix.label }}-${{ github.run_id }}
-          path: artifacts/posix-spatial-regression/${{ matrix.label }}
+          path: current/artifacts/posix-spatial-regression/${{ matrix.label }}
           if-no-files-found: warn
