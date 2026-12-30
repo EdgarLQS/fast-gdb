@@ -113,7 +113,7 @@ jobs:
             ('"' + $ramMap + '" -accepteula -Es >nul'),
             'exit /b %errorlevel%'
           ) | Set-Content tools/rammap/clear-file-cache.cmd -Encoding Ascii
-          & cmd.exe /d /c tools/rammap/clear-file-cache.cmd
+          & .\tools\rammap\clear-file-cache.cmd
           if ($LASTEXITCODE -ne 0) {
             throw "RAMMap cache-clear initialization returned exit code $LASTEXITCODE"
           }

@@ -38,7 +38,7 @@ function Parse-Summary {
 
     $summaryMatches = [regex]::Matches(
         $Output,
-        '(?m)^(coverage_[^ ]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)$')
+        '(?m)^(coverage_[^ ]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\r?$')
     if ($summaryMatches.Count -ne 1) {
         throw "Expected one summary row for $Reference/$Scale/$CacheState/$Coverage, found $($summaryMatches.Count)"
     }
