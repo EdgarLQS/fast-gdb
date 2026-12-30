@@ -306,8 +306,9 @@ GeometryModel GdbGeomDecoder::decode_impl(
             *window_rings = std::move(parts);
             return model;
         }
-        auto topology =
-            PolygonTopologyBuilder().build(std::move(parts));
+        PolygonTopologyOptions topology_options;
+        topology_options.reject_touching_rings = false;
+        auto topology = PolygonTopologyBuilder(topology_options).build(std::move(parts));
         model.multipolygon = std::move(topology.model);
         model.status = geometry_detail::topology_geometry_status(topology.status);
         model.diagnostic = topology.diagnostic;

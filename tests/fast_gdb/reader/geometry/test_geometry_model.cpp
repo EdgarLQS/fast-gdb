@@ -722,6 +722,46 @@ TEST(GeometryModelDecoder, WindowParityHandlesTouchesHolesAndIslands) {
     EXPECT_FALSE(hit);
 }
 
+TEST(PolygonTopologyContract, IsolatedVertexContactsPreserveHoleOwnership) {
+    const auto outer = square(0, 0, 20, 20);
+    const auto adjacent = square(20, 20, 25, 25);
+    EXPECT_FALSE(PolygonTopologyBuilder().build({outer, adjacent}).valid());
+    PolygonTopologyOptions options;
+    options.reject_touching_rings = false;
+    PolygonTopologyBuilder reader(options);
+    auto parts = reader.build({outer, adjacent});
+    ASSERT_TRUE(parts.valid());
+    EXPECT_EQ(parts.model.polygons.size(), 2u);
+    auto holes = reader.build({square(2, 2, 5, 5), outer, square(5, 5, 8, 8)});
+    ASSERT_TRUE(holes.valid());
+    ASSERT_EQ(holes.model.polygons.size(), 1u);
+    EXPECT_EQ(holes.model.polygons[0].interior_rings.size(), 2u);
+
+    // The shared vertex comes first, followed by an overlap or crossing.
+    EXPECT_FALSE(reader.build({outer, square(20, 0, 25, 20)}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {5, 5}, {25, 6}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {5, 5}, {20, 0}}}).valid());
+    EXPECT_FALSE(reader.build({outer, adjacent, square(25, 25, 30, 30)}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 5}, {2, 4}, {2, 6}}}).valid());
+}
+
+TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
+    // Triangle hole before shell. Both start at (0, 0).
+    std::vector<uint8_t> blob{5, 7, 2};
+    write_bbox(blob, 0, 0, 20, 20);
+    write_varuint(blob, 3);
+    for (int delta : {0, 0, 2, 5, 3, -3, -5, -2, 20, 0, 0, 20, -20, 0})
+        write_varint(blob, delta);
+    auto decoder = make_decoder();
+    auto model = decoder.decode_model(blob.data(), blob.size());
+    ASSERT_TRUE(model.valid());
+    ASSERT_EQ(model.multipolygon.polygons.size(), 1u);
+    EXPECT_EQ(model.multipolygon.polygons[0].interior_rings.size(), 1u);
+    auto value = decoder.decode_value(blob.data(), blob.size());
+    ASSERT_TRUE(value.valid());
+    EXPECT_FALSE(value.wkb.empty());
+}
+
 TEST(PolygonTopologyContract, LargeEdgeRangesKeepClosingEdgeAndContacts) {
     PointSequence ring;
     for (int i = 0; i < 256; ++i) ring.push_back({i, 0});

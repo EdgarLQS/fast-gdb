@@ -195,7 +195,8 @@ public:
     }
 
     SegmentRelation first_contact(const GridPoint& a, const GridPoint& b,
-                                  size_t start, bool skip_closing) const {
+                                  size_t start, bool skip_closing,
+                                  const GridPoint** contact = nullptr) const {
         SegmentRelation found = SegmentRelation::Disjoint;
         const auto check = [&](size_t j) {
             const auto next = (j + 1) % points_.size();
@@ -207,6 +208,17 @@ public:
                 std::max(a.y,b.y) < std::min(c.y,d.y) ||
                 std::max(c.y,d.y) < std::min(a.y,b.y)) return true;
             found = segment_relation(a, b, c, d);
+            // Ignore only incidences of the same shared endpoint. Continue
+            // visiting edges so a later crossing or shared edge cannot hide.
+            if (contact && found == SegmentRelation::Touch) {
+                const GridPoint* vertex = nullptr;
+                if (same_xy(a, c) || same_xy(a, d)) vertex = &a;
+                else if (same_xy(b, c) || same_xy(b, d)) vertex = &b;
+                if (vertex && (!*contact || same_xy(**contact, *vertex))) {
+                    *contact = vertex;
+                    found = SegmentRelation::Disjoint;
+                }
+            }
             return found == SegmentRelation::Disjoint;
         };
         if (nodes_.empty()) {
@@ -245,7 +257,8 @@ TopologyStatus validate_self(RingModel& ring) {
     return TopologyStatus::Valid;
 }
 
-TopologyStatus validate_pair(const RingModel& lhs, const RingModel& rhs) {
+TopologyStatus validate_pair(const RingModel& lhs, const RingModel& rhs,
+                             const GridPoint** contact) {
     if (lhs.bbox.disjoint(rhs.bbox)) return TopologyStatus::Valid;
     if (same_ring(lhs.points, rhs.points))
         return TopologyStatus::DuplicateRing;
@@ -253,7 +266,7 @@ TopologyStatus validate_pair(const RingModel& lhs, const RingModel& rhs) {
     for (size_t i = 0; i < lhs.points.size(); ++i) {
         const auto& a = lhs.points[i];
         const auto& b = lhs.points[(i + 1) % lhs.points.size()];
-        const auto relation = edges.first_contact(a, b, 0, false);
+        const auto relation = edges.first_contact(a, b, 0, false, contact);
         if (relation == SegmentRelation::Cross)
             return TopologyStatus::SelfIntersection;
         if (relation != SegmentRelation::Disjoint)
@@ -403,14 +416,23 @@ PolygonTopologyResult PolygonTopologyBuilder::build(
         result.model.rings.push_back(std::move(ring));
     }
 
+    // Only isolated contacts of simple rings are supported. In particular,
+    // do not allow a chain of touching holes to disconnect the interior.
+    std::vector<uint8_t> touched;
     for (size_t i = 0; i < result.model.rings.size(); ++i) {
         for (size_t j = i + 1; j < result.model.rings.size(); ++j) {
+            const GridPoint* contact = nullptr;
+            const bool allow = !options_.reject_touching_rings &&
+                options_.validate_self_intersections &&
+                (touched.empty() || (!touched[i] && !touched[j]));
             const auto status = validate_pair(result.model.rings[i],
-                                              result.model.rings[j]);
+                                              result.model.rings[j],
+                                              allow ? &contact : nullptr);
+            if (contact && status == TopologyStatus::Valid) {
+                if (touched.empty()) touched.resize(result.model.rings.size());
+                touched[i] = touched[j] = 1;
+            }
             if (status == TopologyStatus::Valid) continue;
-            if (status == TopologyStatus::TouchingRings &&
-                !options_.reject_touching_rings)
-                continue;
             result.status = status;
             result.diagnostic = "rings " + std::to_string(i) + " and " +
                                 std::to_string(j) + " are " +
@@ -430,8 +452,10 @@ PolygonTopologyResult PolygonTopologyBuilder::build(
             if (!candidate.bbox.contains(child.bbox) ||
                 abs_area(candidate) <= abs_area(child))
                 continue;
-            if (point_in_ring(child.points.front(), candidate) !=
-                PointRingLocation::Inside)
+            auto location = point_in_ring(child.points.front(), candidate);
+            if (location == PointRingLocation::Boundary && child.points.size() > 1)
+                location = point_in_ring(child.points[1], candidate);
+            if (location != PointRingLocation::Inside)
                 continue;
             const long double area = abs_area(candidate);
             if (area < parent_area) {
