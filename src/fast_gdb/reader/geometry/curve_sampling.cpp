@@ -291,10 +291,18 @@ bool sample_bezier(const CurveDescriptor& curve,
                                 node.x0, node.y0, node.x3, node.y3),
             point_line_distance(node.x2, node.y2,
                                 node.x0, node.y0, node.x3, node.y3));
-        const double angle0 =
-            std::atan2(node.y1 - node.y0, node.x1 - node.x0);
-        const double angle1 =
-            std::atan2(node.y3 - node.y2, node.x3 - node.x2);
+        // With repeated endpoints the derivative vanishes. Use the
+        // first nonzero control vector in traversal order at each end.
+        const auto tangent = [](double dx, double dy, double sx, double sy,
+                                double chord_x, double chord_y) {
+            if (dx != 0 || dy != 0) return std::atan2(dy, dx);
+            if (sx != 0 || sy != 0) return std::atan2(sy, sx);
+            return std::atan2(chord_y, chord_x);
+        };
+        const double angle0 = tangent(node.x1 - node.x0, node.y1 - node.y0,
+            node.x2 - node.x0, node.y2 - node.y0, node.x3 - node.x0, node.y3 - node.y0);
+        const double angle1 = tangent(node.x3 - node.x2, node.y3 - node.y2,
+            node.x3 - node.x1, node.y3 - node.y1, node.x3 - node.x0, node.y3 - node.y0);
         // Control weights sum to 3t(1-t) <= 3/4. Distance to the
         // finite chord is convex, including control-point overshoot.
         const bool acceptable =

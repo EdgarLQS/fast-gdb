@@ -854,6 +854,29 @@ TEST(GeometryModelDecoder, CurvePolygonRejectsOppositeDetachedShell) {
     ASSERT_TRUE(backend.read_geometry(r).valid());
 }
 
+TEST(GeometryModelDecoder, StationaryBezierEndpointsUseFirstNonzeroTangent) {
+    CurveRequest r;
+    r.points = {{0, 0}, {0, 100}};
+    r.part_sizes = {2};
+    r.options.max_segments_per_curve = 1;
+    CurveDescriptor b;
+    b.kind = CurveSegmentKind::CubicBezier;
+    for (double first : {0.0, 50.0}) {
+        for (double last : {50.0, 100.0}) {
+            b.values = {0, first, 0, last};
+            r.curves = {b};
+            auto result = linearize_curves(r);
+            ASSERT_TRUE(result.valid());
+            EXPECT_EQ(result.parts.front().size(), 2u);
+        }
+    }
+    b.values = {0, 0, 50, 100};
+    r.curves = {b};
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_segments_per_curve = 4096;
+    ASSERT_TRUE(linearize_curves(r).valid());
+}
+
 TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
     // Triangle hole before shell. Both start at (0, 0).
     std::vector<uint8_t> blob{5, 7, 2};
