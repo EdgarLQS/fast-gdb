@@ -299,6 +299,30 @@ TEST(AttributeValueKeyTest, SortableKeysPreserveIntegerPrecisionAndIeeeOrder) {
     EXPECT_FALSE(attribute_value::floating(std::numeric_limits<double>::quiet_NaN(), previous));
 }
 
+TEST(AttributeValueKeyTest, DenseValidationRequiresEverySourceSlotExactlyOnce) {
+    for (int fault : {0, 1, 2, 3}) {
+        StringSource source("dense" + std::to_string(fault), false, 0, 1, FieldType::Int64);
+        source.context->scan_values = [&](const auto& callback) {
+            for (size_t i = 0; i < source.values.size(); ++i) {
+                if (fault == 1 && i == 1) continue;
+                const size_t fid = fault == 2 && i == 1 ? 0 : i;
+                std::string key;
+                attribute_value::integer(fault == 3 && i == 1 ? 42 :
+                    std::stoll(source.values[fid]), key);
+                if (!callback(fid, key)) return false;
+            }
+            return true;
+        };
+        GdbAttributeIndexParser parser(source.index, FieldType::Int64);
+        parser.set_value_context(source.context);
+        std::vector<RowSlot> result;
+        const bool ok = parser.query_int64_direct(
+            std::numeric_limits<int64_t>::min(), AttrOp::Eq, 6, result, nullptr);
+        EXPECT_EQ(ok, fault == 0);
+        if (ok) EXPECT_EQ(result, std::vector<RowSlot>{0});
+    }
+}
+
 TEST(AttributeValueKeyTest, ComparisonDomainsCannotShareDifferentMeanings) {
     AttributeValueCache cache;
     AttributeDirectoryKey raw, temporal;
