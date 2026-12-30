@@ -159,6 +159,13 @@ public:
      * @return 流式查询游标。
      */
     FeatureCursor open_cursor(const QueryRequest& request);
+    /** Forward-only scan, without move_to. Sequential scans do not store FIDs.
+     * WhereClause filters lazily unless a result budget requires preflight.
+     * SpatialBbox and SpatialWhere require a limit and retain the page FIDs.
+     * On ordered-page paths metrics count visited rows only, never full totals. */
+    FeatureCursor open_forward_cursor(const QueryRequest& request);
+    /** Resume a sequential or WHERE cursor strictly after a zero-based FID. */
+    FeatureCursor open_forward_after(const QueryRequest& request, RowSlot last_fid);
     /** 按 FID 读取一条记录。
      * @param fid 要读取的零基 FID。
      * @param record 接收字段值的输出对象。
@@ -199,6 +206,8 @@ public:
     const MetadataReader& metadata() const noexcept { return metadata_; }
 
 private:
+    FeatureCursor open_cursor_impl(const QueryRequest& request, bool forward,
+                                   std::optional<RowSlot> after = std::nullopt);
     Layer(std::shared_ptr<detail::ReaderState> state,
           ResolvedTable resolved,
           std::unique_ptr<QueryEngine> engine);

@@ -62,7 +62,7 @@ struct FastCursor final : detail::CursorState {
     Result<std::optional<Feature>> read_next() override {
         explorgdb::QueryFeature row;
         if (cursor.next(row)) {
-            auto feature = map_feature(row, *layer_state->snapshot, source.layer);
+            auto feature = map_feature(std::move(row), *layer_state->snapshot, source.layer);
             if (!feature) return feature.error();
             return std::optional<Feature>{std::move(feature).value()};
         }
@@ -196,7 +196,14 @@ CursorResult open_fast_cursor(
     // 先固定图层的地址，底层游标再借用图层持有的查询资源。
     auto cursor = std::make_shared<FastCursor>(
         state, query, std::move(read).value());
-    cursor->cursor = cursor->source.layer.open_cursor(request);
+    // Unified publishes features in one direction. Keep full-plan diagnostics
+    // and unbounded spatial requests on the existing materialized path.
+    const bool forward = request.kind == explorgdb::QueryKind::SequentialScan ||
+        request.kind == explorgdb::QueryKind::WhereClause ||
+        (request.limit && !hints.explain && !hints.auto_order &&
+         !hints.sample_points && !hints.sample_attributes && !hints.sample_joint);
+    cursor->cursor = forward ? cursor->source.layer.open_forward_cursor(request)
+                             : cursor->source.layer.open_cursor(request);
     const auto& result = cursor->cursor.query_result();
     if (result.status != explorgdb::QueryStatus::Ok) {
         return make_error(query_error_code(result.status, query.deadline),
@@ -245,7 +252,7 @@ Result<Feature> read_fast_feature_by_fid(
                 ? "Reader could not materialize the requested FID"
                 : cursor.error());
     }
-    return map_feature(source, *state->snapshot, layer);
+    return map_feature(std::move(source), *state->snapshot, layer);
 }
 
 Result<BoundedBinaryValue> read_fast_binary_field_by_fid(

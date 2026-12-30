@@ -27,7 +27,7 @@ size_t scan_result_rows_bounded(GdbTableParser& parser,
 void classify_query_status(const QueryRequest& request, QueryResult& result);
 QueryResult apply_request_options(QueryResult result,
                                    const QueryRequest& request,
-                                   const GdbTableParser* parser);
+                                   const GdbTableParser* parser, bool window_applied);
 
 }  // namespace explorgdb
 

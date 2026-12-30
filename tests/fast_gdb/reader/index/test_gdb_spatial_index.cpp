@@ -205,6 +205,22 @@ TEST(SpatialIndexTest, RejectsPageWithTooManyEntries) {
     fs::remove(path);
 }
 
+TEST(SpatialIndexTest, RejectsImpossibleSingleLeafTrailer) {
+    const auto path = fs::temp_directory_path() / "fast_gdb_depth_one_overflow.spx";
+    const size_t trailer = 2 * GdbSpatialIndexParser::kPageSize;
+    std::vector<uint8_t> bytes(trailer + GdbSpatialIndexParser::kTrailerSize, 0);
+    bytes[trailer] = 8;
+    write_u32_le(bytes, trailer + 2, 1);
+    write_u32_le(bytes, trailer + 6, 1);
+    write_u32_le(bytes, trailer + 10, 414002);
+    write_u32_le(bytes, trailer + 18, 1);
+    std::ofstream(path, std::ios::binary).write(
+        reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    GdbSpatialIndexParser parser(path.string());
+    EXPECT_FALSE(parser.parse());
+    fs::remove(path);
+}
+
 // ── query_bbox() 测试 ──
 
 /**

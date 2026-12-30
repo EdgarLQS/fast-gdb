@@ -2,6 +2,7 @@
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
 #include "query_engine.h"
+#include "point_window.h"
 #include "explorgdb_constants.h"
 #include "spatial_predicate.h"
 #include "gdb_spatial_source_table.h"
@@ -343,10 +344,23 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
 
     result.spatial_metrics.estimated_coverage = query_coverage_ratio(
         *geom_field, xmin, ymin, xmax, ymax);
-    const bool planner_direct_scan =
+    bool planner_direct_scan =
         feature_count >= kMinimumAdaptiveFeatureCount &&
         estimate.planning_ratio(result.spatial_metrics.estimated_coverage) >=
             direct_scan_coverage_threshold();
+    // On a cold dense point table, certifying every leaf and every source
+    // row costs more than one exact pass. Defer that work only once, so
+    // repeated selective windows can still amortize an SPX directory.
+    bool defer_proof = false;
+    if (!planner_direct_scan && !prepared && !collect_blocks && !deferred_point_proof_ &&
+        feature_count >= (1U << 20) && parser_->active_feature_fids_are_dense() &&
+        static_cast<GdbGeomType>(parser_->header().geom_type_full & 0xffU) == GdbGeomType::Point &&
+        resolved_.has_spatial_index != false && spatial_proof_.expired() &&
+        !std::getenv("FAST_GDB_SPATIAL_DIRECT_SCAN_COVERAGE")) {
+        const auto cache = catalog_.spatial_source_cache();
+        defer_proof = cache && !cache->entries();
+        planner_direct_scan = defer_proof;
+    }
     result.spatial_metrics.spx_bypassed = planner_direct_scan;
 
     std::vector<RowSlot> candidates;
@@ -425,6 +439,10 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
     if (collect_blocks)
         blocks.reserve((feature_count + kRowsPerBlock - 1) / kRowsPerBlock);
 
+    const bool reject_by_x = !collect_blocks && !has_z && !has_m &&
+        geom_field->xyscale > 0 && std::isfinite(geom_field->xyscale) &&
+        static_cast<GdbGeomType>(parser_->header().geom_type_full & 0xffU) == GdbGeomType::Point &&
+        result.spatial_metrics.estimated_coverage < kDefaultDirectScanCoverage;
     bool source_row_failed = false;
     bool geometry_evaluation_failed = false;
     auto evaluate_blob = [&](RowSlot fid,
@@ -435,14 +453,15 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
             return;
         }
 
-        std::optional<GdbBbox> bounds;
-        if (profile_stages) {
-            const auto bbox_start = SpatialClock::now();
-            bounds = decoder.peek_bbox(blob, blob_size);
-            result.spatial_metrics.bbox_filter_ms += elapsed_ms(bbox_start);
-        } else {
-            bounds = decoder.peek_bbox(blob, blob_size);
+        const auto bbox_start = profile_stages ? SpatialClock::now() : SpatialClock::time_point{};
+        if (reject_by_x && detail::reject_point_x(blob, blob_size, geom_field->xorig,
+                                                  geom_field->xyscale, xmin, xmax)) {
+            if (profile_stages) result.spatial_metrics.bbox_filter_ms += elapsed_ms(bbox_start);
+            ++result.spatial_metrics.bbox_rejected;
+            return;
         }
+        const auto bounds = decoder.peek_bbox(blob, blob_size);
+        if (profile_stages) result.spatial_metrics.bbox_filter_ms += elapsed_ms(bbox_start);
         if (collect_blocks) {
             collect_blocks = fid == observed && append_scan_bound(blocks, observed, bounds);
             if (collect_blocks) ++observed;
@@ -504,8 +523,8 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
             const bool failure_before = source_row_failed;
             const uint64_t scanned = parser_->scan_geometry_candidates(candidates, evaluate_view);
             if (scanned == candidates.size() && !source_row_failed) {
-                std::sort(result.matched_fids.begin(),
-                          result.matched_fids.end());
+                if (!std::is_sorted(result.matched_fids.begin(), result.matched_fids.end()))
+                    std::sort(result.matched_fids.begin(), result.matched_fids.end());
                 result.execution_path = spx_query_ok
                     ? kPathBboxModelSpxCandidatesBatched
                     : kPathBboxModelCandidateFallbackBatched;
@@ -625,8 +644,9 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
         result.status = QueryStatus::SourceChanged;
         result.error = "query source changed; reopen the dataset";
         result.matched_fids.clear();
-    } else if (collect_blocks && observed == feature_count) {
-        scan_blocks_ = std::move(blocks);
+    } else {
+        if (defer_proof) deferred_point_proof_ = true;
+        if (collect_blocks && observed == feature_count) scan_blocks_ = std::move(blocks);
     }
     result.spatial_metrics.total_ms = elapsed_ms(total_start) + preparation_ms + estimate.build_ms;
     return result;

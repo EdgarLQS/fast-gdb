@@ -3,6 +3,9 @@
 #include "file_stamp.h"
 #include <algorithm>
 #include <cmath>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <sys/mman.h>
 #include <unistd.h>
@@ -44,6 +47,8 @@ bool SpatialSourceIndex::read(ObjectId page, std::vector<uint8_t>& buffer) const
 }
 
 SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, const SpatialSourceInput& source) {
+    using Clock = std::chrono::steady_clock;
+    const auto started = Clock::now();
     SpatialSourceBuildResult result;
     if (!source.source_stable || !source.read_bounds || !source.scan_source) {
         result.reason = "source callbacks unavailable"; return result;
@@ -123,6 +128,7 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
             }
             id = integer(page.data(), trailer.object_id_size);
         }
+        const auto scan_start = Clock::now();
         if (!source.scan_source([&](RowSlot fid, const std::optional<GdbBbox>& bounds) {
                 return builder.observe_source(fid, bounds);
             })) {
@@ -131,6 +137,7 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
                 result.reason += ": " + builder.failure_reason();
             return result;
         }
+        const auto scan_end = Clock::now();
         index->directory_ = builder.finish();
         if (!index->directory_) {
             result.pages_read = pages_read;
@@ -147,6 +154,12 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
         result.state = SpatialSourceDirectoryBuilder::State::Ready;
         result.pages_read = pages_read;
         result.index = std::move(index);
+        if (const char* trace = std::getenv("FAST_GDB_TRACE_PROOF"); trace && *trace == '1') {
+            using Ms = std::chrono::duration<double, std::milli>;
+            std::fprintf(stderr, "proof rows=%zu index_ms=%.2f scan_validate_ms=%.2f finish_ms=%.2f\n",
+                         source.active_rows, Ms(scan_start - started).count(),
+                         Ms(scan_end - scan_start).count(), Ms(Clock::now() - scan_end).count());
+        }
     } catch (const std::bad_alloc&) {
         result.state = SpatialSourceDirectoryBuilder::State::BudgetExceeded;
         result.reason = "source directory allocation failed";
@@ -176,7 +189,7 @@ bool SpatialSourceIndex::query(const GdbBbox& box, const std::function<bool()>& 
         if (!source_stable()) return fail("spatial source changed");
         std::vector<RowSlot> candidates;
         max_candidates = std::min(max_candidates, kMaxCandidateBytes / sizeof(RowSlot));
-        std::vector<bool> seen(slots_, false);
+        std::vector<uint8_t> seen(slots_ / 8 + (slots_ % 8 != 0), 0);
         std::vector<uint8_t> page;
         const auto& trailer = parser_->trailer_;
         const size_t header = trailer.version == 1 ? 12 : 20;
@@ -191,17 +204,31 @@ bool SpatialSourceIndex::query(const GdbBbox& box, const std::function<bool()>& 
                 if (!oid || oid - 1 >= slots_)
                     return fail("spatial source index row slot out of range");
                 const RowSlot fid = oid - 1;
-                if (!seen[fid]) {
+                auto& byte = seen[fid / 8];
+                const auto bit = static_cast<uint8_t>(1U << (fid % 8));
+                if (!(byte & bit)) {
                     if (candidates.size() >= max_candidates)
                         return fail("spatial source candidate budget exceeded");
-                    seen[fid] = true;
+                    byte |= bit;
                     candidates.push_back(fid);
                 }
             }
         }
         if (!stable()) return fail("spatial source index identity changed");
         if (!source_stable()) return fail("spatial source changed during candidate read");
-        std::sort(candidates.begin(), candidates.end());
+        // For broad selections, emit the deduplication bitmap in FID order.
+        // Keep comparison sorting for small windows on a large slot domain.
+        if (candidates.size() > seen.size() / 8) {
+            size_t pos = 0;
+            for (size_t i = 0; i < seen.size(); ++i) {
+                unsigned bits = seen[i];
+                for (unsigned j = 0; bits; ++j, bits >>= 1) {
+                    if (bits & 1U) candidates[pos++] = i * 8 + j;
+                }
+            }
+        } else {
+            std::sort(candidates.begin(), candidates.end());
+        }
         output = std::move(candidates);
         if (pages_read) *pages_read = pages;
         return true;

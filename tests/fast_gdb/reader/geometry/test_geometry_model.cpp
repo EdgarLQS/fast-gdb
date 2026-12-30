@@ -722,6 +722,205 @@ TEST(GeometryModelDecoder, WindowParityHandlesTouchesHolesAndIslands) {
     EXPECT_FALSE(hit);
 }
 
+TEST(PolygonTopologyContract, IsolatedVertexContactsPreserveHoleOwnership) {
+    const auto outer = square(0, 0, 20, 20);
+    const auto adjacent = square(20, 20, 25, 25);
+    EXPECT_FALSE(PolygonTopologyBuilder().build({outer, adjacent}).valid());
+    PolygonTopologyOptions options;
+    options.reject_touching_rings = false;
+    PolygonTopologyBuilder reader(options);
+    auto parts = reader.build({outer, adjacent});
+    ASSERT_TRUE(parts.valid());
+    EXPECT_EQ(parts.model.polygons.size(), 2u);
+    auto holes = reader.build({square(2, 2, 5, 5), outer, square(5, 5, 8, 8)});
+    ASSERT_TRUE(holes.valid());
+    ASSERT_EQ(holes.model.polygons.size(), 1u);
+    EXPECT_EQ(holes.model.polygons[0].interior_rings.size(), 2u);
+
+    // The shared vertex comes first, followed by an overlap or crossing.
+    EXPECT_FALSE(reader.build({outer, square(20, 0, 25, 20)}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {5, 5}, {25, 6}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {5, 5}, {20, 0}}}).valid());
+    ASSERT_TRUE(reader.build({outer, adjacent, square(25, 25, 30, 30)}).valid());
+    ASSERT_TRUE(reader.build({outer, {{0, 0}, {10, -2}, {20, 0}, {10, -5}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {10, 2}, {20, 0}, {10, 5}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {10, 2}, {20, 0}, {10, -5}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {4, 6}, {10, 10}},
+                                      {{10, 10}, {14, 16}, {20, 20}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 5}, {2, 4}, {2, 6}}}).valid());
+}
+
+TEST(GeometryModelDecoder, PlainPolygonInMixedDimensionLayer) {
+    auto blob = build_polygon_with_hole_and_island();
+    GdbGeomDecoder decoder(0, 0, 1000, 0, 1000, 0, 1000, true, false);
+    auto model = decoder.decode_model(blob.data(), blob.size());
+    ASSERT_TRUE(model.valid());
+    EXPECT_FALSE(model.has_z);
+    EXPECT_EQ(decoder.decode_value(blob.data(), blob.size()).geometry_type, 6u);
+    blob.push_back(0);
+    EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
+    blob.pop_back();
+    blob[0] = 19;
+    EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
+}
+
+TEST(GeometryModelDecoder, TranslatedArcKeepsLocalShape) {
+    CurveRequest r;
+    r.transform.x_origin = 1e8;
+    r.transform.y_origin = 1e8;
+    r.transform.xy_scale = 1000;
+    r.points = {{0, 0}, {2000, 0}};
+    r.part_sizes = {2};
+    CurveDescriptor arc;
+    arc.flags = 0x80;
+    arc.values = {1e8 + 1, 1e8 + 1};
+    r.curves = {arc};
+    auto sampled = linearize_curves(r);
+    ASSERT_TRUE(sampled.valid());
+    int64_t peak = 0;
+    for (const auto& p : sampled.parts.front()) peak = std::max(peak, p.y);
+    EXPECT_EQ(peak, 1000);
+}
+
+TEST(GeometryModelDecoder, BezierRespectsBothBudgets) {
+    CurveRequest r;
+    r.points = {{0, 0}, {100, 0}};
+    r.part_sizes = {2};
+    CurveDescriptor curve;
+    curve.kind = CurveSegmentKind::CubicBezier;
+    curve.values = {0, 100, 100, 100};
+    r.curves = {curve};
+    auto result = linearize_curves(r);
+    ASSERT_TRUE(result.valid());
+    r.options.max_segments_per_curve = result.parts[0].size() - 1;
+    r.options.max_chord_error = 0.01;
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_segments_per_curve = 4096;
+    r.options.max_extra_points = 0;
+    EXPECT_FALSE(linearize_curves(r).valid());
+}
+
+TEST(GeometryModelDecoder, HalfGridSeparatesRoundedArcFromOppositeEdge) {
+    auto polygon = [](int height) {
+        std::vector<uint8_t> blob;
+        write_varuint(blob, 51 | 0x20000000ULL);
+        for (int n : {5, 1, 1}) write_varuint(blob, n);
+        write_bbox(blob, 0, 0, 8, 2);
+        for (int d : {0, 0, 8, 0, 0, height, -8, 0, 0, -height})
+            write_varint(blob, d);
+        write_varuint(blob, 0);
+        write_varuint(blob, 1);
+        write_double_le(blob, 4.0);
+        write_double_le(blob, -4.0);
+        write_u32_le(blob, 0);
+        return blob;
+    };
+    GdbGeomDecoder decoder(0, 0, 1, 0, 1, 0, 1, false, false);
+    auto blob = polygon(2);
+    auto model = decoder.decode_model(blob.data(), blob.size());
+    ASSERT_TRUE(model.valid());
+    EXPECT_EQ(model.transform.xy_scale, 2.0);
+    size_t differences = 0;
+    for (int i = 0; i < 79; ++i) {
+        for (int j = 0; j < 20; ++j) {
+            const double x = i / 10.0, y = j / 10.0;
+            bool hit = false;
+            const auto status = decoder.intersects_window(
+                blob.data(), blob.size(), x, y, x + .05, y + .05, hit);
+            ASSERT_EQ(status, GeometryStatus::Valid);
+            const auto box = QueryGridBbox::from_world(
+                model.transform, x, y, x + .05, y + .05);
+            if (hit != SpatialPredicate::intersects_bbox(model, box)) ++differences;
+        }
+    }
+    EXPECT_EQ(differences, 0u);
+    blob = polygon(1);
+    EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
+}
+
+TEST(GeometryModelDecoder, CurvePolygonRejectsOppositeDetachedShell) {
+    CurveRequest r;
+    r.polygon = true;
+    r.points = square(0, 0, 10, 10);
+    auto detached = square(20, 20, 25, 25, true);
+    r.part_sizes = {r.points.size(), detached.size()};
+    r.points.insert(r.points.end(), detached.begin(), detached.end());
+    CurveDescriptor line;
+    line.flags = 0x20;
+    r.curves = {line};
+    BuiltinLinearizingCurveBackend backend;
+    EXPECT_EQ(backend.read_geometry(r).status, GeometryStatus::InvalidTopology);
+    std::reverse(r.points.begin() + 5, r.points.end());
+    ASSERT_TRUE(backend.read_geometry(r).valid());
+}
+
+TEST(GeometryModelDecoder, StationaryBezierEndpointsUseFirstNonzeroTangent) {
+    CurveRequest r;
+    r.points = {{0, 0}, {0, 100}};
+    r.part_sizes = {2};
+    r.options.max_segments_per_curve = 1;
+    CurveDescriptor b;
+    b.kind = CurveSegmentKind::CubicBezier;
+    for (double first : {0.0, 50.0}) {
+        for (double last : {50.0, 100.0}) {
+            b.values = {0, first, 0, last};
+            r.curves = {b};
+            auto result = linearize_curves(r);
+            ASSERT_TRUE(result.valid());
+            EXPECT_EQ(result.parts.front().size(), 2u);
+        }
+    }
+    b.values = {0, 0, 50, 100};
+    r.curves = {b};
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_segments_per_curve = 4096;
+    ASSERT_TRUE(linearize_curves(r).valid());
+}
+
+TEST(GeometryModelDecoder, CurveBudgetsIncludeQuadrantsAndAllParts) {
+    CurveRequest r;
+    r.points = {{100, 0}, {-100, 0}};
+    r.part_sizes = {2};
+    CurveDescriptor arc;
+    arc.flags = 8;
+    r.curves = {arc};
+    r.options.max_chord_error = 200;
+    r.options.max_angle_step_degrees = 180;
+    r.options.max_segments_per_curve = 1;
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_segments_per_curve = 2;
+    ASSERT_TRUE(linearize_curves(r).valid());
+    r.points.push_back({100, 0});
+    r.part_sizes = {3};
+    arc.start_vertex = 1;
+    r.curves.push_back(arc);
+    r.options.max_extra_points = 1;
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_extra_points = 2;
+    ASSERT_TRUE(linearize_curves(r).valid());
+    r.curves.front().kind = CurveSegmentKind::EllipticArc;
+    r.curves.front().values = {0, 0, 0, 100, 0.5};
+    r.options.max_angle_step_degrees = 5;
+    EXPECT_FALSE(linearize_curves(r).valid());
+}
+
+TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
+    // Triangle hole before shell. Both start at (0, 0).
+    std::vector<uint8_t> blob{5, 7, 2};
+    write_bbox(blob, 0, 0, 20, 20);
+    write_varuint(blob, 3);
+    for (int delta : {0, 0, 2, 5, 3, -3, -5, -2, 20, 0, 0, 20, -20, 0})
+        write_varint(blob, delta);
+    auto decoder = make_decoder();
+    auto model = decoder.decode_model(blob.data(), blob.size());
+    ASSERT_TRUE(model.valid());
+    ASSERT_EQ(model.multipolygon.polygons.size(), 1u);
+    EXPECT_EQ(model.multipolygon.polygons[0].interior_rings.size(), 1u);
+    auto value = decoder.decode_value(blob.data(), blob.size());
+    ASSERT_TRUE(value.valid());
+    EXPECT_FALSE(value.wkb.empty());
+}
+
 TEST(PolygonTopologyContract, LargeEdgeRangesKeepClosingEdgeAndContacts) {
     PointSequence ring;
     for (int i = 0; i < 256; ++i) ring.push_back({i, 0});

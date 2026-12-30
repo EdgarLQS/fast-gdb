@@ -4,6 +4,13 @@ All notable changes to fast-gdb are documented in this file.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
+- Rebuild all clients for ABI 3. See [candidate migration notes](docs/governance/releases/v1.1.0.md).
+- Add forward cursors and bounded pages, validate dense numeric ATX keys by row slot,
+  and reject inconsistent SPX root capacity.
+- Align curve window tests with decoded geometry and enforce curve budgets.
+
 ### Documentation
 
 - Add a [release guide](docs/governance/releases/release-guide.md), runner troubleshooting and read-only checks for version consistency and local documentation links.

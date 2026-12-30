@@ -231,7 +231,7 @@ bool same_fast_field_schema(
     const std::vector<explorgdb::FieldDescriptor>& frozen,
     const std::vector<explorgdb::FieldDescriptor>& current);
 Error changed_layer_error(const std::shared_ptr<detail::LayerState>& state);
-Result<Feature> map_feature(const explorgdb::QueryFeature& source,
+Result<Feature> map_feature(explorgdb::QueryFeature&& source,
                             const detail::LayerStateSnapshot& state,
                             const explorgdb::Layer& layer);
 

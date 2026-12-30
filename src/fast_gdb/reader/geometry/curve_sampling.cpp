@@ -64,10 +64,12 @@ size_t segment_count(double sweep, double radius,
         if (std::isfinite(chord_step) && chord_step > 0.0)
             step = std::min(step, chord_step);
     }
-    size_t count =
-        static_cast<size_t>(std::ceil(std::fabs(sweep) / step));
-    count = std::max<size_t>(1, count);
-    return std::min(count, cap);
+    const double required = std::ceil(std::fabs(sweep) / step);
+    // A truncated count silently violates the requested tolerance.
+    if (!std::isfinite(required) || required > static_cast<double>(cap) ||
+        required >= static_cast<double>(std::vector<RealSample>().max_size()))
+        return 0;
+    return std::max<size_t>(1, static_cast<size_t>(required));
 }
 
 bool to_grid(double x, double y, double t,
@@ -122,6 +124,7 @@ std::vector<RealSample> sample_arc_center(
     double start_angle, double sweep,
     const CurveRequest& request) {
     const size_t count = segment_count(sweep, radius, request);
+    if (!count) return {};
     std::vector<double> parameters;
     parameters.reserve(count + 5);
     for (size_t i = 0; i <= count; ++i) {
@@ -142,6 +145,8 @@ std::vector<RealSample> sample_arc_center(
         [](double lhs, double rhs) { return std::fabs(lhs - rhs) < 1e-12; }),
         parameters.end());
 
+    // Quadrant extrema also consume segments.
+    if (parameters.size() - 1 > request.options.max_segments_per_curve) return {};
     std::vector<RealSample> samples;
     samples.reserve(parameters.size());
     for (double t : parameters) {
@@ -156,20 +161,18 @@ bool circle_from_three(double x0, double y0,
                        double xm, double ym,
                        double x1, double y1,
                        double& cx, double& cy, double& radius) {
-    const double d = 2.0 *
-        (x0 * (ym - y1) + xm * (y1 - y0) + x1 * (y0 - ym));
+    // Compute the circumcenter relative to the start to avoid cancellation
+    // when short arcs are encoded far from the coordinate origin.
+    const double ax = xm - x0, ay = ym - y0;
+    const double bx = x1 - x0, by = y1 - y0;
+    const double d = 2.0 * (ax * by - ay * bx);
     if (std::fabs(d) <= std::numeric_limits<double>::epsilon() *
-        std::max({1.0, std::fabs(x0), std::fabs(y0),
-                  std::fabs(xm), std::fabs(ym),
-                  std::fabs(x1), std::fabs(y1)}))
+        (std::fabs(ax * by) + std::fabs(ay * bx)))
         return false;
-    const double s0 = x0 * x0 + y0 * y0;
-    const double sm = xm * xm + ym * ym;
-    const double s1 = x1 * x1 + y1 * y1;
-    cx = (s0 * (ym - y1) + sm * (y1 - y0) +
-          s1 * (y0 - ym)) / d;
-    cy = (s0 * (x1 - xm) + sm * (x0 - x1) +
-          s1 * (xm - x0)) / d;
+    const double aa = ax * ax + ay * ay;
+    const double bb = bx * bx + by * by;
+    cx = x0 + (by * aa - ay * bb) / d;
+    cy = y0 + (ax * bb - bx * aa) / d;
     radius = std::hypot(x0 - cx, y0 - cy);
     return std::isfinite(radius) && radius > 0.0;
 }
@@ -245,6 +248,10 @@ bool sample_circular(const CurveDescriptor& curve,
 
     samples = sample_arc_center(cx, cy, radius,
                                 start_angle, sweep, request);
+    if (samples.empty()) {
+        error = "circular arc exceeds segment budget";
+        return false;
+    }
     samples.front() = {x0, y0, 0.0};
     samples.back() = {x1, y1, 1.0};
     return true;
@@ -255,11 +262,13 @@ double point_line_distance(double x, double y,
                            double x1, double y1) {
     const double dx = x1 - x0;
     const double dy = y1 - y0;
-    const double denominator = std::hypot(dx, dy);
-    return denominator == 0.0
-        ? std::hypot(x - x0, y - y0)
-        : std::fabs(dy * x - dx * y + x1 * y0 - y1 * x0) /
-          denominator;
+    const double length = std::hypot(dx, dy);
+    if (length == 0.0) return std::hypot(x - x0, y - y0);
+    const double ux = dx / length, uy = dy / length;
+    const double along = (x - x0) * ux + (y - y0) * uy;
+    if (along <= 0.0) return std::hypot(x - x0, y - y0);
+    if (along >= length) return std::hypot(x - x1, y - y1);
+    return std::fabs((x - x0) * uy - (y - y0) * ux);
 }
 
 bool sample_bezier(const CurveDescriptor& curve,
@@ -291,19 +300,35 @@ bool sample_bezier(const CurveDescriptor& curve,
                                 node.x0, node.y0, node.x3, node.y3),
             point_line_distance(node.x2, node.y2,
                                 node.x0, node.y0, node.x3, node.y3));
-        const double angle0 =
-            std::atan2(node.y1 - node.y0, node.x1 - node.x0);
-        const double angle1 =
-            std::atan2(node.y3 - node.y2, node.x3 - node.x2);
+        // With repeated endpoints the derivative vanishes. Use the
+        // first nonzero control vector in traversal order at each end.
+        const auto tangent = [](double dx, double dy, double sx, double sy,
+                                double chord_x, double chord_y) {
+            if (dx != 0 || dy != 0) return std::atan2(dy, dx);
+            if (sx != 0 || sy != 0) return std::atan2(sy, sx);
+            return std::atan2(chord_y, chord_x);
+        };
+        const double angle0 = tangent(node.x1 - node.x0, node.y1 - node.y0,
+            node.x2 - node.x0, node.y2 - node.y0, node.x3 - node.x0, node.y3 - node.y0);
+        const double angle1 = tangent(node.x3 - node.x2, node.y3 - node.y2,
+            node.x3 - node.x1, node.y3 - node.y1, node.x3 - node.x0, node.y3 - node.y0);
+        // Control weights sum to 3t(1-t) <= 3/4. Distance to the
+        // finite chord is convex, including control-point overshoot.
         const bool acceptable =
-            (flatness <= tolerance &&
-             std::fabs(normalize_signed(angle1 - angle0)) <= max_angle) ||
-            node.depth >= 24;
-        if (acceptable || samples.size() >= cap) {
+            0.75 * flatness <= tolerance &&
+            std::fabs(normalize_signed(angle1 - angle0)) <= max_angle;
+        if (acceptable) {
             samples.push_back({node.x3, node.y3, node.t1});
             continue;
         }
 
+        // Each pending node needs at least one segment. Splitting
+        // adds one more, so stop before producing an oversized prefix.
+        if (samples.size() + stack.size() >= cap || node.depth >= 24) {
+            error = node.depth >= 24 ? "bezier exceeds subdivision depth"
+                                     : "bezier exceeds maximum segment count";
+            return false;
+        }
         const double x01 = (node.x0 + node.x1) / 2.0;
         const double y01 = (node.y0 + node.y1) / 2.0;
         const double x12 = (node.x1 + node.x2) / 2.0;
@@ -324,10 +349,7 @@ bool sample_bezier(const CurveDescriptor& curve,
                          x012, y012, xm, ym,
                          node.t0, tm, node.depth + 1});
     }
-    if (samples.size() > cap + 1) {
-        error = "bezier exceeds maximum segment count";
-        return false;
-    }
+
     samples.back() = {x3, y3, 1.0};
     return true;
 }
@@ -392,6 +414,10 @@ bool sample_ellipse(const CurveDescriptor& curve,
 
     const size_t count = segment_count(
         sweep, std::max(semi_major, semi_minor), request);
+    if (!count) {
+        error = "ellipse exceeds segment budget";
+        return false;
+    }
     samples.reserve(count + 1);
     for (size_t i = 0; i <= count; ++i) {
         const double t = static_cast<double>(i) /

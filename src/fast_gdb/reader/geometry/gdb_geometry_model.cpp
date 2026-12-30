@@ -76,7 +76,7 @@ GeometryStatus GdbGeomDecoder::intersects_window(
         !std::isfinite(box.xmax) || !std::isfinite(box.ymax) ||
         box.xmin > box.xmax || box.ymin > box.ymax)
         return GeometryStatus::InvalidEncoding;
-    if (model.kind == GeometryKind::MultiPolygon) {
+    if (model.kind == GeometryKind::MultiPolygon && !model.linearized) {
         if (rings.empty()) return GeometryStatus::InvalidEncoding;
         for (const auto& ring : rings)
             if (ring.size() < 3) return GeometryStatus::InvalidTopology;
@@ -234,8 +234,17 @@ GeometryModel GdbGeomDecoder::decode_impl(
                         "invalid multipart sizes");
 
         std::vector<GridPoint> points;
-        if (!geometry_detail::read_xy(cursor, static_cast<size_t>(point_count), points) ||
-            !geometry_detail::read_z_ordinates(cursor, points, model.has_z,
+        if (!geometry_detail::read_xy(cursor, static_cast<size_t>(point_count), points))
+            return fail(GeometryStatus::InvalidEncoding,
+                        "truncated multipart XY array");
+        // A mixed-dimensional layer can contain plain ShapePolygon rows.
+        // Only an exact XY end is unambiguous. Explicit Z/M types and
+        // partially present ordinate arrays still require full decoding.
+        if (base_type == 5 && cursor.remaining() == 0) {
+            model.has_z = false;
+            model.has_m = false;
+        }
+        if (!geometry_detail::read_z_ordinates(cursor, points, model.has_z,
                               zorig_, zscale_))
             return fail(GeometryStatus::InvalidEncoding,
                         "truncated multipart coordinate arrays");
@@ -261,15 +270,52 @@ GeometryModel GdbGeomDecoder::decode_impl(
             if (curve_backend_mode_ == CurveBackendMode::Reject)
                 return RejectCurveBackend().read_geometry(request);
             if (curve_backend_mode_ == CurveBackendMode::Builtin) {
-                if (window_rings && polygon_type) {
+                auto builtin =
+                    BuiltinLinearizingCurveBackend().read_geometry(request);
+                // Grid rounding can merge a sampled arc with a nearby edge.
+                // Retry once at half-grid spacing with the same world-space
+                // chord tolerance and budgets. Never repair or drop rings.
+                if (polygon_type && (builtin.status == GeometryStatus::TouchingRings ||
+                                     builtin.status == GeometryStatus::SelfIntersection) &&
+                    request.transform.xy_scale > 0 &&
+                    std::isfinite(request.transform.xy_scale * 2)) {
+                    const auto safe = [](int64_t v) {
+                        return v >= std::numeric_limits<int64_t>::min() / 2 &&
+                               v <= std::numeric_limits<int64_t>::max() / 2;
+                    };
+                    if (std::all_of(request.points.begin(), request.points.end(),
+                                    [&](const GridPoint& p) { return safe(p.x) && safe(p.y); })) {
+                        if (request.options.max_chord_error <= 0)
+                            request.options.max_chord_error = 0.25 / request.transform.xy_scale;
+                        request.transform.xy_scale *= 2;
+                        for (auto& p : request.points) {
+                            p.x *= 2;
+                            p.y *= 2;
+                        }
+                        auto refined = BuiltinLinearizingCurveBackend().read_geometry(request);
+                        if (refined.valid()) {
+                            builtin = std::move(refined);
+                        } else if (window_rings) {
+                            request.options = curve_options_;
+                            request.transform = model.transform;
+                            for (auto& p : request.points) {
+                                p.x /= 2;
+                                p.y /= 2;
+                            }
+                        }
+                    }
+                }
+                // Valid curve polygons must use the same model and grid as WKB.
+                // Keep the existing even-odd predicate for malformed source
+                // rings only. It never publishes an invalid feature geometry.
+                if (window_rings && polygon_type && !builtin.valid() &&
+                    builtin.status != GeometryStatus::InvalidEncoding) {
                     auto linear = linearize_curves(request);
                     if (!linear.valid()) return fail(linear.status, linear.diagnostic);
                     *window_rings = std::move(linear.parts);
                     return model;
                 }
-                auto builtin =
-                    BuiltinLinearizingCurveBackend().read_geometry(request);
-                if (builtin.valid())
+                if (builtin.valid() && !window_rings)
                     builtin.conservative_source_bounds =
                         conservative_curve_bounds(request);
                 return builtin;
@@ -306,8 +352,9 @@ GeometryModel GdbGeomDecoder::decode_impl(
             *window_rings = std::move(parts);
             return model;
         }
-        auto topology =
-            PolygonTopologyBuilder().build(std::move(parts));
+        PolygonTopologyOptions topology_options;
+        topology_options.reject_touching_rings = false;
+        auto topology = PolygonTopologyBuilder(topology_options).build(std::move(parts));
         model.multipolygon = std::move(topology.model);
         model.status = geometry_detail::topology_geometry_status(topology.status);
         model.diagnostic = topology.diagnostic;

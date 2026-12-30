@@ -188,6 +188,7 @@ bool QueryEngine::open() {
     std::vector<uint64_t>().swap(scan_masks_);
     scan_clause_.clear();
     histogram_failed_ = false;
+    deferred_point_proof_ = false;
     parser_.reset();
     source_tablx_identity_.reset();
     capabilities_ = CapabilityReport{};
@@ -251,7 +252,8 @@ QueryResult QueryEngine::query_attribute_int64(const std::string& index_name, in
     return query_impl(request, value);
 }
 
-QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<int64_t> integer_value) {
+QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<int64_t> integer_value,
+                                    bool spatial_page) {
     // FeatureCursor 依赖底层映射和共享扫描状态，活动期间阻止旁路查询。
     if (feature_cursor_active()) {
         QueryResult result;
@@ -289,11 +291,18 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
 
     QueryResult result;
     // Avoid sampling or opening an index for an already cancelled joint query.
-    if (request.kind == QueryKind::SpatialWhere && request.cancel_requested &&
+    if ((spatial_page || request.kind == QueryKind::SpatialWhere) && request.cancel_requested &&
         request.cancel_requested()) {
         result.status = QueryStatus::Cancelled;
         result.error = "query cancelled";
         return result;
+    }
+    if (spatial_page) {
+        if (auto page = try_spatial_page(request)) {
+            if (!source_current()) return changed_result();
+            // Partial counts must never reach the adaptive observers below.
+            return apply_request_options(std::move(*page), request, parser_.get(), true);
+        }
     }
     switch (request.kind) {
         case QueryKind::ReadByFid: {
@@ -331,7 +340,9 @@ QueryResult QueryEngine::query_impl(const QueryRequest& request, std::optional<i
     }
     if (check_sources && !source_current()) return changed_result();
     classify_query_status(request, result);
-    auto output = apply_request_options(std::move(result), request, parser_.get());
+    const bool window_applied = request.kind == QueryKind::SequentialScan ||
+                                request.kind == QueryKind::WhereClause;
+    auto output = apply_request_options(std::move(result), request, parser_.get(), window_applied);
     if (request.kind == QueryKind::SpatialWhere && request.atx_policy == AtxPolicy::Adaptive &&
         output.status == QueryStatus::Ok)
         observe_atx(request, output);

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(fast_gdb VERSION 1.0.1 LANGUAGES CXX)
+project(fast_gdb VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -289,6 +289,8 @@ if(FAST_GDB_BUILD_TOOLS)
 
     add_executable(fast_gdb_parity EXCLUDE_FROM_ALL tools/acceptance/parity.cpp)
     target_link_libraries(fast_gdb_parity PRIVATE fast_gdb_internal)
+    add_executable(fast_gdb_cursor_probe EXCLUDE_FROM_ALL tools/acceptance/cursor_probe.cpp)
+    target_link_libraries(fast_gdb_cursor_probe PRIVATE fast_gdb_internal)
 
     add_executable(fast_gdb_release_check tools/atx_calibration/release_check.cpp)
     target_link_libraries(fast_gdb_release_check PRIVATE fast_gdb_internal)
@@ -621,7 +623,10 @@ if(BUILD_TESTING)
         target_link_libraries(fast_gdb_driver_test_runner PRIVATE
             GTest::gtest fast_gdb_runtime ${FAST_GDB_GDAL_TARGET})
         fast_gdb_enable_warnings(fast_gdb_driver_test_runner)
+        # Loading the GDAL runtime on cold Windows runners can exceed 5 s.
+        # This only changes discovery, not the execution timeout of a test.
         gtest_discover_tests(fast_gdb_driver_test_runner
+                             DISCOVERY_TIMEOUT 30
                              TEST_PREFIX "fastfilegdb.")
 
         add_executable(fast_gdb_driver_mismatch_test_runner
@@ -644,6 +649,7 @@ if(BUILD_TESTING)
             fast_gdb_driver_mismatch_test_runner)
         gtest_discover_tests(
             fast_gdb_driver_mismatch_test_runner
+            DISCOVERY_TIMEOUT 30
             TEST_PREFIX "fastfilegdb-mismatch.")
     endif()
 

@@ -40,6 +40,10 @@ struct RowRef {
 struct ReadBatch {
     uint64_t offset = 0;
     size_t size = 0;
+    // Sequential batches address the parser's existing active-FID array.
+    // Sparse batches own an explicit physical ordering instead.
+    size_t first_active = 0;
+    size_t active_count = 0;
     std::vector<RowRef> rows;
 };
 

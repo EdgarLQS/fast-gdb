@@ -53,7 +53,7 @@ jobs:
 
       - name: Run optimization correctness tests
         run: >-
-          ctest --test-dir build-perf --output-on-failure
+          ctest --no-tests=error --test-dir build-perf --output-on-failure
           -R 'AttributeIndexSafety|CatalogResolverTest|GdbCatalogIndexMetadataCache|GeometryOutputContract|GeometryCurveDecoder|GeometryWriterExactTest|SpatialIndexMerge|SpatialWhereAdaptive|SpatialWhereFusedGeometry|SpatialWhereIndexFallback|FeatureCursorOnePass'
 
       - name: Run 100K full-feature benchmark
@@ -61,8 +61,8 @@ jobs:
           FAST_GDB_RUN_FEATURE_CURSOR_BENCHMARKS: '1'
           FAST_GDB_BENCHMARK_OUTPUT_DIR: ${{ github.workspace }}/artifacts/benchmark-results
         run: >-
-          ctest --test-dir build-perf --output-on-failure
-          -R 'FeatureCursorBenchmarkTest.Point100KFullFeatureEvidence'
+          ctest --no-tests=error --test-dir build-perf --output-on-failure
+          -R 'FeatureCursorBenchmarkTest.Point100KWkbFirstEvidence'
 
       - name: Enforce strict GDAL overtake gate
         run: |
@@ -70,8 +70,9 @@ jobs:
           import json
           from pathlib import Path
 
-          path = Path('artifacts/benchmark-results/feature-cursor-100k-schema-v2.json')
+          path = Path('artifacts/benchmark-results/feature-cursor-100k-schema-v3.json')
           data = json.loads(path.read_text(encoding='utf-8'))
+          assert data['evidence_schema_version'] == 3, data
           cursor = float(data['cursor_median_ms'])
           gdal = float(data['gdal_median_ms'])
           assert data.get('correct') is True, data

@@ -1287,3 +1287,298 @@ TEST(ReaderConcurrencyBenchmarkTest, SharedLayerOpenAndFidReadProfile) {
     }
     EXPECT_TRUE(csv.good());
 }
+
+TEST(ReaderContractTest, OrderedScanSkipsOnlyMatchingRows) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    for (auto kind : {QueryKind::SequentialScan, QueryKind::WhereClause}) {
+        QueryRequest q;
+        q.kind = kind;
+        q.where_clause = "road_id >= 2";
+        const auto all = layer->query(q).matched_fids;
+        ASSERT_GE(all.size(), 4U);
+        q.sort_fids = true;
+        q.offset = 2;
+        q.limit = 1;
+        q.max_result_features = 1;
+        const auto page = layer->query(q);
+        ASSERT_EQ(page.status, QueryStatus::Ok);
+        EXPECT_EQ(page.matched_fids, std::vector<RowSlot>{all[2]});
+        q.limit = 0;
+        EXPECT_EQ(layer->query(q).status, QueryStatus::ResultLimitExceeded);
+        q.max_result_features = 0;
+        EXPECT_EQ(layer->query(q).matched_fids,
+                  std::vector<RowSlot>(all.begin() + 2, all.end()));
+        q.offset = static_cast<size_t>(-1);
+        q.limit = 1;
+        auto empty = layer->query(q);
+        EXPECT_EQ(empty.status, QueryStatus::Ok);
+        EXPECT_EQ(empty.matched_fids.capacity(), 0U);
+        int checks = 0;
+        q.cancel_requested = [&] { return ++checks >= 2; };
+        EXPECT_EQ(layer->query(q).status, QueryStatus::Cancelled);
+    }
+#endif
+}
+
+TEST(ReaderContractTest, ForwardWindowProjectsCancelsAndReleasesLease) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.offset = 1;
+    q.limit = 2;
+    q.include_geometry = false;
+    q.field_projection = std::vector<size_t>{0};
+    const auto ids = layer->query(q).matched_fids;
+    ASSERT_EQ(ids.size(), 2U);
+    bool cancel = false;
+    q.cancel_requested = [&] { return cancel; };
+    QueryFeature row;
+    auto cursor = layer->open_forward_cursor(q);
+    EXPECT_EQ(cursor.query_result().matched_fids.capacity(), 0U);
+    EXPECT_FALSE(cursor.move_to(ids[1]));
+    ASSERT_TRUE(cursor.next(row));
+    EXPECT_EQ(row.fid, ids[0]);
+    EXPECT_EQ(row.geometry.status, GeometryStatus::NotRequested);
+    ASSERT_GT(row.record.materialized_fields.size(), 1U);
+    EXPECT_EQ(row.record.materialized_fields[0], 1U);
+    EXPECT_EQ(row.record.materialized_fields[1], 0U);
+    cancel = true;
+    EXPECT_FALSE(cursor.next(row));
+    EXPECT_EQ(cursor.query_result().status, QueryStatus::Cancelled);
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::Cancelled);
+    cancel = false;
+    q.max_result_features = 1;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::ResultLimitExceeded);
+    q.max_result_features = 2;
+    auto page = layer->open_forward_cursor(q);
+    for (auto id : ids) {
+        ASSERT_TRUE(page.next(row));
+        EXPECT_EQ(row.fid, id);
+    }
+    EXPECT_FALSE(page.next(row));
+    EXPECT_FALSE(page.move_to(ids[0]));
+    q.offset = static_cast<size_t>(-1);
+    EXPECT_FALSE(layer->open_forward_cursor(q).next(row));
+    q.field_projection = std::vector<size_t>{layer->fields().size()};
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
+#endif
+}
+
+TEST(ReaderContractTest, SpatialForwardPageStopsAfterExactMatches) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.where_clause = "road_id >= 2";
+    q.xmin = -180;
+    q.ymin = -90;
+    q.xmax = 180;
+    q.ymax = 90;
+    q.sort_fids = true;
+    q.include_geometry = false;
+    q.offset = 1;
+    q.limit = 1;
+    for (auto kind : {QueryKind::SpatialBbox, QueryKind::SpatialWhere}) {
+        q.kind = kind;
+        const auto full = layer->query(q);
+        ASSERT_EQ(full.status, QueryStatus::Ok);
+        ASSERT_EQ(full.matched_fids.size(), 1U);
+        auto cursor = layer->open_forward_cursor(q);
+        const auto& result = cursor.query_result();
+        ASSERT_EQ(result.status, QueryStatus::Ok) << result.error;
+        EXPECT_EQ(result.matched_fids, full.matched_fids);
+        EXPECT_LT(result.spatial_metrics.candidate_count, result.spatial_metrics.feature_count);
+        if (kind == QueryKind::SpatialWhere) {
+            EXPECT_EQ(result.combined_metrics.final_match_count, 2U);
+            EXPECT_GT(full.combined_metrics.final_match_count, 2U);
+        }
+        QueryFeature row;
+        EXPECT_FALSE(cursor.move_to(0));
+        ASSERT_TRUE(cursor.next(row));
+        EXPECT_EQ(row.fid, full.matched_fids[0]);
+        EXPECT_FALSE(cursor.next(row));
+    }
+
+    q.limit = 0;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::Unsupported);
+    q.limit = 3;
+    q.max_result_features = 1;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::ResultLimitExceeded);
+    q.max_result_features = 0;
+    int checks = 0;
+    q.cancel_requested = [&] { return ++checks >= 4; };
+    auto cancelled = layer->open_forward_cursor(q);
+    EXPECT_EQ(cancelled.query_result().status, QueryStatus::Cancelled);
+    EXPECT_EQ(cancelled.error(), "query cancelled");
+    EXPECT_TRUE(cancelled.query_result().matched_fids.empty());
+    q.cancel_requested = {};
+    q.atx_policy = AtxPolicy::AutoOrder;
+    const auto expected = layer->query(q);
+    {
+        auto fallback = layer->open_forward_cursor(q);
+        EXPECT_EQ(fallback.query_result().status, QueryStatus::Ok);
+        EXPECT_EQ(fallback.query_result().matched_fids, expected.matched_fids);
+        EXPECT_EQ(fallback.query_result().combined_metrics.final_match_count,
+                  expected.combined_metrics.final_match_count);
+        EXPECT_FALSE(fallback.move_to(0));
+    }
+    q.atx_policy = AtxPolicy::Legacy;
+    q.where_clause = "road_id > 9999";
+    auto empty = layer->open_forward_cursor(q);
+    EXPECT_EQ(empty.query_result().status, QueryStatus::Ok);
+    EXPECT_TRUE(empty.query_result().matched_fids.empty());
+    EXPECT_FALSE(empty.move_to(0));
+    q.where_clause = "invalid SQL";
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
+#endif
+}
+
+TEST(ReaderContractTest, ForwardWhereDefersOutputUntilAfterFiltering) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/gdb/acceptance_metadata.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("roads", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.kind = QueryKind::WhereClause;
+    q.where_clause = "road_id >= 2 AND road_id <= 5";
+    q.field_projection = std::vector<size_t>{};
+    q.profile_feature_reads = true;
+    q.include_geometry = false;
+    q.offset = 1;
+    q.limit = 2;
+    const auto expected = layer->query(q);
+    ASSERT_EQ(expected.matched_fids.size(), 2U);
+    QueryFeature row;
+    {
+        auto cursor = layer->open_forward_cursor(q);
+        ASSERT_EQ(cursor.query_result().status, QueryStatus::Ok);
+        EXPECT_TRUE(cursor.query_result().matched_fids.empty());
+        EXPECT_FALSE(cursor.move_to(0));
+        for (auto id : expected.matched_fids) {
+            ASSERT_TRUE(cursor.next(row));
+            EXPECT_EQ(row.fid, id);
+            EXPECT_EQ(row.geometry.status, GeometryStatus::NotRequested);
+            for (auto flag : row.record.materialized_fields) EXPECT_EQ(flag, 0);
+        }
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.error().empty());
+        EXPECT_EQ(cursor.query_result().feature_cursor_metrics.feature_count, 2U);
+    }
+    q.max_result_features = 1;
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::ResultLimitExceeded);
+    q.max_result_features = 0;
+    q.where_clause = "bad SQL";
+    EXPECT_EQ(layer->open_forward_cursor(q).query_result().status, QueryStatus::InvalidRequest);
+    q.where_clause = "road_id < 0";
+    int checks = 0;
+    q.cancel_requested = [&] { return ++checks >= 4; };
+    auto cancelled = layer->open_forward_cursor(q);
+    EXPECT_FALSE(cancelled.next(row));
+    EXPECT_EQ(cancelled.query_result().status, QueryStatus::Cancelled);
+    EXPECT_EQ(layer->query(QueryRequest{}).status, QueryStatus::Ok);
+#endif
+}
+
+TEST(ReaderContractTest, ForwardWhereCrossesBlockBoundariesInLogicalOrder) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/benchmark/wide_50_gdal.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("features", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.kind = QueryKind::WhereClause;
+    q.where_clause = "OBJECTID > 137 AND OBJECTID < 960";
+    q.include_geometry = false;
+    q.field_projection = std::vector<size_t>{0};
+    for (size_t offset : {0U, 31U, 255U, 256U, 257U, 820U, 822U}) {
+        q.offset = offset;
+        q.limit = 300;
+        const auto expected = layer->query(q);
+        ASSERT_EQ(expected.status, QueryStatus::Ok);
+        ASSERT_EQ(expected.matched_fids.size(), std::min<size_t>(300, 822 - offset));
+        auto cursor = layer->open_forward_cursor(q);
+        QueryFeature row;
+        for (auto id : expected.matched_fids) {
+            ASSERT_TRUE(cursor.next(row)) << cursor.error();
+            EXPECT_EQ(row.fid, id);
+        }
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.error().empty());
+        EXPECT_TRUE(cursor.query_result().matched_fids.empty());
+    }
+#endif
+}
+
+TEST(ReaderContractTest, IntegerBlocksMatchScalarComparisonsAndRespectLiteralWidth) {
+#ifndef FAST_GDB_SOURCE_DIR
+    GTEST_SKIP() << "source directory is not configured";
+#else
+    const auto source = std::filesystem::path(FAST_GDB_SOURCE_DIR) /
+        "test_data/benchmark/wide_50_gdal.gdb";
+    ReaderError error;
+    auto reader = Reader::open(source.string(), {}, &error);
+    ASSERT_TRUE(reader.has_value()) << error.message;
+    auto layer = reader->open_layer("features", &error);
+    ASSERT_TRUE(layer.has_value()) << error.message;
+    QueryRequest q;
+    q.kind = QueryKind::WhereClause;
+    q.limit = 301;
+    q.include_geometry = false;
+    q.field_projection = std::vector<size_t>{};
+    for (const auto* op : {"=", "!=", "<", "<=", ">", ">="}) {
+        q.where_clause = std::string("OBJECTID ") + op + " 514";
+        const auto expected = layer->query(q);
+        ASSERT_EQ(expected.status, QueryStatus::Ok);
+        auto cursor = layer->open_forward_cursor(q);
+        EXPECT_EQ(cursor.query_result().execution_path, std::string(op) == "!=" ? "where:forward-int32" : "where:oid-range");
+        QueryFeature row;
+        for (auto id : expected.matched_fids) {
+            ASSERT_TRUE(cursor.next(row));
+            EXPECT_EQ(row.fid, id);
+        }
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.error().empty());
+    }
+    for (const auto* sql : {"OBJECTID < 1.5",
+                            "OBJECTID IN (1, 2)", "value_000 > 1"}) {
+        q.where_clause = sql;
+        auto cursor = layer->open_forward_cursor(q);
+        EXPECT_EQ(cursor.query_result().execution_path, "where:forward") << sql;
+    }
+#endif
+}

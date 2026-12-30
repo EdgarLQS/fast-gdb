@@ -18,7 +18,7 @@ enum class SegmentRelation : uint8_t { Disjoint = 0, Touch = 1, Cross = 2, Overl
 /** 多边形拓扑校验选项。 */
 struct PolygonTopologyOptions {
     bool validate_self_intersections = true;  // 检查自相交。
-    bool reject_touching_rings = true;        // 拒绝仅相切的环（严格多边形规则）。
+    bool reject_touching_rings = true;        // false 仅允许已校验简单环孤立共顶点，不允许共边。
     bool normalize_orientation = true;        // 外环逆时针（CCW），内环顺时针（CW）。
 };
 
@@ -27,6 +27,9 @@ struct PolygonTopologyResult {
     MultiPolygonModel model;
     TopologyStatus status = TopologyStatus::Valid;
     std::string diagnostic;
+    // Recorded before normalization so source-format readers can detect
+    // an orphan hole being promoted to an independent exterior.
+    bool mixed_exterior_winding = false;
     bool valid() const { return status == TopologyStatus::Valid || status == TopologyStatus::Empty; }
 };
 

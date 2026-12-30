@@ -356,6 +356,23 @@ TEST(SyntheticTest, EndToEndRecords) {
     ASSERT_TRUE(parser.parse_fields());
     ASSERT_TRUE(parser.parse_records());
 
+    GdbTableParser scanner(tbl_path);
+    ASSERT_TRUE(scanner.open());
+    ASSERT_TRUE(scanner.load_tablx(tablx_path));
+    size_t visited = 0;
+    const auto scanned = scanner.sequential_scan([&](RowSlot fid, const FieldRef* row, int count) {
+        EXPECT_EQ(fid, visited);
+        EXPECT_EQ(count, 2);
+        if (count != 2) return false;
+        EXPECT_EQ(row[1].is_null, fid == 1);
+        if (fid == 0) { EXPECT_EQ(row[1].as_i32(), 100); }
+        ++visited;
+        return true;
+    });
+    EXPECT_EQ(scanned, 2u);
+    EXPECT_EQ(visited, 2u);
+    scanner.close_file();
+
     // 5. 验证字段 schema
     const auto& fields = parser.fields();
     ASSERT_EQ(fields.size(), 2u);
@@ -442,6 +459,11 @@ TEST(SyntheticTest, SparseBlockMapReadsLogicalRowsFromCompactTableOffsets) {
     EXPECT_EQ(parser.feature_count(), 2049u);
     EXPECT_EQ(parser.active_feature_count(), 2u);
     EXPECT_FALSE(parser.has_feature(1024));
+    EXPECT_EQ(parser.active_feature_fid_at(0), 0U);
+    EXPECT_EQ(parser.active_feature_fid_at(1), 2048U);
+    EXPECT_EQ(parser.active_feature_fid_at(2), 2049U);
+    EXPECT_EQ(parser.active_feature_fids(), (std::vector<RowSlot>{0, 2048}));
+    EXPECT_EQ(parser.active_feature_fid_at(1), 2048U);
 
     FeatureRecord first;
     ASSERT_TRUE(parser.read_record_by_fid(0, first));

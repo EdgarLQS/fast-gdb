@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include "attribute_index_binding.h"
 #include "query_engine.h"
+#include "point_window.h"
 #include "query_cost.h"
 #include "attribute_stats.h"
 #include "block_filter.h"
@@ -18,6 +19,25 @@
 
 using namespace explorgdb;
 using namespace explorgdb::detail;
+
+TEST(PointWindowTest, EqualWidthCoordinatesRespectEdgesAndRejectOnlyProvenMisses) {
+    for (size_t n : {6U, 7U}) {
+        std::vector<uint8_t> b(1 + 2 * n, 0x80);
+        b[0] = 1;
+        b[n] = b[2 * n] = 1;
+        const double x = double((uint64_t{1} << (7 * (n - 1))) - 1) / 1000.0 - 400.0;
+        EXPECT_FALSE(reject_point_x(b.data(), b.size(), -400, 1000, x, x));
+        EXPECT_TRUE(reject_point_x(b.data(), b.size(), -400, 1000, x + 1, x + 2));
+        EXPECT_TRUE(reject_point_x(b.data(), b.size(), -400, 1000, x - 2, x - 1));
+        for (size_t j = 1; j < b.size(); ++j) {
+            b[j] ^= 0x80;
+            EXPECT_FALSE(reject_point_x(b.data(), b.size(), -400, 1000, 0, 1));
+            b[j] ^= 0x80;
+        }
+        b.back() = 0;
+        EXPECT_FALSE(reject_point_x(b.data(), b.size(), -400, 1000, 0, 1));
+    }
+}
 
 namespace {
 FieldDescriptor field(std::string name, FieldType type) {
@@ -321,6 +341,15 @@ TEST(QueryEngineTest, AutoOrderRechecksCandidatesAndResetsOnOpen) {
         EXPECT_EQ(r.matched_fids, expected.matched_fids);
         const bool eligible = q.where_clause.find(" OR ") == std::string::npos;
         EXPECT_EQ(r.combined_metrics.used_attribute_index, eligible);
+        auto bounded = q;
+        bounded.limit = 1;
+        auto cursor = engine.open_forward_cursor(bounded);
+        if (eligible) EXPECT_EQ(cursor.query_result().execution_path, "spatial-where:atx-page");
+        QueryFeature row;
+        ASSERT_EQ(cursor.next(row), !expected.matched_fids.empty());
+        if (!expected.matched_fids.empty()) EXPECT_EQ(row.fid, expected.matched_fids.front());
+        EXPECT_FALSE(cursor.next(row));
+        EXPECT_TRUE(cursor.error().empty());
         EXPECT_EQ(r.combined_metrics.atx_trace.decision == AtxDecision::AttributeFirst, eligible);
     }
     q.atx_policy = AtxPolicy::AutoOrder;
@@ -353,6 +382,12 @@ TEST(QueryEngineTest, AutoOrderRechecksCandidatesAndResetsOnOpen) {
     EXPECT_EQ(empty.combined_metrics.order_plan.attribute_rows, 0u);
     EXPECT_NE(explain_spatial_where(empty).find("planned_first=atx"), std::string::npos);
     EXPECT_TRUE(empty.matched_fids.empty());
+    {
+        auto page = engine.open_forward_cursor(q);
+        EXPECT_EQ(page.query_result().execution_path, "spatial-where:atx-page");
+        EXPECT_EQ(page.query_result().combined_metrics.order_plan.reason, OrderReason::AttributeCheaper);
+        EXPECT_TRUE(page.query_result().matched_fids.empty());
+    }
     ASSERT_TRUE(engine.open());
     EXPECT_NE(engine.query(q).combined_metrics.atx_trace.decision, AtxDecision::AttributeFirst);
 

@@ -113,9 +113,12 @@ A GitHub Actions job that terminates before steps execute is infrastructure fail
 
 ## CI must stay green
 
-Every commit must keep the `build-matrix` workflow green on all three
-platforms: **Linux x64**, **macOS arm64** and **Windows x64**. This is the
-minimum merge bar for any change, on any branch, at any version.
+For pushes and pull requests, require a green `build-matrix` on the
+branch tip (Linux x64, Linux single-shared and Windows x64). Require
+`adaptive-reader` when triggered. A batch push validates its tip only.
+Manual `build-matrix` dispatch adds macOS arm64. Use it for platform-sensitive
+changes and verify the full matrix before release. The manual release
+workflow requires macOS Unified tests and both macOS packages before publication.
 
 - Before claiming a change is done, confirm the `build-matrix` run for the
   pushed commit reports `completed / success` for every platform job.

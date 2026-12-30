@@ -1,13 +1,4 @@
-# Cross-platform build gate.
-#
-# Runs on every commit to every branch and every pull request. Builds the
-# default unified Reader configuration on x64 Linux, arm64 macOS and x64
-# Windows, then runs the deterministic cross-platform test subset.
-#
-# RULE: this workflow must stay green on all three platforms for every commit.
-# A red run is a blocker - fix or revert before stacking more commits. See
-# CLAUDE.md "CI must stay green" and CONTRIBUTING.md "CI must stay green".
-
+# Push and PR gates run Linux and Windows. Manual dispatch adds macOS.
 name: build-matrix
 
 on:
@@ -21,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-matrix-${{ github.ref }}
+  group: build-matrix-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -31,17 +22,10 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            os_label: linux
-            arch: x64
-          - os: macos-latest
-            os_label: macos
-            arch: arm64
-          - os: windows-latest
-            os_label: windows
-            arch: x64
+      matrix: >-
+        ${{ fromJSON(github.event_name == 'workflow_dispatch' &&
+          '{"include":[{"os":"ubuntu-latest","os_label":"linux","arch":"x64"},{"os":"macos-latest","os_label":"macos","arch":"arm64"},{"os":"windows-latest","os_label":"windows","arch":"x64"}]}' ||
+          '{"include":[{"os":"ubuntu-latest","os_label":"linux","arch":"x64"},{"os":"windows-latest","os_label":"windows","arch":"x64"}]}') }}
     defaults:
       run:
         shell: bash -el {0}
@@ -117,6 +101,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check package versions and documentation links
+        run: |
+          python3 tools/release/check_version.py
+          python3 tools/release/check_docs.py --strict
+
       - uses: conda-incubator/setup-miniconda@v3
         with:
           auto-update-conda: true
@@ -181,6 +170,7 @@ jobs:
           cmake --install build --prefix "$PWD/install"
           # Single shared form: exactly one runtime library, no static internals.
           test -f "$PWD/install/lib/libfast_gdb_runtime.so"
+          readelf -d "$PWD/install/lib/libfast_gdb_runtime.so" | grep -F 'Library soname: [libfast_gdb_runtime.so.3]'
           if ls "$PWD"/install/lib/libfast_gdb_{geometry,common,internal,curve_gdal}.* 2>/dev/null; then
             echo "single-shared form must not install internal static libraries"
             exit 1

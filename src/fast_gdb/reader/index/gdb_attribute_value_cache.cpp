@@ -442,7 +442,14 @@ bool query_validated_attribute_directory(const std::string& path, const TablxCac
         }
         std::vector<AttributeLeafRange> leaves;
         std::vector<std::pair<RowSlot, std::string>> entries;
-        entries.reserve(static_cast<size_t>(std::min<uint64_t>(
+        // For dense numeric indexes use row slots directly. Bound the
+        // temporary array independently of the cached leaf directory.
+        using EncodedKey = std::array<char, 8>;
+        const bool dense = slots && slots <= AttributeValueCache::kMaxBytes / sizeof(EncodedKey) &&
+            trailer.total_value_count >= (slots + 1) / 2 &&
+            context->domain != attribute_value::Domain::Uuid;
+        std::vector<EncodedKey> by_slot(dense ? slots : 0);
+        if (!dense) entries.reserve(static_cast<size_t>(std::min<uint64_t>(
             trailer.total_value_count, static_cast<uint64_t>(slots))));
         std::vector<uint64_t> seen((slots + 63) / 64, 0);
         size_t leaves_seen = 0, prefix_bytes = 0;
@@ -485,7 +492,13 @@ bool query_validated_attribute_directory(const std::string& path, const TablxCac
                     range.upper_truncated = range.upper_truncated || truncated;
                 }
                 previous = key;
-                entries.emplace_back(fid, std::move(key));
+                if (dense) {
+                    if (key.size() != sizeof(EncodedKey))
+                        return fail_build(AttributeValueDirectory::State::Invalid);
+                    std::memcpy(by_slot[fid].data(), key.data(), key.size());
+                } else {
+                    entries.emplace_back(fid, std::move(key));
+                }
             }
             prefix_bytes += range.lower.capacity() + range.upper.capacity();
             if (sizeof(AttributeValueDirectory) +
@@ -509,9 +522,19 @@ bool query_validated_attribute_directory(const std::string& path, const TablxCac
         std::vector<RowSlot> matches;
         if (!context->scan_values([&](RowSlot fid, std::string_view source_value) {
                 ++non_null;
-                if (cursor >= entries.size() || entries[cursor].first != fid) return false;
-                if (entries[cursor].second != source_value) return false;
-                ++cursor;
+                if (dense) {
+                    if (fid >= slots) return false;
+                    const auto bit = uint64_t{1} << (fid % 64);
+                    auto& word = seen[fid / 64];
+                    if (!(word & bit) ||
+                        std::string_view(by_slot[fid].data(), by_slot[fid].size()) != source_value)
+                        return false;
+                    word &= ~bit; // consume exactly once, including all-zero keys
+                } else {
+                    if (cursor >= entries.size() || entries[cursor].first != fid) return false;
+                    if (entries[cursor].second != source_value) return false;
+                    ++cursor;
+                }
                 ++validated;
                 if (attribute_string::matches(source_value.compare(value), op))
                     matches.push_back(fid);

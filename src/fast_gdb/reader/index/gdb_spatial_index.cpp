@@ -148,7 +148,12 @@ bool GdbSpatialIndexParser::parse() {
         leaf_header_size(trailer_.version));
     values_offset_ = leaf_header_size(trailer_.version) +
         max_per_page_ * trailer_.object_id_size;
-    if (max_per_page_ == 0U || values_offset_ > trailer_.page_size ||
+    // A depth-one tree has only a root leaf. Some stale trailers
+    // declare depth one for a large multi-page tree. Never interpret
+    // its child pointers as row ids or infer a replacement depth.
+    if ((trailer_.tree_depth == 1U &&
+         trailer_.total_value_count > max_per_page_) ||
+        max_per_page_ == 0U || values_offset_ > trailer_.page_size ||
         trailer_.value_size > trailer_.page_size - values_offset_) {
         source_.close(); fd_ = -1; return false;
     }

@@ -28,7 +28,7 @@
 #include <string>
 #include <vector>
 
-#include <sys/resource.h>
+#include "benchmark_peak_rss.h"
 
 #include "gdal_priv.h"
 #include "ogrsf_frmts.h"
@@ -124,16 +124,6 @@ bool same_field_name(const std::string& left, const std::string& right) {
         if (std::tolower(a) != std::tolower(b)) return false;
     }
     return true;
-}
-
-uint64_t peak_rss_bytes() {
-    rusage usage{};
-    if (getrusage(RUSAGE_SELF, &usage) != 0) return 0;
-#if defined(__APPLE__)
-    return static_cast<uint64_t>(usage.ru_maxrss);
-#else
-    return static_cast<uint64_t>(usage.ru_maxrss) * 1024U;
-#endif
 }
 
 double percentile(std::vector<double> values, double fraction) {
@@ -391,7 +381,7 @@ TEST(AttributePlanBenchmark, ConfiguredPredicate) {
                 build_metrics.directory_count_scan_ms,
                 build_metrics.index_validation_rows);
     std::printf("[attr] peak_rss_bytes=%llu\n",
-                static_cast<unsigned long long>(peak_rss_bytes()));
+                static_cast<unsigned long long>(benchmark_metrics::peak_rss_bytes()));
 
     // Sequential comparison through the public WHERE entry point.
     QueryRequest where_request;
