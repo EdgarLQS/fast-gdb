@@ -101,6 +101,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check package versions and documentation links
+        run: |
+          python3 tools/release/check_version.py
+          python3 tools/release/check_docs.py --strict
+
       - uses: conda-incubator/setup-miniconda@v3
         with:
           auto-update-conda: true
