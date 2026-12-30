@@ -398,6 +398,7 @@ inline TableBuilderResult build_minimal_table() {
     write_u8(buf, 1);  // type = Int32
     write_u8(buf, 4);  // width
     write_u8(buf, 1);  // flag = 1 (nullable)
+    write_u8(buf, 0);                      // Int32 default value length
 
     // 回填 section length
     size_t slen = buf.size() - section_start - 4;
