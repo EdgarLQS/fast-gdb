@@ -8,7 +8,7 @@
 
 ## 查询优化器验收记录
 
-[P24 真实数据](acceptance/P24-query-2026-12-28.md) · [P24 历史风险](acceptance/P24-release-review-2026-12-28.md) · [P27 长稳与冷读](acceptance/P27-linux-2026-12-29.md) · [P28 基线](acceptance/P28-linux-2026-12-29.md) · [P30 游标审查](acceptance/P30-cursor-audit.md) · [P31–P33 分页与游标](acceptance/P31-P33-reader.md) · [P34–P37 WHERE 执行](acceptance/P34-P37-reader.md) · [P37.1–P37.5 游标自审整改](acceptance/P37-hardening.md) · [P38–P47 查询与规模验收](acceptance/P38-P47-reader.md) · [复测工具](../../tools/acceptance/README.md)
+[P24 真实数据](acceptance/P24-query-2026-12-28.md) · [P24 历史风险](acceptance/P24-release-review-2026-12-28.md) · [P27 长稳与冷读](acceptance/P27-linux-2026-12-29.md) · [P28 基线](acceptance/P28-linux-2026-12-29.md) · [P30 游标审查](acceptance/P30-cursor-audit.md) · [P31–P33 分页与游标](acceptance/P31-P33-reader.md) · [P34–P37 WHERE 执行](acceptance/P34-P37-reader.md) · [P37.1–P37.5 游标自审整改](acceptance/P37-hardening.md) · [P38–P47 查询与规模验收](acceptance/P38-P47-reader.md) · [P48 独立验收](acceptance/P48-independent-linux.md) · [复测工具](../../tools/acceptance/README.md)
 
 以上为各阶段结果。P24 的接口布局问题后续通过恢复 Unified 旧值类型布局、隔离底层 ABI 2 处理。正式构建证据见 [v1.0.1 复盘](../governance/releases/retrospective-v1.0.1.md)。
 
