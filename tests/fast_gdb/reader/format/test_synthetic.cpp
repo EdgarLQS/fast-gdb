@@ -356,8 +356,11 @@ TEST(SyntheticTest, EndToEndRecords) {
     ASSERT_TRUE(parser.parse_fields());
     ASSERT_TRUE(parser.parse_records());
 
+    GdbTableParser scanner(tbl_path);
+    ASSERT_TRUE(scanner.open());
+    ASSERT_TRUE(scanner.load_tablx(tablx_path));
     size_t visited = 0;
-    const auto scanned = parser.sequential_scan([&](RowSlot fid, const FieldRef* row, int count) {
+    const auto scanned = scanner.sequential_scan([&](RowSlot fid, const FieldRef* row, int count) {
         EXPECT_EQ(fid, visited);
         EXPECT_EQ(count, 2);
         if (count != 2) return false;
@@ -368,6 +371,7 @@ TEST(SyntheticTest, EndToEndRecords) {
     });
     EXPECT_EQ(scanned, 2u);
     EXPECT_EQ(visited, 2u);
+    scanner.close_file();
 
     // 5. 验证字段 schema
     const auto& fields = parser.fields();
