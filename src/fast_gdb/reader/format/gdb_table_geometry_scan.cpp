@@ -71,6 +71,13 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
     const auto layout = fixed_geometry_layout(fields_, geometry_field_index_, nullable_count);
     uint64_t scanned = 0;
 
+    // A dense table has no missing logical blocks. Use its validated offsets
+    // directly, but do not assume edits preserved physical order.
+    const size_t active_rows = active_feature_count();
+    const uint64_t* dense = active_feature_fids_dense_ && feature_offsets_ &&
+        feature_block_bitmap_.empty() && active_rows <= feature_offsets_->size()
+        ? feature_offsets_->data() : nullptr;
+
     auto emit_row = [&](RowSlot fid,
                         const uint8_t* row_begin,
                         size_t row_size) -> bool {
@@ -96,8 +103,8 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
     if (mapped_data_ != nullptr) {
         for (size_t active_index = 0;
              active_index < active_feature_count(); ++active_index) {
-            const RowSlot fid = active_feature_fid_at(active_index);
-            const uint64_t offset = feature_offset(fid);
+            const RowSlot fid = dense ? active_index : active_feature_fid_at(active_index);
+            const uint64_t offset = dense ? dense[active_index] : feature_offset(fid);
             if (offset == 0 || offset >= file_size64) continue;
             if (!geometry_scan_detail::has_record_prefix(offset, file_size64)) return 0;
 
@@ -200,8 +207,9 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
         ++counters.batch_reads;
         counters.batch_bytes += result.bytes.size();
         for (size_t i = 0; i < result.batch.active_count; ++i) {
-            const auto fid = active_feature_fid_at(result.batch.first_active + i);
-            const geometry_scan_detail::RowRef row{fid, feature_offset(fid)};
+            const size_t index = result.batch.first_active + i;
+            const RowSlot fid = dense ? index : active_feature_fid_at(index);
+            const geometry_scan_detail::RowRef row{fid, dense ? dense[index] : feature_offset(fid)};
             if (row.offset < result.batch.offset) {
                 io_failed = true;
                 return false;
@@ -326,24 +334,34 @@ uint64_t GdbTableParser::scan_geometry_blobs(GeometryScanCallback callback) {
         return submit_batch(std::move(batch));
     };
 
-    for (size_t active_index = 0;
-         active_index < active_feature_count(); ++active_index) {
-        const RowSlot fid = active_feature_fid_at(active_index);
-        const uint64_t offset = feature_offset(fid);
+    // The ordered case finds one boundary per batch instead of constructing
+    // a second per-row plan. Keep logical order for scattered updates.
+    const bool ordered = dense && std::is_sorted(dense, dense + active_rows);
+    for (size_t begin = 0; begin < active_rows;) {
+        const uint64_t offset = dense ? dense[begin] : feature_offset(active_feature_fid_at(begin));
         if (!offset || !geometry_scan_detail::has_record_prefix(offset, file_size64)) {
             io_failed = true;
             break;
         }
-        if (!geometry_scan_detail::row_prefix_fits(current, offset)) {
-            if (!finish_current()) break;
-            current = geometry_scan_detail::start_batch(offset, file_size64, batch_limit);
+        current = geometry_scan_detail::start_batch(offset, file_size64, batch_limit);
+        current.first_active = begin;
+        current.active_count = 1;
+        if (ordered) {
+            const uint64_t last_prefix = offset + current.size - 4;
+            const auto* next = std::upper_bound(dense + begin + 1, dense + active_rows, last_prefix);
+            current.active_count = static_cast<size_t>(next - (dense + begin));
+        } else {
+            while (begin + current.active_count < active_rows) {
+                const auto fid = active_feature_fid_at(begin + current.active_count);
+                if (!geometry_scan_detail::row_prefix_fits(current, feature_offset(fid))) break;
+                ++current.active_count;
+            }
         }
-        if (!current.active_count) current.first_active = active_index;
-        ++current.active_count;
-    }
-
-    if (!callback_stopped && !io_failed) {
-        if (!finish_current()) io_failed = true;
+        begin += current.active_count;
+        if (!finish_current()) {
+            if (!callback_stopped) io_failed = true;
+            break;
+        }
     }
 
 #ifdef _WIN32

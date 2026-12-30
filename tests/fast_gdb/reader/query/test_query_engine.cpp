@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include "attribute_index_binding.h"
 #include "query_engine.h"
+#include "point_window.h"
 #include "query_cost.h"
 #include "attribute_stats.h"
 #include "block_filter.h"
@@ -18,6 +19,25 @@
 
 using namespace explorgdb;
 using namespace explorgdb::detail;
+
+TEST(PointWindowTest, EqualWidthCoordinatesRespectEdgesAndRejectOnlyProvenMisses) {
+    for (size_t n : {6U, 7U}) {
+        std::vector<uint8_t> b(1 + 2 * n, 0x80);
+        b[0] = 1;
+        b[n] = b[2 * n] = 1;
+        const double x = double((uint64_t{1} << (7 * (n - 1))) - 1) / 1000.0 - 400.0;
+        EXPECT_FALSE(reject_point_x(b.data(), b.size(), -400, 1000, x, x));
+        EXPECT_TRUE(reject_point_x(b.data(), b.size(), -400, 1000, x + 1, x + 2));
+        EXPECT_TRUE(reject_point_x(b.data(), b.size(), -400, 1000, x - 2, x - 1));
+        for (size_t j = 1; j < b.size(); ++j) {
+            b[j] ^= 0x80;
+            EXPECT_FALSE(reject_point_x(b.data(), b.size(), -400, 1000, 0, 1));
+            b[j] ^= 0x80;
+        }
+        b.back() = 0;
+        EXPECT_FALSE(reject_point_x(b.data(), b.size(), -400, 1000, 0, 1));
+    }
+}
 
 namespace {
 FieldDescriptor field(std::string name, FieldType type) {

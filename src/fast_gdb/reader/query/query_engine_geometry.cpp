@@ -2,6 +2,7 @@
 // 实现职责：承载对应模块的内部逻辑，具体接口和边界以头文件及项目文档为准。
 
 #include "query_engine.h"
+#include "point_window.h"
 #include "explorgdb_constants.h"
 #include "spatial_predicate.h"
 #include "gdb_spatial_source_table.h"
@@ -438,6 +439,10 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
     if (collect_blocks)
         blocks.reserve((feature_count + kRowsPerBlock - 1) / kRowsPerBlock);
 
+    const bool reject_by_x = !collect_blocks && !has_z && !has_m &&
+        geom_field->xyscale > 0 && std::isfinite(geom_field->xyscale) &&
+        static_cast<GdbGeomType>(parser_->header().geom_type_full & 0xffU) == GdbGeomType::Point &&
+        result.spatial_metrics.estimated_coverage < kDefaultDirectScanCoverage;
     bool source_row_failed = false;
     bool geometry_evaluation_failed = false;
     auto evaluate_blob = [&](RowSlot fid,
@@ -448,14 +453,15 @@ QueryResult QueryEngine::query_bbox_prepared(double xmin, double ymin, double xm
             return;
         }
 
-        std::optional<GdbBbox> bounds;
-        if (profile_stages) {
-            const auto bbox_start = SpatialClock::now();
-            bounds = decoder.peek_bbox(blob, blob_size);
-            result.spatial_metrics.bbox_filter_ms += elapsed_ms(bbox_start);
-        } else {
-            bounds = decoder.peek_bbox(blob, blob_size);
+        const auto bbox_start = profile_stages ? SpatialClock::now() : SpatialClock::time_point{};
+        if (reject_by_x && detail::reject_point_x(blob, blob_size, geom_field->xorig,
+                                                  geom_field->xyscale, xmin, xmax)) {
+            if (profile_stages) result.spatial_metrics.bbox_filter_ms += elapsed_ms(bbox_start);
+            ++result.spatial_metrics.bbox_rejected;
+            return;
         }
+        const auto bounds = decoder.peek_bbox(blob, blob_size);
+        if (profile_stages) result.spatial_metrics.bbox_filter_ms += elapsed_ms(bbox_start);
         if (collect_blocks) {
             collect_blocks = fid == observed && append_scan_bound(blocks, observed, bounds);
             if (collect_blocks) ++observed;
