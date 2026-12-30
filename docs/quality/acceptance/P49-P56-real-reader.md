@@ -1,5 +1,7 @@
 # P49–P56 真实数据 Reader 候选验收
 
+> [P57–P60 复验结果](P57-P60-reader-followup.md) 更新了曲线差异、ATX 首次验证和 Linux 冷读结论。下文保留 P56 时点的基线。
+
 **结论为有条件通过，暂缓发布。** Linux 查询结果已通过本轮对照。曲线拓扑差异、物理冷读、长时内存稳定性仍需验收。CI 以分支头实际运行记录为准。
 
 本轮以 P48.2 `5c3b495` 为几何基线，Reader 代码截至 `98ab6b3`，验收工具截至 `7c1b8fd`。数据使用 fast-gdb-test-data 快照 `643e1ab7a36a0843aae3feceaa96feb3dc902661`，原始数据及逐条日志未提交。Linux x86-64、GCC 14.2、C++17 -O2、GDAL 3.10.3 OpenFileGDB。结果只代表这次环境，未测 Windows 和 macOS 性能。

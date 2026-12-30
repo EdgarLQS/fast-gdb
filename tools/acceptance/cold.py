@@ -41,10 +41,20 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--trials", type=int, default=3)
-    parser.add_argument("--scratch", type=Path, help="parent directory on the test volume")
+    parser.add_argument("--scratch", type=Path,
+                        help="parent on test volume (default: working directory for "
+                             "--require-cold, otherwise system temp)")
     parser.add_argument("--require-cold", action="store_true",
                         help="fail unless every fresh copy starts nonresident and triggers input")
     args = parser.parse_args()
+    # System temp is often tmpfs. A fresh copy there cannot demonstrate
+    # block input, even after successful fsync and eviction hints.
+    if args.require_cold and args.scratch is None:
+        args.scratch = Path.cwd()
+    if args.scratch is not None:
+        scratch = args.scratch.resolve()
+        if any(p.suffix.lower() == ".gdb" for p in (scratch, *scratch.parents)):
+            parser.error("choose a scratch volume outside FileGDB directories")
     jobs = json.loads(args.manifest.read_text(encoding="utf-8"))
     if not jobs or args.trials < 1:
         parser.error("need queries and at least one trial")
@@ -91,7 +101,10 @@ def main():
                         wall_seconds=elapsed, first_ms=float(passes[0].split()[0]),
                         repeat_ms=float(passes[1].split()[0]))), flush=True)
                     if args.require_cold and phase == "eviction_hint" and not cold:
-                        raise RuntimeError("unverified page-cache eviction or missing block input")
+                        raise RuntimeError(
+                            f"cold read unverified on {dst.parent.parent}: "
+                            f"resident/total={residency}, input_blocks={blocks}. "
+                            "Use --scratch on a disk-backed volume outside the database.")
 
 
 if __name__ == "__main__":
