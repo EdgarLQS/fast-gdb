@@ -27,6 +27,9 @@ struct PolygonTopologyResult {
     MultiPolygonModel model;
     TopologyStatus status = TopologyStatus::Valid;
     std::string diagnostic;
+    // Recorded before normalization so source-format readers can detect
+    // an orphan hole being promoted to an independent exterior.
+    bool mixed_exterior_winding = false;
     bool valid() const { return status == TopologyStatus::Valid || status == TopologyStatus::Empty; }
 };
 

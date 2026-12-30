@@ -824,6 +824,22 @@ TEST(GeometryModelDecoder, HalfGridSeparatesRoundedArcFromOppositeEdge) {
     EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
 }
 
+TEST(GeometryModelDecoder, CurvePolygonRejectsOppositeDetachedShell) {
+    CurveRequest r;
+    r.polygon = true;
+    r.points = square(0, 0, 10, 10);
+    auto detached = square(20, 20, 25, 25, true);
+    r.part_sizes = {r.points.size(), detached.size()};
+    r.points.insert(r.points.end(), detached.begin(), detached.end());
+    CurveDescriptor line;
+    line.flags = 0x20;
+    r.curves = {line};
+    BuiltinLinearizingCurveBackend backend;
+    EXPECT_EQ(backend.read_geometry(r).status, GeometryStatus::InvalidTopology);
+    std::reverse(r.points.begin() + 5, r.points.end());
+    ASSERT_TRUE(backend.read_geometry(r).valid());
+}
+
 TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
     // Triangle hole before shell. Both start at (0, 0).
     std::vector<uint8_t> blob{5, 7, 2};

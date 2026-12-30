@@ -259,6 +259,14 @@ GeometryModel BuiltinLinearizingCurveBackend::read_geometry(
     options.reject_touching_rings = false;
     auto topology =
         PolygonTopologyBuilder(options).build(std::move(linearized.parts));
+    // Containment alone can promote a detached hole into a new shell.
+    // Accept either global direction, but do not silently change the
+    // meaning of a curve part with opposite exterior winding.
+    if (topology.valid() && topology.mixed_exterior_winding) {
+        model.status = GeometryStatus::InvalidTopology;
+        model.diagnostic = "inconsistent curve shell winding, possible orphan hole";
+        return model;
+    }
     model.multipolygon = std::move(topology.model);
     model.status = topology_status(topology.status);
     model.diagnostic = topology.diagnostic;

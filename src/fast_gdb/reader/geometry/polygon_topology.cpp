@@ -547,6 +547,12 @@ PolygonTopologyResult PolygonTopologyBuilder::build(
 
     for (size_t i = 0; i < result.model.rings.size(); ++i) {
         if ((result.model.rings[i].depth % 2) != 0) continue;
+        if (!result.model.polygons.empty()) {
+            const auto first = result.model.polygons.front().exterior_ring;
+            if ((result.model.rings[first].signed_area2 > 0) !=
+                (result.model.rings[i].signed_area2 > 0))
+                result.mixed_exterior_winding = true;
+        }
         PolygonModel polygon;
         polygon.exterior_ring = i;
         for (size_t j = 0; j < result.model.rings.size(); ++j) {
