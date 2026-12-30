@@ -764,6 +764,24 @@ TEST(GeometryModelDecoder, PlainPolygonInMixedDimensionLayer) {
     EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
 }
 
+TEST(GeometryModelDecoder, TranslatedArcKeepsLocalShape) {
+    CurveRequest r;
+    r.transform.x_origin = 1e8;
+    r.transform.y_origin = 1e8;
+    r.transform.xy_scale = 1000;
+    r.points = {{0, 0}, {2000, 0}};
+    r.part_sizes = {2};
+    CurveDescriptor arc;
+    arc.flags = 0x80;
+    arc.values = {1e8 + 1, 1e8 + 1};
+    r.curves = {arc};
+    auto sampled = linearize_curves(r);
+    ASSERT_TRUE(sampled.valid());
+    int64_t peak = 0;
+    for (const auto& p : sampled.parts.front()) peak = std::max(peak, p.y);
+    EXPECT_EQ(peak, 1000);
+}
+
 TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
     // Triangle hole before shell. Both start at (0, 0).
     std::vector<uint8_t> blob{5, 7, 2};

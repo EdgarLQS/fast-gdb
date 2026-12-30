@@ -245,8 +245,10 @@ GeometryModel BuiltinLinearizingCurveBackend::read_geometry(
         return model;
     }
 
+    PolygonTopologyOptions options;
+    options.reject_touching_rings = false;
     auto topology =
-        PolygonTopologyBuilder().build(std::move(linearized.parts));
+        PolygonTopologyBuilder(options).build(std::move(linearized.parts));
     model.multipolygon = std::move(topology.model);
     model.status = topology_status(topology.status);
     model.diagnostic = topology.diagnostic;

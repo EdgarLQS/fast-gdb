@@ -156,20 +156,18 @@ bool circle_from_three(double x0, double y0,
                        double xm, double ym,
                        double x1, double y1,
                        double& cx, double& cy, double& radius) {
-    const double d = 2.0 *
-        (x0 * (ym - y1) + xm * (y1 - y0) + x1 * (y0 - ym));
+    // Compute the circumcenter relative to the start to avoid cancellation
+    // when short arcs are encoded far from the coordinate origin.
+    const double ax = xm - x0, ay = ym - y0;
+    const double bx = x1 - x0, by = y1 - y0;
+    const double d = 2.0 * (ax * by - ay * bx);
     if (std::fabs(d) <= std::numeric_limits<double>::epsilon() *
-        std::max({1.0, std::fabs(x0), std::fabs(y0),
-                  std::fabs(xm), std::fabs(ym),
-                  std::fabs(x1), std::fabs(y1)}))
+        (std::fabs(ax * by) + std::fabs(ay * bx)))
         return false;
-    const double s0 = x0 * x0 + y0 * y0;
-    const double sm = xm * xm + ym * ym;
-    const double s1 = x1 * x1 + y1 * y1;
-    cx = (s0 * (ym - y1) + sm * (y1 - y0) +
-          s1 * (y0 - ym)) / d;
-    cy = (s0 * (x1 - xm) + sm * (x0 - x1) +
-          s1 * (xm - x0)) / d;
+    const double aa = ax * ax + ay * ay;
+    const double bb = bx * bx + by * by;
+    cx = x0 + (by * aa - ay * bb) / d;
+    cy = y0 + (ax * bb - bx * aa) / d;
     radius = std::hypot(x0 - cx, y0 - cy);
     return std::isfinite(radius) && radius > 0.0;
 }
