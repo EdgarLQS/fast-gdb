@@ -90,6 +90,7 @@ CurveLinearizationResult linearize_curves(const CurveRequest& request) {
         }
     }
 
+    size_t remaining = request.options.max_extra_points;
     size_t offset = 0;
     result.parts.reserve(request.part_sizes.size());
     for (size_t part_size : request.part_sizes) {
@@ -125,6 +126,15 @@ CurveLinearizationResult linearize_curves(const CurveRequest& request) {
                                         request.points[i + 1],
                                         request, samples, error);
                     break;
+            }
+            if (ok && samples.size() > 2) {
+                const size_t extra = samples.size() - 2;
+                if (extra > remaining) {
+                    result.status = GeometryStatus::InvalidEncoding;
+                    result.diagnostic = "curve geometry exceeds extra sample budget";
+                    return result;
+                }
+                remaining -= extra;
             }
             if (!ok || !curve_sampling_detail::append_samples(part, samples,
                                        request.points[i],

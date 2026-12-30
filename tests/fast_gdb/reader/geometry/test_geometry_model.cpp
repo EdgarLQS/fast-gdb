@@ -782,6 +782,24 @@ TEST(GeometryModelDecoder, TranslatedArcKeepsLocalShape) {
     EXPECT_EQ(peak, 1000);
 }
 
+TEST(GeometryModelDecoder, BezierRespectsBothBudgets) {
+    CurveRequest r;
+    r.points = {{0, 0}, {100, 0}};
+    r.part_sizes = {2};
+    CurveDescriptor curve;
+    curve.kind = CurveSegmentKind::CubicBezier;
+    curve.values = {0, 100, 100, 100};
+    r.curves = {curve};
+    auto result = linearize_curves(r);
+    ASSERT_TRUE(result.valid());
+    r.options.max_segments_per_curve = result.parts[0].size() - 1;
+    r.options.max_chord_error = 0.01;
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_segments_per_curve = 4096;
+    r.options.max_extra_points = 0;
+    EXPECT_FALSE(linearize_curves(r).valid());
+}
+
 TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
     // Triangle hole before shell. Both start at (0, 0).
     std::vector<uint8_t> blob{5, 7, 2};

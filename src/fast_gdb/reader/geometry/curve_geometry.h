@@ -34,7 +34,9 @@ struct CurveLinearizationOptions {
     // <= 0 时采用 FileGDB XY 网格分辨率的四分之一。
     double max_chord_error = 0.0;
     double max_angle_step_degrees = 5.0;
-    size_t max_segments_per_curve = 4096;
+    size_t max_segments_per_curve = 65536;
+    // Aggregate budget for extra samples, excluding source endpoints.
+    size_t max_extra_points = 1048576;
 };
 
 /** 调用方对曲线及无法解码几何的处理策略。 */

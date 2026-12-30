@@ -253,11 +253,13 @@ double point_line_distance(double x, double y,
                            double x1, double y1) {
     const double dx = x1 - x0;
     const double dy = y1 - y0;
-    const double denominator = std::hypot(dx, dy);
-    return denominator == 0.0
-        ? std::hypot(x - x0, y - y0)
-        : std::fabs(dy * x - dx * y + x1 * y0 - y1 * x0) /
-          denominator;
+    const double length = std::hypot(dx, dy);
+    if (length == 0.0) return std::hypot(x - x0, y - y0);
+    const double ux = dx / length, uy = dy / length;
+    const double along = (x - x0) * ux + (y - y0) * uy;
+    if (along <= 0.0) return std::hypot(x - x0, y - y0);
+    if (along >= length) return std::hypot(x - x1, y - y1);
+    return std::fabs((x - x0) * uy - (y - y0) * ux);
 }
 
 bool sample_bezier(const CurveDescriptor& curve,
@@ -293,15 +295,23 @@ bool sample_bezier(const CurveDescriptor& curve,
             std::atan2(node.y1 - node.y0, node.x1 - node.x0);
         const double angle1 =
             std::atan2(node.y3 - node.y2, node.x3 - node.x2);
+        // Control weights sum to 3t(1-t) <= 3/4. Distance to the
+        // finite chord is convex, including control-point overshoot.
         const bool acceptable =
-            (flatness <= tolerance &&
-             std::fabs(normalize_signed(angle1 - angle0)) <= max_angle) ||
-            node.depth >= 24;
-        if (acceptable || samples.size() >= cap) {
+            0.75 * flatness <= tolerance &&
+            std::fabs(normalize_signed(angle1 - angle0)) <= max_angle;
+        if (acceptable) {
             samples.push_back({node.x3, node.y3, node.t1});
             continue;
         }
 
+        // Each pending node needs at least one segment. Splitting
+        // adds one more, so stop before producing an oversized prefix.
+        if (samples.size() + stack.size() >= cap || node.depth >= 24) {
+            error = node.depth >= 24 ? "bezier exceeds subdivision depth"
+                                     : "bezier exceeds maximum segment count";
+            return false;
+        }
         const double x01 = (node.x0 + node.x1) / 2.0;
         const double y01 = (node.y0 + node.y1) / 2.0;
         const double x12 = (node.x1 + node.x2) / 2.0;
@@ -322,10 +332,7 @@ bool sample_bezier(const CurveDescriptor& curve,
                          x012, y012, xm, ym,
                          node.t0, tm, node.depth + 1});
     }
-    if (samples.size() > cap + 1) {
-        error = "bezier exceeds maximum segment count";
-        return false;
-    }
+
     samples.back() = {x3, y3, 1.0};
     return true;
 }
