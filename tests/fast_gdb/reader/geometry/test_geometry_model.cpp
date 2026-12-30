@@ -877,6 +877,33 @@ TEST(GeometryModelDecoder, StationaryBezierEndpointsUseFirstNonzeroTangent) {
     ASSERT_TRUE(linearize_curves(r).valid());
 }
 
+TEST(GeometryModelDecoder, CurveBudgetsIncludeQuadrantsAndAllParts) {
+    CurveRequest r;
+    r.points = {{100, 0}, {-100, 0}};
+    r.part_sizes = {2};
+    CurveDescriptor arc;
+    arc.flags = 8;
+    r.curves = {arc};
+    r.options.max_chord_error = 200;
+    r.options.max_angle_step_degrees = 180;
+    r.options.max_segments_per_curve = 1;
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_segments_per_curve = 2;
+    ASSERT_TRUE(linearize_curves(r).valid());
+    r.points.push_back({100, 0});
+    r.part_sizes = {3};
+    arc.start_vertex = 1;
+    r.curves.push_back(arc);
+    r.options.max_extra_points = 1;
+    EXPECT_FALSE(linearize_curves(r).valid());
+    r.options.max_extra_points = 2;
+    ASSERT_TRUE(linearize_curves(r).valid());
+    r.curves.front().kind = CurveSegmentKind::EllipticArc;
+    r.curves.front().values = {0, 0, 0, 100, 0.5};
+    r.options.max_angle_step_degrees = 5;
+    EXPECT_FALSE(linearize_curves(r).valid());
+}
+
 TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
     // Triangle hole before shell. Both start at (0, 0).
     std::vector<uint8_t> blob{5, 7, 2};

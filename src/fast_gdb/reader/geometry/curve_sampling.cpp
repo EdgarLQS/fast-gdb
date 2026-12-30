@@ -64,10 +64,12 @@ size_t segment_count(double sweep, double radius,
         if (std::isfinite(chord_step) && chord_step > 0.0)
             step = std::min(step, chord_step);
     }
-    size_t count =
-        static_cast<size_t>(std::ceil(std::fabs(sweep) / step));
-    count = std::max<size_t>(1, count);
-    return std::min(count, cap);
+    const double required = std::ceil(std::fabs(sweep) / step);
+    // A truncated count silently violates the requested tolerance.
+    if (!std::isfinite(required) || required > static_cast<double>(cap) ||
+        required >= static_cast<double>(std::vector<RealSample>().max_size()))
+        return 0;
+    return std::max<size_t>(1, static_cast<size_t>(required));
 }
 
 bool to_grid(double x, double y, double t,
@@ -122,6 +124,7 @@ std::vector<RealSample> sample_arc_center(
     double start_angle, double sweep,
     const CurveRequest& request) {
     const size_t count = segment_count(sweep, radius, request);
+    if (!count) return {};
     std::vector<double> parameters;
     parameters.reserve(count + 5);
     for (size_t i = 0; i <= count; ++i) {
@@ -142,6 +145,8 @@ std::vector<RealSample> sample_arc_center(
         [](double lhs, double rhs) { return std::fabs(lhs - rhs) < 1e-12; }),
         parameters.end());
 
+    // Quadrant extrema also consume segments.
+    if (parameters.size() - 1 > request.options.max_segments_per_curve) return {};
     std::vector<RealSample> samples;
     samples.reserve(parameters.size());
     for (double t : parameters) {
@@ -243,6 +248,10 @@ bool sample_circular(const CurveDescriptor& curve,
 
     samples = sample_arc_center(cx, cy, radius,
                                 start_angle, sweep, request);
+    if (samples.empty()) {
+        error = "circular arc exceeds segment budget";
+        return false;
+    }
     samples.front() = {x0, y0, 0.0};
     samples.back() = {x1, y1, 1.0};
     return true;
@@ -405,6 +414,10 @@ bool sample_ellipse(const CurveDescriptor& curve,
 
     const size_t count = segment_count(
         sweep, std::max(semi_major, semi_minor), request);
+    if (!count) {
+        error = "ellipse exceeds segment budget";
+        return false;
+    }
     samples.reserve(count + 1);
     for (size_t i = 0; i <= count; ++i) {
         const double t = static_cast<double>(i) /

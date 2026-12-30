@@ -91,6 +91,10 @@ CurveLinearizationResult linearize_curves(const CurveRequest& request) {
     }
 
     size_t remaining = request.options.max_extra_points;
+    // Samplers only need the transform and options. Do not copy source arrays.
+    CurveRequest sampling;
+    sampling.transform = request.transform;
+    sampling.options = request.options;
     size_t offset = 0;
     result.parts.reserve(request.part_sizes.size());
     for (size_t part_size : request.part_sizes) {
@@ -104,6 +108,11 @@ CurveLinearizationResult linearize_curves(const CurveRequest& request) {
                 curve_sampling_detail::append_unique(part, request.points[i + 1]);
                 continue;
             }
+            // One endpoint is already present in the source. Account for
+            // the remaining aggregate budget before allocating samples.
+            sampling.options.max_segments_per_curve =
+                remaining < request.options.max_segments_per_curve
+                    ? remaining + 1 : request.options.max_segments_per_curve;
             std::vector<curve_sampling_detail::RealSample> samples;
             std::string error;
             bool ok = false;
@@ -112,19 +121,19 @@ CurveLinearizationResult linearize_curves(const CurveRequest& request) {
                     ok = curve_sampling_detail::sample_circular(*descriptor->second,
                                          request.points[i],
                                          request.points[i + 1],
-                                         request, samples, error);
+                                         sampling, samples, error);
                     break;
                 case CurveSegmentKind::CubicBezier:
                     ok = curve_sampling_detail::sample_bezier(*descriptor->second,
                                        request.points[i],
                                        request.points[i + 1],
-                                       request, samples, error);
+                                       sampling, samples, error);
                     break;
                 case CurveSegmentKind::EllipticArc:
                     ok = curve_sampling_detail::sample_ellipse(*descriptor->second,
                                         request.points[i],
                                         request.points[i + 1],
-                                        request, samples, error);
+                                        sampling, samples, error);
                     break;
             }
             if (ok && samples.size() > 2) {
