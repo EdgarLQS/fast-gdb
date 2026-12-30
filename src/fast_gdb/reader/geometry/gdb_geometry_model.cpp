@@ -234,8 +234,17 @@ GeometryModel GdbGeomDecoder::decode_impl(
                         "invalid multipart sizes");
 
         std::vector<GridPoint> points;
-        if (!geometry_detail::read_xy(cursor, static_cast<size_t>(point_count), points) ||
-            !geometry_detail::read_z_ordinates(cursor, points, model.has_z,
+        if (!geometry_detail::read_xy(cursor, static_cast<size_t>(point_count), points))
+            return fail(GeometryStatus::InvalidEncoding,
+                        "truncated multipart XY array");
+        // A mixed-dimensional layer can contain plain ShapePolygon rows.
+        // Only an exact XY end is unambiguous. Explicit Z/M types and
+        // partially present ordinate arrays still require full decoding.
+        if (base_type == 5 && cursor.remaining() == 0) {
+            model.has_z = false;
+            model.has_m = false;
+        }
+        if (!geometry_detail::read_z_ordinates(cursor, points, model.has_z,
                               zorig_, zscale_))
             return fail(GeometryStatus::InvalidEncoding,
                         "truncated multipart coordinate arrays");

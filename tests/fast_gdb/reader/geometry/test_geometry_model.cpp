@@ -750,6 +750,20 @@ TEST(PolygonTopologyContract, IsolatedVertexContactsPreserveHoleOwnership) {
     EXPECT_FALSE(reader.build({outer, {{0, 5}, {2, 4}, {2, 6}}}).valid());
 }
 
+TEST(GeometryModelDecoder, PlainPolygonInMixedDimensionLayer) {
+    auto blob = build_polygon_with_hole_and_island();
+    GdbGeomDecoder decoder(0, 0, 1000, 0, 1000, 0, 1000, true, false);
+    auto model = decoder.decode_model(blob.data(), blob.size());
+    ASSERT_TRUE(model.valid());
+    EXPECT_FALSE(model.has_z);
+    EXPECT_EQ(decoder.decode_value(blob.data(), blob.size()).geometry_type, 6u);
+    blob.push_back(0);
+    EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
+    blob.pop_back();
+    blob[0] = 19;
+    EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
+}
+
 TEST(GeometryModelDecoder, HoleStartingOnSharedVertexStillProducesWkb) {
     // Triangle hole before shell. Both start at (0, 0).
     std::vector<uint8_t> blob{5, 7, 2};
