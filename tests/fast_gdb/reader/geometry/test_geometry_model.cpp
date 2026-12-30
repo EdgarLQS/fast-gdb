@@ -820,6 +820,20 @@ TEST(GeometryModelDecoder, HalfGridSeparatesRoundedArcFromOppositeEdge) {
     auto model = decoder.decode_model(blob.data(), blob.size());
     ASSERT_TRUE(model.valid());
     EXPECT_EQ(model.transform.xy_scale, 2.0);
+    size_t differences = 0;
+    for (int i = 0; i < 79; ++i) {
+        for (int j = 0; j < 20; ++j) {
+            const double x = i / 10.0, y = j / 10.0;
+            bool hit = false;
+            const auto status = decoder.intersects_window(
+                blob.data(), blob.size(), x, y, x + .05, y + .05, hit);
+            ASSERT_EQ(status, GeometryStatus::Valid);
+            const auto box = QueryGridBbox::from_world(
+                model.transform, x, y, x + .05, y + .05);
+            if (hit != SpatialPredicate::intersects_bbox(model, box)) ++differences;
+        }
+    }
+    EXPECT_EQ(differences, 0u);
     blob = polygon(1);
     EXPECT_FALSE(decoder.decode_model(blob.data(), blob.size()).valid());
 }

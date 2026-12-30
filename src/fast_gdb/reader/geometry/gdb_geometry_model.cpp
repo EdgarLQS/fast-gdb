@@ -76,7 +76,7 @@ GeometryStatus GdbGeomDecoder::intersects_window(
         !std::isfinite(box.xmax) || !std::isfinite(box.ymax) ||
         box.xmin > box.xmax || box.ymin > box.ymax)
         return GeometryStatus::InvalidEncoding;
-    if (model.kind == GeometryKind::MultiPolygon) {
+    if (model.kind == GeometryKind::MultiPolygon && !model.linearized) {
         if (rings.empty()) return GeometryStatus::InvalidEncoding;
         for (const auto& ring : rings)
             if (ring.size() < 3) return GeometryStatus::InvalidTopology;
@@ -270,12 +270,6 @@ GeometryModel GdbGeomDecoder::decode_impl(
             if (curve_backend_mode_ == CurveBackendMode::Reject)
                 return RejectCurveBackend().read_geometry(request);
             if (curve_backend_mode_ == CurveBackendMode::Builtin) {
-                if (window_rings && polygon_type) {
-                    auto linear = linearize_curves(request);
-                    if (!linear.valid()) return fail(linear.status, linear.diagnostic);
-                    *window_rings = std::move(linear.parts);
-                    return model;
-                }
                 auto builtin =
                     BuiltinLinearizingCurveBackend().read_geometry(request);
                 // Grid rounding can merge a sampled arc with a nearby edge.
@@ -299,10 +293,29 @@ GeometryModel GdbGeomDecoder::decode_impl(
                             p.y *= 2;
                         }
                         auto refined = BuiltinLinearizingCurveBackend().read_geometry(request);
-                        if (refined.valid()) builtin = std::move(refined);
+                        if (refined.valid()) {
+                            builtin = std::move(refined);
+                        } else if (window_rings) {
+                            request.options = curve_options_;
+                            request.transform = model.transform;
+                            for (auto& p : request.points) {
+                                p.x /= 2;
+                                p.y /= 2;
+                            }
+                        }
                     }
                 }
-                if (builtin.valid())
+                // Valid curve polygons must use the same model and grid as WKB.
+                // Keep the existing even-odd predicate for malformed source
+                // rings only. It never publishes an invalid feature geometry.
+                if (window_rings && polygon_type && !builtin.valid() &&
+                    builtin.status != GeometryStatus::InvalidEncoding) {
+                    auto linear = linearize_curves(request);
+                    if (!linear.valid()) return fail(linear.status, linear.diagnostic);
+                    *window_rings = std::move(linear.parts);
+                    return model;
+                }
+                if (builtin.valid() && !window_rings)
                     builtin.conservative_source_bounds =
                         conservative_curve_bounds(request);
                 return builtin;
