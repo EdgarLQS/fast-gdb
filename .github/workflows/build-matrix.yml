@@ -165,6 +165,7 @@ jobs:
           cmake --install build --prefix "$PWD/install"
           # Single shared form: exactly one runtime library, no static internals.
           test -f "$PWD/install/lib/libfast_gdb_runtime.so"
+          readelf -d "$PWD/install/lib/libfast_gdb_runtime.so" | grep -F 'Library soname: [libfast_gdb_runtime.so.3]'
           if ls "$PWD"/install/lib/libfast_gdb_{geometry,common,internal,curve_gdal}.* 2>/dev/null; then
             echo "single-shared form must not install internal static libraries"
             exit 1

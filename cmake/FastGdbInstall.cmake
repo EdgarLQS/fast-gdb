@@ -60,9 +60,9 @@ else()
 endif()
 
 if(TARGET fast_gdb_runtime)
-    # Release 1.0.1 changes the Reader layout. Keep the binary major independent
+    # Release 1.1.0 changes QueryRequest and curve options. Keep the binary major independent
     # of the distribution version, including Mach-O compatibility/current versions.
-    set(_fast_gdb_abi 2)
+    set(_fast_gdb_abi 3)
     # Windows loaders ignore SOVERSION. Keep the DLL and import library distinct.
     if(WIN32)
         set_target_properties(fast_gdb_runtime PROPERTIES OUTPUT_NAME "fast_gdb_runtime-${_fast_gdb_abi}")
