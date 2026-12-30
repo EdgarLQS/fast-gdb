@@ -91,6 +91,12 @@ jobs:
           ctest --test-dir build-windows --output-on-failure
           -R 'full\.(WindowsMmapIoTest|SpatialQueryAdaptiveTest)\.'
 
+      - name: Verify sequential scans without memory mapping
+        shell: msys2 {0}
+        env:
+          FAST_GDB_WINDOWS_MMAP: '0'
+        run: ctest --test-dir build-windows --no-tests=error --output-on-failure -R 'SyntheticTest.EndToEndRecords'
+
       - name: Restore reusable 1M and 10M point fixtures
         uses: actions/cache@v4
         with:

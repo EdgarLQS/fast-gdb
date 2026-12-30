@@ -356,6 +356,19 @@ TEST(SyntheticTest, EndToEndRecords) {
     ASSERT_TRUE(parser.parse_fields());
     ASSERT_TRUE(parser.parse_records());
 
+    size_t visited = 0;
+    const auto scanned = parser.sequential_scan([&](RowSlot fid, const FieldRef* row, int count) {
+        EXPECT_EQ(fid, visited);
+        EXPECT_EQ(count, 2);
+        if (count != 2) return false;
+        EXPECT_EQ(row[1].is_null, fid == 1);
+        if (fid == 0) { EXPECT_EQ(row[1].as_i32(), 100); }
+        ++visited;
+        return true;
+    });
+    EXPECT_EQ(scanned, 2u);
+    EXPECT_EQ(visited, 2u);
+
     // 5. 验证字段 schema
     const auto& fields = parser.fields();
     ASSERT_EQ(fields.size(), 2u);

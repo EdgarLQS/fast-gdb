@@ -618,6 +618,12 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
     // A zero-padding match is final. Only ambiguous padded layouts need a
     // saved copy while the parser checks other nullable bitmap widths.
     std::vector<FieldRef> best_refs;
+    // Keep read-ahead local to this scan. Never cache bytes across opens or
+    // let an unrelated read error invalidate an otherwise readable record.
+    constexpr size_t window_size = 256U * 1024U;
+    std::vector<uint8_t> window;
+    uint64_t window_begin = 0;
+    size_t window_bytes = 0;
     uint64_t scanned = 0;
 
     for (size_t active_index = 0;
@@ -641,14 +647,37 @@ uint64_t GdbTableParser::sequential_scan(ScanCallback callback) {
             if (cursor + blob_length > file_end) break;
             record_end = cursor + blob_length;
         } else if (fd_ >= 0) {
-            // fd path: read blob into row_buffer_
-            uint8_t len_buf[4];
-            if (!read_at(offset, len_buf, sizeof(len_buf))) break;
-            std::memcpy(&blob_length, len_buf, sizeof(blob_length));
-            if (offset + 4 + blob_length > file_size_) break;
-            if (row_buffer_.size() < blob_length) row_buffer_.resize(blob_length);
-            if (!read_at(offset + 4, row_buffer_.data(), blob_length)) break;
-            cursor = row_buffer_.data();
+            const size_t remaining = file_size_ - static_cast<size_t>(offset);
+            if (remaining < 4) break;
+            if (offset < window_begin || offset - window_begin + 4 > window_bytes) {
+                window_bytes = 0;
+                window_begin = offset;
+                // Avoid reading a full block for an isolated or reordered row.
+                if (active_index + 1 < active_feature_count()) {
+                    const auto next = feature_offset(active_feature_fid_at(active_index + 1));
+                    if (next > offset && next - offset < window_size) {
+                        const size_t bytes = (std::min)(remaining, window_size);
+                        if (window.size() < bytes) window.resize(bytes);
+                        if (read_at(offset, window.data(), bytes)) window_bytes = bytes;
+                    }
+                }
+            }
+            const size_t pos = static_cast<size_t>(offset - window_begin);
+            if (window_bytes) {
+                std::memcpy(&blob_length, window.data() + pos, 4);
+            } else if (!read_at(offset, &blob_length, 4)) {
+                break;
+            }
+            if (blob_length > remaining - 4) break;
+            if (window_bytes && blob_length <= window_bytes - pos - 4) {
+                cursor = window.data() + pos + 4;
+            } else {
+                // A record can straddle the window or exceed it entirely.
+                if (row_buffer_.empty() || row_buffer_.size() < blob_length)
+                    row_buffer_.resize(blob_length ? blob_length : 1);
+                if (!read_at(offset + 4, row_buffer_.data(), blob_length)) break;
+                cursor = row_buffer_.data();
+            }
             record_end = cursor + blob_length;
         } else {
             break;
