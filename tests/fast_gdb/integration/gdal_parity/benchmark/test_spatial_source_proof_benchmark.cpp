@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-#include <sys/resource.h>
+#include "benchmark_peak_rss.h"
 
 #include "gdal_priv.h"
 #include "ogrsf_frmts.h"
@@ -113,16 +113,6 @@ Backend selected_backend() {
     if (value == "fast") return Backend::Fast;
     if (value == "gdal") return Backend::Gdal;
     return Backend::Both;
-}
-
-uint64_t process_peak_rss_bytes() {
-    rusage usage{};
-    if (getrusage(RUSAGE_SELF, &usage) != 0) return 0;
-#if defined(__APPLE__)
-    return static_cast<uint64_t>(usage.ru_maxrss);
-#else
-    return static_cast<uint64_t>(usage.ru_maxrss) * 1024U;
-#endif
 }
 
 double percentile(std::vector<double> values, double fraction) {
@@ -318,7 +308,7 @@ void run_cold_matrix(const std::string& path, const std::string& layer,
                            oracle.fids.size());
     }
     std::printf("peak_rss_bytes=%llu\n",
-                static_cast<unsigned long long>(process_peak_rss_bytes()));
+                static_cast<unsigned long long>(benchmark_metrics::peak_rss_bytes()));
 }
 
 void run_warm_matrix(const std::string& path, const std::string& layer,
@@ -360,7 +350,7 @@ void run_warm_matrix(const std::string& path, const std::string& layer,
         verify_fast(benchmark, sample, oracle, backend == Backend::Both);
     }
     std::printf("peak_rss_bytes=%llu\n",
-                static_cast<unsigned long long>(process_peak_rss_bytes()));
+                static_cast<unsigned long long>(benchmark_metrics::peak_rss_bytes()));
 }
 
 struct BenchmarkConfig {

@@ -50,9 +50,9 @@ jobs:
 
       - name: Install identical benchmark harness in baseline
         shell: msys2 {0}
-        run: >-
-          cp tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp
-          baseline/tests/fast_gdb/integration/gdal_parity/benchmark/test_spatial_benchmark.cpp
+        run: |
+          dir=tests/fast_gdb/integration/gdal_parity/benchmark
+          cp "$dir"/{test_spatial_benchmark.cpp,test_spatial_source_proof_benchmark.cpp,test_attribute_plan_benchmark.cpp,benchmark_peak_rss.h} "baseline/$dir/"
 
       - name: Configure current Windows Release build
         shell: msys2 {0}
