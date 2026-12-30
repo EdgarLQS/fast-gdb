@@ -3,6 +3,9 @@
 #include "file_stamp.h"
 #include <algorithm>
 #include <cmath>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <sys/mman.h>
 #include <unistd.h>
@@ -44,6 +47,8 @@ bool SpatialSourceIndex::read(ObjectId page, std::vector<uint8_t>& buffer) const
 }
 
 SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, const SpatialSourceInput& source) {
+    using Clock = std::chrono::steady_clock;
+    const auto started = Clock::now();
     SpatialSourceBuildResult result;
     if (!source.source_stable || !source.read_bounds || !source.scan_source) {
         result.reason = "source callbacks unavailable"; return result;
@@ -123,6 +128,7 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
             }
             id = integer(page.data(), trailer.object_id_size);
         }
+        const auto scan_start = Clock::now();
         if (!source.scan_source([&](RowSlot fid, const std::optional<GdbBbox>& bounds) {
                 return builder.observe_source(fid, bounds);
             })) {
@@ -131,6 +137,7 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
                 result.reason += ": " + builder.failure_reason();
             return result;
         }
+        const auto scan_end = Clock::now();
         index->directory_ = builder.finish();
         if (!index->directory_) {
             result.pages_read = pages_read;
@@ -147,6 +154,12 @@ SpatialSourceBuildResult SpatialSourceIndex::build(const std::string& path, cons
         result.state = SpatialSourceDirectoryBuilder::State::Ready;
         result.pages_read = pages_read;
         result.index = std::move(index);
+        if (const char* trace = std::getenv("FAST_GDB_TRACE_PROOF"); trace && *trace == '1') {
+            using Ms = std::chrono::duration<double, std::milli>;
+            std::fprintf(stderr, "proof rows=%zu index_ms=%.2f scan_validate_ms=%.2f finish_ms=%.2f\n",
+                         source.active_rows, Ms(scan_start - started).count(),
+                         Ms(scan_end - scan_start).count(), Ms(Clock::now() - scan_end).count());
+        }
     } catch (const std::bad_alloc&) {
         result.state = SpatialSourceDirectoryBuilder::State::BudgetExceeded;
         result.reason = "source directory allocation failed";

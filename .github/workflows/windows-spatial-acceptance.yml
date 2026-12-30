@@ -124,6 +124,34 @@ jobs:
             throw "RAMMap cache-clear initialization returned exit code $LASTEXITCODE"
           }
 
+      - name: Diagnose 10M cold mmap on both revisions before the performance gate
+        shell: pwsh
+        env:
+          FAST_GDB_RUN_SPATIAL_BENCHMARKS: '1'
+          FAST_GDB_BENCHMARK_MODE: fresh-open
+          FAST_GDB_BENCHMARK_STRICT_COLD: '1'
+          FAST_GDB_BENCHMARK_CASE: coverage_01pct
+          FAST_GDB_BENCHMARK_TRIALS: '5'
+          FAST_GDB_WINDOWS_MMAP: '1'
+          FAST_GDB_TABLX_CACHE: '0'
+          FAST_GDB_TRACE_PROOF: '1'
+          FAST_GDB_SPATIAL_PROFILE: '1'
+        run: |
+          $dir = 'test_data/spatial_matrix/windows/point_10m'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $path = "$dir/point_10m.gdb"
+          if (!(Test-Path $path)) {
+            & ./build-windows/bin/generate_large_gdb.exe --count 10000000 --geometry point --distribution uniform --output $path
+            if ($LASTEXITCODE) { throw "Fixture generation failed" }
+          }
+          $env:FAST_GDB_BENCHMARK_PATH = (Resolve-Path $path).Path
+          $env:FAST_GDB_BENCHMARK_CACHE_CLEAR_COMMAND = (Resolve-Path tools/rammap/clear-file-cache.cmd).Path
+          foreach ($root in @('baseline', '.')) {
+            $env:FAST_GDB_BENCHMARK_LABEL = git -C $root rev-parse HEAD
+            & "$root/build-windows/bin/gdb_tutorial_test_runner.exe" --gtest_filter=SpatialDensityBenchmark.DensityMatrixConfigured
+            if ($LASTEXITCODE) { throw "Cold comparison failed for $root" }
+          }
+
       - name: Run Windows Release acceptance matrix
         shell: pwsh
         run: |
