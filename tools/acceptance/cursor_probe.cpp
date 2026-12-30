@@ -12,7 +12,9 @@ using namespace explorgdb;
 using Clock = std::chrono::steady_clock;
 
 int main(int argc, char** argv) try {
-    if (argc != 13) return 2;
+    if (argc != 13 && argc != 14) return 2;
+    const auto repeats = argc == 14 ? std::stoull(argv[13]) : 1ULL;
+    if (!repeats || repeats > 10000) return 2;
     QueryRequest q;
     const std::string kind = argv[3];
     if (kind == "A") q.kind = QueryKind::SequentialScan;
@@ -29,6 +31,7 @@ int main(int argc, char** argv) try {
     q.limit = std::stoull(argv[10]);
     const size_t page = std::stoull(argv[11]);
     const std::string mode = argv[12];
+    if (argc == 14 && mode != "page" && mode != "atx-page") return 2;
     const bool audit = mode == "geometry-audit";
     if (audit) {
         if (kind != "A" || page || q.limit || q.offset) return 2;
@@ -75,32 +78,39 @@ int main(int argc, char** argv) try {
     }
     if (stream) return stream_probe::run(engine, q, page);
 
-    std::vector<RowSlot> ids;
-    ids.reserve(page);
-    QueryFeature row;
-    const auto start = Clock::now();
-    auto cursor = (mode == "forward" || mode == "page" || mode == "atx-page") ? engine.open_forward_cursor(q) : engine.open_cursor(q);
-    const auto opened = Clock::now();
-    const auto& result = cursor.query_result();
-    if (result.status != QueryStatus::Ok) {
-        std::cerr << result.error;
-        return 4;
-    }
-    const auto capacity = result.matched_fids.capacity();
-    const auto size = result.matched_fids.size();
-    bool found = cursor.next(row);
-    const auto first = Clock::now();
-    if (found) ids.push_back(row.fid);
-    while (ids.size() < page && cursor.next(row)) ids.push_back(row.fid);
-    const auto end = Clock::now();
-    if ((q.limit && cursor.next(row)) || !cursor.error().empty()) return 5;
-    auto ms = [start](Clock::time_point t) {
-        return std::chrono::duration<double, std::milli>(t - start).count();
+    const auto run = [&]() -> int {
+        std::vector<RowSlot> ids;
+        ids.reserve(page);
+        QueryFeature row;
+        const auto start = Clock::now();
+        auto cursor = (mode == "forward" || mode == "page" || mode == "atx-page") ? engine.open_forward_cursor(q) : engine.open_cursor(q);
+        const auto opened = Clock::now();
+        const auto& result = cursor.query_result();
+        if (result.status != QueryStatus::Ok) {
+            std::cerr << result.error;
+            return 4;
+        }
+        const auto capacity = result.matched_fids.capacity();
+        const auto size = result.matched_fids.size();
+        bool found = cursor.next(row);
+        const auto first = Clock::now();
+        if (found) ids.push_back(row.fid);
+        while (ids.size() < page && cursor.next(row)) ids.push_back(row.fid);
+        const auto end = Clock::now();
+        if ((q.limit && cursor.next(row)) || !cursor.error().empty()) return 5;
+        auto ms = [start](Clock::time_point t) {
+            return std::chrono::duration<double, std::milli>(t - start).count();
+        };
+        std::cout << result.execution_path << ' ' << ms(opened) << ' ' << ms(first)
+                  << ' ' << ms(end) << ' ' << size << ' ' << capacity * sizeof(RowSlot)
+                  << ' ' << result.combined_metrics.final_match_count << '\n';
+        for (auto id : ids) std::cout << id + 1 << '\n';
+        return 0;
     };
-    std::cout << result.execution_path << ' ' << ms(opened) << ' ' << ms(first)
-              << ' ' << ms(end) << ' ' << size << ' ' << capacity * sizeof(RowSlot)
-              << ' ' << result.combined_metrics.final_match_count << '\n';
-    for (auto id : ids) std::cout << id + 1 << '\n';
+    for (unsigned long long i = 0; i < repeats; ++i) {
+        const int status = run();
+        if (status) return status;
+    }
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
