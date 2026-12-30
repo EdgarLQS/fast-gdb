@@ -741,7 +741,12 @@ TEST(PolygonTopologyContract, IsolatedVertexContactsPreserveHoleOwnership) {
     EXPECT_FALSE(reader.build({outer, square(20, 0, 25, 20)}).valid());
     EXPECT_FALSE(reader.build({outer, {{0, 0}, {5, 5}, {25, 6}}}).valid());
     EXPECT_FALSE(reader.build({outer, {{0, 0}, {5, 5}, {20, 0}}}).valid());
-    EXPECT_FALSE(reader.build({outer, adjacent, square(25, 25, 30, 30)}).valid());
+    ASSERT_TRUE(reader.build({outer, adjacent, square(25, 25, 30, 30)}).valid());
+    ASSERT_TRUE(reader.build({outer, {{0, 0}, {10, -2}, {20, 0}, {10, -5}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {10, 2}, {20, 0}, {10, 5}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {10, 2}, {20, 0}, {10, -5}}}).valid());
+    EXPECT_FALSE(reader.build({outer, {{0, 0}, {4, 6}, {10, 10}},
+                                      {{10, 10}, {14, 16}, {20, 20}}}).valid());
     EXPECT_FALSE(reader.build({outer, {{0, 5}, {2, 4}, {2, 6}}}).valid());
 }
 

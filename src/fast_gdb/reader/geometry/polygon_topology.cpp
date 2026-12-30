@@ -148,6 +148,26 @@ bool same_ring(const PointSequence& lhs, const PointSequence& rhs) {
 // Keep edges in source order so the first reported topology error is stable.
 // The inclusive boxes only prune disjoint ranges; the original integer
 // predicate still decides contacts, overlaps and crossings.
+// Each incidence is visited four times. Test the two outgoing edges
+// once and reject alternating rays (a crossing at a common vertex).
+struct Contacts {
+    const PointSequence& left;
+    size_t count = 0;
+
+    bool crosses(const GridPoint& a, const GridPoint& b,
+                 const PointSequence& right, size_t j) const {
+        const auto i = static_cast<size_t>(&a - left.data());
+        const auto& prev = left[i ? i - 1 : left.size() - 1];
+        const auto in_sector = [&](const GridPoint& ray) {
+            const bool after = orientation(a, prev, ray) > 0;
+            const bool before = orientation(a, ray, b) > 0;
+            return orientation(a, prev, b) > 0 ? after && before : after || before;
+        };
+        return in_sector(right[j ? j - 1 : right.size() - 1]) !=
+               in_sector(right[(j + 1) % right.size()]);
+    }
+};
+
 class EdgeRanges {
     static constexpr size_t leaf_size = 12;
     struct Node {
@@ -196,7 +216,7 @@ public:
 
     SegmentRelation first_contact(const GridPoint& a, const GridPoint& b,
                                   size_t start, bool skip_closing,
-                                  const GridPoint** contact = nullptr) const {
+                                  Contacts* contact = nullptr) const {
         SegmentRelation found = SegmentRelation::Disjoint;
         const auto check = [&](size_t j) {
             const auto next = (j + 1) % points_.size();
@@ -208,16 +228,16 @@ public:
                 std::max(a.y,b.y) < std::min(c.y,d.y) ||
                 std::max(c.y,d.y) < std::min(a.y,b.y)) return true;
             found = segment_relation(a, b, c, d);
-            // Ignore only incidences of the same shared endpoint. Continue
-            // visiting edges so a later crossing or shared edge cannot hide.
-            if (contact && found == SegmentRelation::Touch) {
-                const GridPoint* vertex = nullptr;
-                if (same_xy(a, c) || same_xy(a, d)) vertex = &a;
-                else if (same_xy(b, c) || same_xy(b, d)) vertex = &b;
-                if (vertex && (!*contact || same_xy(**contact, *vertex))) {
-                    *contact = vertex;
-                    found = SegmentRelation::Disjoint;
+            if (contact && found == SegmentRelation::Touch &&
+                (same_xy(a,c) || same_xy(a,d) || same_xy(b,c) || same_xy(b,d))) {
+                if (same_xy(a,c)) {
+                    if (contact->crosses(a, b, points_, j)) {
+                        found = SegmentRelation::Cross;
+                        return false;
+                    }
+                    ++contact->count;
                 }
+                found = SegmentRelation::Disjoint;
             }
             return found == SegmentRelation::Disjoint;
         };
@@ -258,7 +278,7 @@ TopologyStatus validate_self(RingModel& ring) {
 }
 
 TopologyStatus validate_pair(const RingModel& lhs, const RingModel& rhs,
-                             const GridPoint** contact) {
+                             Contacts* contact) {
     if (lhs.bbox.disjoint(rhs.bbox)) return TopologyStatus::Valid;
     if (same_ring(lhs.points, rhs.points))
         return TopologyStatus::DuplicateRing;
@@ -416,22 +436,18 @@ PolygonTopologyResult PolygonTopologyBuilder::build(
         result.model.rings.push_back(std::move(ring));
     }
 
-    // Only isolated contacts of simple rings are supported. In particular,
-    // do not allow a chain of touching holes to disconnect the interior.
-    std::vector<uint8_t> touched;
+    struct Pair { size_t a, b, count; };
+    std::vector<Pair> contacts;
     for (size_t i = 0; i < result.model.rings.size(); ++i) {
         for (size_t j = i + 1; j < result.model.rings.size(); ++j) {
-            const GridPoint* contact = nullptr;
+            Contacts contact{result.model.rings[i].points};
             const bool allow = !options_.reject_touching_rings &&
-                options_.validate_self_intersections &&
-                (touched.empty() || (!touched[i] && !touched[j]));
+                               options_.validate_self_intersections;
             const auto status = validate_pair(result.model.rings[i],
                                               result.model.rings[j],
                                               allow ? &contact : nullptr);
-            if (contact && status == TopologyStatus::Valid) {
-                if (touched.empty()) touched.resize(result.model.rings.size());
-                touched[i] = touched[j] = 1;
-            }
+            if (contact.count && status == TopologyStatus::Valid)
+                contacts.push_back({i, j, contact.count});
             if (status == TopologyStatus::Valid) continue;
             result.status = status;
             result.diagnostic = "rings " + std::to_string(i) + " and " +
@@ -452,9 +468,26 @@ PolygonTopologyResult PolygonTopologyBuilder::build(
             if (!candidate.bbox.contains(child.bbox) ||
                 abs_area(candidate) <= abs_area(child))
                 continue;
-            auto location = point_in_ring(child.points.front(), candidate);
-            if (location == PointRingLocation::Boundary && child.points.size() > 1)
-                location = point_in_ring(child.points[1], candidate);
+            const auto& p = child.points.front();
+            auto location = point_in_ring(p, candidate);
+            if (location == PointRingLocation::Boundary) {
+                // Even every vertex of a separate shell can lie on the
+                // boundary of a concavity. Classify its outgoing edge
+                // locally, without rounding a midpoint to the grid.
+                const auto& v = candidate.points;
+                for (size_t k = 0; k < v.size(); ++k) {
+                    if (!same_xy(v[k], p)) continue;
+                    const auto& a = v[k ? k - 1 : v.size() - 1];
+                    const auto& b = v[(k + 1) % v.size()];
+                    const int sign = candidate.signed_area2 > 0 ? 1 : -1;
+                    const bool left = sign * orientation(a, p, child.points[1]) > 0;
+                    const bool right = sign * orientation(p, b, child.points[1]) > 0;
+                    const bool inside = sign * orientation(a, p, b) > 0
+                        ? left && right : left || right;
+                    location = inside ? PointRingLocation::Inside : PointRingLocation::Outside;
+                    break;
+                }
+            }
             if (location != PointRingLocation::Inside)
                 continue;
             const long double area = abs_area(candidate);
@@ -482,6 +515,34 @@ PolygonTopologyResult PolygonTopologyBuilder::build(
                 static_cast<size_t>(cursor)].parent;
         }
         result.model.rings[i].depth = depth;
+    }
+
+    // Different polygon components may meet at several vertices. Within
+    // one shell, conservatively reject contact cycles cutting off interior.
+    if (!contacts.empty()) {
+        std::vector<size_t> roots(result.model.rings.size());
+        for (size_t i = 0; i < roots.size(); ++i) roots[i] = i;
+        const auto root = [&](size_t i) {
+            while (roots[i] != i) {
+                roots[i] = roots[roots[i]];
+                i = roots[i];
+            }
+            return i;
+        };
+        const auto owner = [&](size_t i) {
+            const auto& ring = result.model.rings[i];
+            return ring.depth % 2 ? static_cast<size_t>(ring.parent) : i;
+        };
+        for (const auto& pair : contacts) {
+            if (owner(pair.a) != owner(pair.b)) continue;
+            const auto a = root(pair.a), b = root(pair.b);
+            if (a == b || pair.count > 1) {
+                result.status = TopologyStatus::TouchingRings;
+                result.diagnostic = "contact cycle within polygon";
+                return result;
+            }
+            roots[a] = b;
+        }
     }
 
     for (size_t i = 0; i < result.model.rings.size(); ++i) {
