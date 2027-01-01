@@ -2,10 +2,14 @@
 
 #include "projected_scan.h"
 #include "integer_block.h"
+#include "query_engine.h"
 #include "query_where_internal.h"
 
 #include <algorithm>
+#include <exception>
 #include <functional>
+#include <memory>
+#include <string>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -51,6 +55,21 @@ public:
         active_ += std::min(skip_, end_ - active_);
     }
 
+    void set_index(const std::string& path, int64_t value, size_t slots,
+                   std::shared_ptr<const AttributeValueQueryContext> context) {
+        probe_ = [path, value, slots, context = std::move(context)](
+                std::vector<RowSlot>& rows, AttributeIndexQueryMetrics& metrics) {
+            try {
+                GdbAttributeIndexParser index(path, FieldType::Int32);
+                index.set_value_context(context);
+                return index.query_double_direct(static_cast<double>(value), AttrOp::Eq,
+                                                 slots, rows, &metrics);
+            } catch (const std::exception&) {
+                return false;
+            }
+        };
+    }
+
     void reuse_numeric_projection(const std::vector<size_t>& fields, const GdbTableParser& table) {
         if (direct_ || fields.size() != 1 || fields != expression_.referenced_field_indexes()) return;
         const auto type = table.fields()[fields.front()].type;
@@ -77,7 +96,20 @@ public:
 
     const char* path() const noexcept { return direct_ ? "where:oid-range" : integers_ ? "where:forward-int32" : "where:forward"; }
 
+    // Probe once, on first demand. Only publish fully validated candidates,
+    // then re-evaluate the original predicate in logical row order.
+    void start_index(QueryResult& result) {
+        if (!probe_) return;
+        auto lookup = std::exchange(probe_, nullptr);
+        std::vector<RowSlot> rows;
+        if (lookup(rows, result.attribute_index_metrics)) {
+            indexed_.emplace(std::move(rows));
+            result.execution_path = "where:forward-atx-int32";
+        }
+    }
+
     bool finished(size_t active_count) const noexcept {
+        if (indexed_) active_count = indexed_->size();
         return (direct_ && active_ >= end_) || (limit_ && emitted_ == limit_) ||
                (position_ == selected_.size() && active_ >= active_count);
     }
@@ -100,7 +132,7 @@ public:
                 ++emitted_;
                 return Step::Match;
             }
-            const size_t total = table.active_feature_count();
+            const size_t total = indexed_ ? indexed_->size() : table.active_feature_count();
             if (active_ >= total) return Step::End;
             if (cancel && cancel()) return Step::Cancelled;
 
@@ -109,7 +141,8 @@ public:
             const size_t count = std::min(target, total - active_);
             candidates_.clear();
             for (size_t i = 0; i < count; ++i)
-                candidates_.push_back(table.active_feature_fid_at(active_ + i));
+                candidates_.push_back(indexed_ ? (*indexed_)[active_ + i]
+                                               : table.active_feature_fid_at(active_ + i));
             auto status = filter(cancel);
             if (status == Step::ReadError && count > 1) {
                 // A speculative read beyond the requested page may fail.
@@ -173,6 +206,8 @@ private:
     }
 
     struct Cached { RowSlot fid; ProjectedScan::RowLayout layout; FieldValue value; };
+    std::function<bool(std::vector<RowSlot>&, AttributeIndexQueryMetrics&)> probe_;
+    std::optional<std::vector<RowSlot>> indexed_;
     std::optional<size_t> column_;
     std::vector<Cached> cache_;
     std::vector<RowSlot> candidates_, selected_, pending_;

@@ -4,17 +4,53 @@
 #include "query_engine.h"
 #include "query_engine_internal.h"
 #include "forward_where.h"
+#include "attribute_index_binding.h"
+#include "gdb_attribute_value_cache.h"
+#include "gdb_catalog.h"
 #include "cursor_fids.h"
 
 #include "explorgdb_constants.h"
 
 #include <algorithm>
+#include <exception>
 #include <functional>
+#include <limits>
 #include <sstream>
 #include <utility>
 
 namespace explorgdb {
 namespace {
+
+// Only direct, unambiguous Int32 equality can use this shortcut.
+std::string integer_index_path(const GdbCatalog& catalog, uint32_t table_id,
+                               const GdbTableParser& table, const IntegerPredicate& p) {
+    if (p.op != AttrOp::Eq || p.literals.size() != 1 ||
+        p.literals.front() < std::numeric_limits<int32_t>::min() ||
+        p.literals.front() > std::numeric_limits<int32_t>::max() ||
+        table.fields().at(p.field).type != FieldType::Int32) return {};
+    std::vector<IndexEntry> metadata;
+    if (!catalog.read_index_metadata(table_id, metadata)) return {};
+    for (const auto& entry : metadata) {
+        if (!detail::ascii_iequals(entry.column_name, table.fields()[p.field].name))
+            continue;
+        FieldType type{};
+        size_t field = 0;
+        if (detail::resolve_direct_index_field(metadata, entry.name, table.fields(), type, field)
+                != detail::DirectIndexBinding::Bound || field != p.field) continue;
+        const auto* atx = catalog.find_atx(table_id, entry.name);
+        if (atx) return catalog.path() + "/" + atx->filename;
+    }
+    return {};
+}
+
+// Do not charge a one-off scan for proving every index entry. A new literal
+// can still reuse a validated directory for the exact same source generation.
+bool directory_ready(const std::string& path, const detail::AttributeValueQueryContext& context) {
+    TablxCacheKey identity;
+    detail::AttributeDirectoryKey key;
+    return context.cache && TablxCache::make_key(path, identity) &&
+           context.key(identity, key) && context.cache->get(key);
+}
 
 bool has_invalid_execution_path(const QueryResult& result) {
     static const std::string suffix = ":invalid";
@@ -345,6 +381,7 @@ private:
 
     bool next_fid(RowSlot& fid) {
         if (where_) {
+            where_->start_index(query_result_);
             using Step = detail::ForwardWhere::Step;
             const auto step = where_->next(*table_, cancel_requested_, fid);
             if (step == Step::Match) return true;
@@ -550,8 +587,26 @@ FeatureCursor QueryEngine::open_cursor_impl(const QueryRequest& request, bool fo
         if (where) {
             auto expression = prepare_where(request.where_clause, &result.query_preparation_cache_hit);
             if (!expression.valid()) return reject(QueryStatus::InvalidRequest, expression.error().c_str());
+            // Keep paged, resumable and cancellable reads streaming. Bound
+            // temporary FID storage even if every row has the same value.
+            const bool repeated = result.query_preparation_cache_hit;
+            const auto cache = catalog_.attribute_value_cache();
+            const bool probe = !after && !request.offset && !request.limit &&
+                !request.cancel_requested && (repeated || (cache && cache->entries())) &&
+                parser_->feature_count() <= detail::AttributeValueCache::kMaxBytes / sizeof(RowSlot);
+            const auto predicate = probe ? expression.integer_predicate() : std::nullopt;
             stream = std::make_unique<detail::ForwardWhere>(
                 std::move(expression), *parser_, request.offset, request.limit, after ? forward_offset : 0);
+            if (predicate) {
+                const auto path = integer_index_path(catalog_, resolved_.id, *parser_, *predicate);
+                if (!path.empty()) {
+                    auto context = make_value_context(predicate->field, false, true);
+                    if (context && (repeated || directory_ready(path, *context))) {
+                        stream->set_index(path, predicate->literals.front(),
+                            static_cast<size_t>(parser_->feature_count()), std::move(context));
+                    }
+                }
+            }
             if (!request.include_geometry && !request.profile_feature_reads && request.field_projection)
                 stream->reuse_numeric_projection(*request.field_projection, *parser_);
         }

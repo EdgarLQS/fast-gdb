@@ -61,7 +61,11 @@ struct FastCursor final : detail::CursorState {
 
     Result<std::optional<Feature>> read_next() override {
         explorgdb::QueryFeature row;
-        if (cursor.next(row)) {
+        const bool available = cursor.next(row);
+        // The lazy WHERE probe chooses its actual path during prefetch.
+        if (!query_report.feature_count)
+            query_report.execution_path = cursor.query_result().execution_path;
+        if (available) {
             auto feature = map_feature(std::move(row), *layer_state->snapshot, source.layer);
             if (!feature) return feature.error();
             return std::optional<Feature>{std::move(feature).value()};

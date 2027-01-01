@@ -29,6 +29,82 @@ namespace {
 
 using namespace fast_gdb::unified;
 
+TEST(UnifiedFastFacadeTest, IntegerEqualityUsesValidatedIndexAndKeepsStreamingGuards) {
+    OpenOptions options;
+    options.backend = BackendPreference::FastOnly;
+    auto dataset = Dataset::open(explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb").string(), options);
+    ASSERT_TRUE(dataset) << dataset.error().message;
+    auto layer = dataset.value().open_layer("roads");
+    ASSERT_TRUE(layer) << layer.error().message;
+
+    Query q;
+    q.include_geometry = false;
+    q.projected_fields = {"name"};
+    const auto check = [&](const char* filter, const char* path, Fid expected) {
+        SCOPED_TRACE(filter);
+        q.attribute_filter = filter;
+        auto cursor = layer.value().open_cursor(q);
+        ASSERT_TRUE(cursor) << cursor.error().message;
+        EXPECT_EQ(cursor.value().query_report().execution_path, path);
+        if (expected) {
+            auto row = cursor.value().next();
+            ASSERT_TRUE(row && row.value());
+            EXPECT_EQ(row.value()->fid, expected);
+        }
+        auto end = cursor.value().next();
+        ASSERT_TRUE(end) << end.error().message;
+        EXPECT_FALSE(end.value());
+    };
+    check("road_id = 3", "where:forward-int32", 3);
+    check("road_id = 3", "where:forward-atx-int32", 3);
+    check("road_id = 6", "where:forward-atx-int32", 6);
+    check("road_id = 700", "where:forward-atx-int32", 0);
+    q.limit = 1;
+    check("road_id = 3", "where:forward-int32", 3);
+    q.limit = 0;
+    q.offset = 1;
+    check("road_id = 3", "where:forward-int32", 0);
+    q.offset = 0;
+    q.cancel_requested = [] { return false; };
+    check("road_id = 3", "where:forward-int32", 3);
+}
+
+TEST(UnifiedFastFacadeTest, DamagedIntegerIndexFallsBackWithoutDroppingMatches) {
+    namespace fs = std::filesystem;
+    const auto source = explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb");
+    const auto copy = fs::temp_directory_path() / ("fast_gdb_bad_atx_" +
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".gdb");
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{copy};
+    fs::copy(source, copy, fs::copy_options::recursive);
+    fs::resize_file(copy / "a0000000d.idx_road_id.atx", 1);
+
+    OpenOptions options;
+    options.backend = BackendPreference::FastOnly;
+    auto dataset = Dataset::open(copy.u8string(), options);
+    ASSERT_TRUE(dataset) << dataset.error().message;
+    auto layer = dataset.value().open_layer("roads");
+    ASSERT_TRUE(layer) << layer.error().message;
+    Query q;
+    q.attribute_filter = "road_id = 4";
+    {
+        auto first = layer.value().open_cursor(q);
+        ASSERT_TRUE(first) << first.error().message;
+    }
+    auto cursor = layer.value().open_cursor(q);
+    ASSERT_TRUE(cursor) << cursor.error().message;
+    EXPECT_EQ(cursor.value().query_report().execution_path, "where:forward-int32");
+    auto row = cursor.value().next();
+    ASSERT_TRUE(row && row.value());
+    EXPECT_EQ(row.value()->fid, 4);
+    auto end = cursor.value().next();
+    ASSERT_TRUE(end && !end.value());
+}
+
 TEST(UnifiedFastFacadeTest, FastWhereUsesForwardPages) {
     OpenOptions options;
     options.backend = BackendPreference::FastOnly;
