@@ -380,3 +380,25 @@ TEST(AttributeValueKeyTest, ValidatedTypedDirectoriesKeepExactV1V2ResultsAcrossU
         EXPECT_EQ(source.counts.load(), 1U);
     }
 }
+
+TEST(AttributeValueKeyTest, SinglePassLeafBoundsCoverDenseAndSparseUnorderedKeys) {
+    for (size_t slots : {6U, 20U}) for (bool reverse : {false, true}) {
+        SCOPED_TRACE(slots);
+        SCOPED_TRACE(reverse);
+        StringSource source("leaf_bounds", false, 0, 1, FieldType::Int64, reverse);
+        source.context->scan_values = [&](const auto& callback) {
+            return source.context->read_values({0, 1, 2, 3, 4, 5}, callback);
+        };
+        GdbAttributeIndexParser parser(source.index, FieldType::Int64);
+        parser.set_value_context(source.context);
+        for (size_t i = 0; i < source.values.size(); ++i) {
+            std::vector<RowSlot> rows;
+            AttributeIndexQueryMetrics metrics;
+            ASSERT_TRUE(parser.query_int64_direct(std::stoll(source.values[i]),
+                AttrOp::Eq, slots, rows, &metrics));
+            EXPECT_EQ(metrics.validated_directory_hit, i != 0);
+            EXPECT_EQ(rows, std::vector<RowSlot>{i});
+        }
+        EXPECT_EQ(source.reads.load(), 6U);
+    }
+}

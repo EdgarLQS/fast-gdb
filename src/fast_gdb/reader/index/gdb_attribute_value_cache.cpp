@@ -465,7 +465,10 @@ bool query_validated_attribute_directory(const std::string& path, const TablxCac
             range.page = id;
             range.count = static_cast<uint32_t>(count);
             range.ordered_values = true;
-            std::string previous;
+            // Slots are written once. Sparse storage is reserved for every
+            // possible entry above, so views remain valid through this leaf.
+            std::string_view previous, lower, upper;
+            std::string key;
             for (size_t i = 0; i < count; ++i) {
                 const auto oid = integer(page.data() + header + i * oid_size, oid_size);
                 if (!oid || oid > slots) return fail_build(AttributeValueDirectory::State::Invalid);
@@ -474,32 +477,33 @@ bool query_validated_attribute_directory(const std::string& path, const TablxCac
                 if (seen[static_cast<size_t>(fid / 64)] & bit) return fail_build(AttributeValueDirectory::State::Invalid);
                 seen[static_cast<size_t>(fid / 64)] |= bit;
                 max_oid = std::max(max_oid, oid);
-                std::string key;
                 if (!context->index_value || !context->index_value(
                         page.data() + values_offset + i * trailer.value_size,
                         trailer.value_size, key)) return fail_build(AttributeValueDirectory::State::Invalid);
-                if (i) {
-                    const int order = std::string_view(key).compare(previous);
-                    if (order < 0) range.ordered_values = false;
-                }
-                const std::string prefix(key.substr(0, AttributeValueDirectory::kPrefixBytes));
-                const bool truncated = key.size() > prefix.size();
-                if (i == 0 || prefix < range.lower) range.lower = prefix;
-                if (i == 0 || prefix > range.upper) {
-                    range.upper = prefix;
-                    range.upper_truncated = truncated;
-                } else if (prefix == range.upper) {
-                    range.upper_truncated = range.upper_truncated || truncated;
-                }
-                previous = key;
+                std::string_view current;
                 if (dense) {
                     if (key.size() != sizeof(EncodedKey))
                         return fail_build(AttributeValueDirectory::State::Invalid);
                     std::memcpy(by_slot[fid].data(), key.data(), key.size());
+                    current = std::string_view(by_slot[fid].data(), key.size());
                 } else {
                     entries.emplace_back(fid, std::move(key));
+                    current = entries.back().second;
                 }
+                if (i == 0) lower = current;
+                else if (current < previous) range.ordered_values = false;
+                if (range.ordered_values) {
+                    upper = current;
+                } else {
+                    lower = std::min(lower, current);
+                    upper = std::max(upper, current);
+                }
+                previous = current;
             }
+            // Store only the two final bounds, including on unordered leaves.
+            range.lower = lower.substr(0, AttributeValueDirectory::kPrefixBytes);
+            range.upper = upper.substr(0, AttributeValueDirectory::kPrefixBytes);
+            range.upper_truncated = upper.size() > range.upper.size();
             prefix_bytes += range.lower.capacity() + range.upper.capacity();
             if (sizeof(AttributeValueDirectory) +
                     leaves.capacity() * sizeof(AttributeLeafRange) + prefix_bytes >
