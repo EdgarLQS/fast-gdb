@@ -15,22 +15,14 @@ namespace fast_gdb {
 namespace unified {
 namespace unified_detail_impl {
 
-Field map_field(const explorgdb::FieldDescriptor& descriptor,
-                const explorgdb::FeatureRecord& record,
-                std::size_t source_index) {
-    if (!record.materialized_fields.empty() &&
-        (source_index >= record.materialized_fields.size() ||
-         record.materialized_fields[source_index] == 0)) {
-        return {};
-    }
-    if (source_index >= record.field_values.size()) {
-        return {};
-    }
-    const auto& source = record.field_values[source_index];
+// The destination is a newly appended Field. Each source slot occurs once
+// in the frozen schema, so variable-length payloads can be transferred.
+void map_field(const explorgdb::FieldDescriptor& descriptor,
+               explorgdb::FieldValue&& source, Field& result) {
     if (std::holds_alternative<std::nullptr_t>(source)) {
-        return {ValueState::Null, std::nullopt};
+        result.state = ValueState::Null;
+        return;
     }
-    Field result;
     result.state = ValueState::Value;
     if (const auto* value = std::get_if<std::int32_t>(&source)) {
         result.value = *value;
@@ -51,13 +43,11 @@ Field map_field(const explorgdb::FieldDescriptor& descriptor,
                    std::get_if<explorgdb::DateTimeOffsetValue>(&source)) {
         result.value = DateTimeValue{
             explorgdb::ole_datetime(value->date), value->offset_minutes};
-    } else if (const auto* value = std::get_if<std::string>(&source)) {
-        result.value = *value;
-    } else if (const auto* value =
-                   std::get_if<std::vector<std::uint8_t>>(&source)) {
-        result.value = *value;
+    } else if (auto* value = std::get_if<std::string>(&source)) {
+        result.value = std::move(*value);
+    } else if (auto* value = std::get_if<std::vector<std::uint8_t>>(&source)) {
+        result.value = std::move(*value);
     }
-    return result;
 }
 
 MultiPatch public_multipatch(const explorgdb::MultiPatchModel& source) {
@@ -159,20 +149,23 @@ Geometry map_geometry(explorgdb::GeometryValue&& source) {
 Result<Feature> map_feature(explorgdb::QueryFeature&& source,
                             const detail::LayerStateSnapshot& state,
                             const explorgdb::Layer& layer) {
-    if (!same_fast_field_schema(state.source_fields, layer.fields()) ||
+    // open_fast_layer_for_read already checked every descriptor before
+    // publishing this private layer. The cursor cannot change its schema.
+    const auto& descriptors = layer.fields();
+    if (state.source_fields.size() != descriptors.size() ||
         state.source_field_indices.size() != state.schema.fields.size()) {
         return make_error(
             ErrorCode::SchemaMismatch,
             "Reader schema differs from the frozen Layer schema");
     }
-    if (source.record.materialized_fields.empty() &&
-        source.record.field_values.size() != layer.fields().size()) {
+    auto& values = source.record.field_values;
+    const auto& materialized = source.record.materialized_fields;
+    if (materialized.empty() && values.size() != descriptors.size()) {
         return make_error(
             ErrorCode::ReadFailed,
             "Reader returned a record with a mismatched field count");
     }
-    if (!source.record.materialized_fields.empty() &&
-        source.record.materialized_fields.size() != layer.fields().size()) {
+    if (!materialized.empty() && materialized.size() != descriptors.size()) {
         return make_error(
             ErrorCode::ReadFailed,
             "Reader returned an invalid field materialization map");
@@ -180,18 +173,17 @@ Result<Feature> map_feature(explorgdb::QueryFeature&& source,
     Feature feature;
     feature.fid = static_cast<Fid>(source.fid) + 1;
     feature.fields.reserve(state.source_field_indices.size());
-    const auto& descriptors = layer.fields();
     for (const auto source_index : state.source_field_indices) {
-        if (source_index >= descriptors.size() ||
-            (!source.record.materialized_fields.empty() &&
-             source.record.materialized_fields[source_index] != 0 &&
-             source_index >= source.record.field_values.size())) {
+        auto& field = feature.fields.emplace_back();
+        if (source_index < materialized.size() && !materialized[source_index]) {
+            continue;  // Unset, retaining the public schema position.
+        }
+        if (source_index >= descriptors.size() || source_index >= values.size()) {
             return make_error(
                 ErrorCode::ReadFailed,
                 "Reader field mapping is outside the returned record");
         }
-        feature.fields.push_back(
-            map_field(descriptors[source_index], source.record, source_index));
+        map_field(descriptors[source_index], std::move(values[source_index]), field);
     }
     feature.geometry = map_geometry(std::move(source.geometry));
     feature.geometry.srs_wkt = state.schema.srs_wkt;

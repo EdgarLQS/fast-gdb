@@ -272,6 +272,60 @@ TEST(UnifiedFastFacadeTest,
     EXPECT_FALSE(refreshed_cursor.query_report().query_preparation_cache_hit);
 }
 
+TEST(UnifiedFastFacadeTest, ProjectedValuesOutliveCursorAndKeepSchemaSlots) {
+    OpenOptions options;
+    options.backend = BackendPreference::FastOnly;
+    auto dataset = Dataset::open(explorgdb_test_paths::test_data_path(
+        "test_data/gdb/acceptance_metadata.gdb").string(), options);
+    ASSERT_TRUE(dataset) << dataset.error().message;
+    auto layer = dataset.value().open_layer("all_field_types");
+    ASSERT_TRUE(layer) << layer.error().message;
+
+    Query query;
+    query.projected_fields = {"blob_fld", "text_fld"};
+    query.include_geometry = false;
+    query.order = ResultOrder::FidAscending;
+    query.limit = 4;
+    std::vector<Feature> rows;
+    {
+        auto cursor = layer.value().open_cursor(query);
+        ASSERT_TRUE(cursor) << cursor.error().message;
+        for (Fid fid = 1; fid <= 4; ++fid) {
+            auto row = cursor.value().next();
+            ASSERT_TRUE(row && row.value());
+            ASSERT_EQ(row.value()->fid, fid);
+            rows.push_back(std::move(*row.value()));
+        }
+    }
+
+    const auto& fields = layer.value().schema().fields;
+    const auto index_of = [&](const std::string& name) {
+        const auto it = std::find_if(fields.begin(), fields.end(),
+            [&](const FieldDefinition& field) { return field.name == name; });
+        return static_cast<std::size_t>(it - fields.begin());
+    };
+    const auto text = index_of("text_fld");
+    const auto blob = index_of("blob_fld");
+    ASSERT_LT(text, fields.size());
+    ASSERT_LT(blob, fields.size());
+    for (const auto& row : rows) {
+        ASSERT_EQ(row.fields.size(), fields.size());
+        for (std::size_t i = 0; i < fields.size(); ++i) {
+            const bool selected = i == text || i == blob;
+            const auto expected = !selected ? ValueState::Unset
+                : row.fid == 1 ? ValueState::Null : ValueState::Value;
+            EXPECT_EQ(row.fields[i].state, expected);
+            ASSERT_EQ(row.fields[i].value.has_value(), expected == ValueState::Value);
+        }
+    }
+    using Bytes = std::vector<std::uint8_t>;
+    EXPECT_TRUE(std::get<std::string>(*rows[1].fields[text].value).empty());
+    EXPECT_TRUE(std::get<Bytes>(*rows[1].fields[blob].value).empty());
+    EXPECT_EQ(std::get<Bytes>(*rows[2].fields[blob].value),
+              (Bytes{0x5c, 0x78, 0x30, 0x30, 0x01, 0x02}));
+    EXPECT_EQ(std::get<std::string>(*rows[3].fields[text].value), u8"中文测试字串");
+}
+
 /**
  * 测试方法：验证测试套件和测试名称所表达的功能、边界或失败语义。
  * 输入与前置条件：由测试体构造；无显式方法参数。
