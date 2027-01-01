@@ -19,12 +19,14 @@ inline bool window_may_benefit_from_sampling(const FieldDescriptor* f,
            r.ymax >= f->ymin && r.ymin <= f->ymax;
 }
 
+enum class SpatialAccess { Candidates, ColdPolygon, FusedScan };
+
 // No I/O or row filtering here. Compare equivalent row work for the first
 // access path, then microseconds for a possible probe after spatial filtering.
 inline CandidateOrderPlan plan_candidate_order(AtxPolicy policy, size_t active,
         double spatial_ratio, bool sampled, std::optional<size_t> prior,
         const AttributeEstimate& stats = {}, double read_weight = 3.0,
-        bool cold_polygon = false) {
+        SpatialAccess access = SpatialAccess::Candidates) {
     CandidateOrderPlan plan;
     if (policy == AtxPolicy::AttributeFirst) {
         plan.reason = OrderReason::Forced;
@@ -61,12 +63,19 @@ inline CandidateOrderPlan plan_candidate_order(AtxPolicy policy, size_t active,
             ? std::clamp(read_weight, 1.0, 16.0) : 3.0;
     plan.attribute_work_rows = scattered_read_weight * *prior;
     if (*prior > plan.candidate_cap) plan.reason = OrderReason::CandidateCap;
-    else if (fraction > 0.02) plan.reason = OrderReason::AttributeDensity;
+    // A cold fused pass visits every row even for a small window. Price
+    // validated candidates against that work, not the estimated output.
+    else if (access == SpatialAccess::FusedScan) {
+        if (*prior > active / kAtxBypassRatioDenominator)
+            plan.reason = OrderReason::AttributeDensity;
+        else plan.reason = plan.attribute_work_rows < active
+            ? OrderReason::AttributeCheaper : OrderReason::SpatialCheaper;
+    } else if (fraction > 0.02) plan.reason = OrderReason::AttributeDensity;
     // Before a spatial proof exists even a tiny polygon window may pay
     // for a full source pass. Allow a conservative 1/64 scan-equivalent
     // budget only for sparse candidates. Never inflate estimated row counts.
     else if (fraction * scattered_read_weight < spatial_ratio ||
-             (cold_polygon && spatial_ratio > 0 && fraction <= 0.01 &&
+             (access == SpatialAccess::ColdPolygon && spatial_ratio > 0 && fraction <= 0.01 &&
               fraction * scattered_read_weight < 1.0 / 64.0))
         plan.reason = OrderReason::AttributeCheaper;
     else plan.reason = OrderReason::SpatialCheaper;

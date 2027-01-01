@@ -2129,7 +2129,7 @@ TEST(UnifiedGdalFacadeTest, RealAwsImmutablePrefixReadsWhenConfigured) {
     ASSERT_TRUE(first) << first.error().message;
 }
 
-TEST(UnifiedFastFacadeTest, RepeatedSpatialEqualityUsesSelectiveValidatedCandidates) {
+TEST(UnifiedFastFacadeTest, RepeatedSpatialIntegerFilterUsesSelectiveValidatedCandidates) {
     namespace fs = std::filesystem;
     const auto path = fs::temp_directory_path() / ("fast_gdb_joint_" +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".gdb");
@@ -2171,10 +2171,11 @@ TEST(UnifiedFastFacadeTest, RepeatedSpatialEqualityUsesSelectiveValidatedCandida
     ASSERT_TRUE(layer) << layer.error().message;
     SpatialWhereOptionsV1 hints;
     hints.auto_order = hints.explain = true;
-    const auto check = [&](int key, int y, bool indexed) {
+    const auto check = [&](const std::string& condition, int y, bool indexed, auto matches) {
+        SCOPED_TRACE(condition);
         Query q;
         q.include_geometry = false;
-        q.attribute_filter = "category = " + std::to_string(key);
+        q.attribute_filter = "category " + condition;
         q.spatial_filter = Envelope{-0.5, y - 0.5, 255.5, y + 15.5};
         auto cursor = layer.value().open_cursor_with_options(q, hints);
         ASSERT_TRUE(cursor) << cursor.error().message;
@@ -2186,7 +2187,7 @@ TEST(UnifiedFastFacadeTest, RepeatedSpatialEqualityUsesSelectiveValidatedCandida
         }
         for (int row = y; row < y + 16; ++row) {
             for (int x = 0; x < 256; ++x) {
-                if ((x < 128 ? x : 255) != key) continue;
+                if (!matches(x < 128 ? x : 255)) continue;
                 auto item = cursor.value().next();
                 ASSERT_TRUE(item && item.value());
                 EXPECT_EQ(item.value()->fid, row * 256 + x + 1);
@@ -2195,13 +2196,18 @@ TEST(UnifiedFastFacadeTest, RepeatedSpatialEqualityUsesSelectiveValidatedCandida
         auto end = cursor.value().next();
         ASSERT_TRUE(end && !end.value());
     };
-    check(42, 10, false);
-    check(42, 10, true);
-    check(42, 90, true);
-    check(255, 10, false);
-    check(255, 10, false);
-    check(200, 10, false);
-    check(200, 10, true);
+    const auto twice = [&](const char* condition, auto matches, bool selective) {
+        check(condition, 10, false, matches);
+        check(condition, 90, selective, matches);
+    };
+    twice("= 42", [](int x) { return x == 42; }, true);
+    check("= 42", 140, true, [](int x) { return x == 42; });
+    twice("= 255", [](int x) { return x == 255; }, false);
+    twice("= 200", [](int x) { return x == 200; }, true);
+    twice("< 13", [](int x) { return x < 13; }, true);
+    twice("<= 12", [](int x) { return x <= 12; }, true);
+    twice("> 255", [](int x) { return x > 255; }, true);
+    twice(">= 255", [](int x) { return x >= 255; }, false);
 }
 
 TEST(UnifiedFastFacadeTest, RefreshRebuildsWarmProofWithSyntheticIndexDeclaration) {

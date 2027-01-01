@@ -75,8 +75,9 @@ struct IntegerStats {
     }
 };
 
-inline std::vector<RowSlot> sample_active_slots(const GdbTableParser& table, size_t rows) {
-    const size_t count = std::min(rows, IntegerStats::sample_limit);
+inline std::vector<RowSlot> sample_active_slots(const GdbTableParser& table, size_t rows,
+        size_t limit = IntegerStats::sample_limit) {
+    const size_t count = std::min(rows, limit);
     std::vector<RowSlot> slots;
     slots.reserve(count);
     std::mt19937_64 random(0x12a2);

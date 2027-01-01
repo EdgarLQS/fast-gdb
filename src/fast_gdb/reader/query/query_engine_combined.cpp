@@ -179,6 +179,20 @@ SpatialRefDecision evaluate_spatial_ref(
     return hit ? SpatialRefDecision::Match : SpatialRefDecision::Reject;
 }
 
+// A sample can veto a speculative range probe, never supply matches.
+// The planner still checks the exact count before choosing ATX-first.
+bool range_probe_worthwhile(GdbTableParser& table, const CompiledWhere& expression) {
+    const auto slots = detail::sample_active_slots(table, table.active_feature_count(), 256);
+    size_t hits = 0;
+    const auto scanned = table.scan_projected_candidates(slots, expression.referenced_field_indexes(),
+        [&](RowSlot, const FieldRef* fields, int n) {
+            if (!fields) return false;
+            if (evaluate_where(expression, fields, n)) ++hits;
+            return hits <= slots.size() / kAtxBypassRatioDenominator;
+        });
+    return scanned == slots.size() && hits <= slots.size() / kAtxBypassRatioDenominator;
+}
+
 struct AttributeCandidatePlan {
     bool available = false;
     bool used = false;
@@ -1206,18 +1220,20 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 (planned >= 0.90 || (planned <= kFusedCoverageThreshold && !shared_spx_ready()))) {
                 auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);
                 // A new Unified cursor has no engine-local cardinalities. On
-                // repeated equality queries, price the validated candidates
+                // repeated integer queries, price the validated candidates
                 // before deciding whether another full fused pass is worthwhile.
                 if (atx.available && result.query_preparation_cache_hit &&
-                    !request.limit && !request.offset && predicate->op == AttrOp::Eq &&
+                    !request.limit && !request.offset && predicate->op != AttrOp::Ne &&
                     predicate->numeric_is_integer && !predicate->numeric_integer_overflow &&
                     predicate->integer_value >= std::numeric_limits<int32_t>::min() &&
                     predicate->integer_value <= std::numeric_limits<int32_t>::max() &&
                     fid_slot_count <= detail::AttributeValueCache::kMaxBytes / sizeof(RowSlot) &&
+                    (predicate->op == AttrOp::Eq || range_probe_worthwhile(*parser_, expression)) &&
                     query_attribute_candidates(atx, fid_slot_count, *predicate,
                         make_value_context(predicate->field_index, false, true))) {
                     const auto choice = detail::plan_candidate_order(request.atx_policy,
-                        feature_count, planned, estimate.samples != 0, atx.fids.size(), stats, weight);
+                        feature_count, planned, estimate.samples != 0, atx.fids.size(), stats, weight,
+                        detail::SpatialAccess::FusedScan);
                     if (choice.attribute_first()) {
                         if (auto done = try_attribute_first(atx, choice)) return std::move(*done);
                     }
@@ -1257,7 +1273,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             !stats.observed_spatial_rows && scan_blocks_.empty() && spatial_proof_.expired() &&
             (parser_->header().geom_type_full & 0xffU) == polygon_table) {
             const auto cold = detail::plan_candidate_order(request.atx_policy, feature_count,
-                planned, estimate.samples != 0, prior, stats, weight, true);
+                planned, estimate.samples != 0, prior, stats, weight, detail::SpatialAccess::ColdPolygon);
             if (cold.attribute_first() &&
                 resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate).available)
                 order = cold;

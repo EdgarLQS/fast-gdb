@@ -782,10 +782,25 @@ TEST(QueryEngineTest, SamplingSkipsDisjointButKeepsInclusiveBoundaries) {
     EXPECT_TRUE(window_may_benefit_from_sampling(nullptr, q));
 }
 
+TEST(QueryCost, FusedScanPricesAllRowsWithoutChangingSpatialEstimate) {
+    const auto plan = [](size_t candidates, double weight = 3.0) {
+        return plan_candidate_order(AtxPolicy::AutoOrder, 100000, 0.01, false,
+            candidates, {}, weight, SpatialAccess::FusedScan);
+    };
+    const auto selective = plan(5300);
+    EXPECT_TRUE(selective.attribute_first());
+    EXPECT_DOUBLE_EQ(selective.spatial_rows, 1000.0);
+    EXPECT_TRUE(plan(12500).attribute_first());
+    EXPECT_EQ(plan(12501).reason, OrderReason::AttributeDensity);
+    EXPECT_EQ(plan(12500, 8.0).reason, OrderReason::SpatialCheaper);
+    EXPECT_EQ(plan(70000).reason, OrderReason::CandidateCap);
+}
+
 TEST(QueryCost, ColdPolygonBudgetDoesNotChangeCountsOrOverrideCaps) {
     const auto plan = [](size_t rows, double ratio, bool cold, double weight = 3) {
         return plan_candidate_order(AtxPolicy::AutoOrder, 1000000, ratio,
-                                    false, rows, {}, weight, cold);
+                                    false, rows, {}, weight, cold ? SpatialAccess::ColdPolygon
+                                                                  : SpatialAccess::Candidates);
     };
     EXPECT_FALSE(plan(4000, 0.0025, false).attribute_first());
     const auto cold = plan(4000, 0.0025, true);
