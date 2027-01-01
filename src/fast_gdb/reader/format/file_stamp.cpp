@@ -15,9 +15,24 @@
 
 namespace explorgdb {
 
+#ifndef _WIN32
+static void assign_stamp(const struct stat& st, FileStamp& stamp) noexcept {
+    stamp.device = static_cast<std::uint64_t>(st.st_dev);
+    stamp.inode = static_cast<std::uint64_t>(st.st_ino);
+    stamp.file_size = static_cast<std::uint64_t>(st.st_size);
+    stamp.mtime = static_cast<std::int64_t>(st.st_mtime);
+    stamp.ctime = static_cast<std::int64_t>(st.st_ctime);
+#if defined(__APPLE__)
+    stamp.mtime_nsec = static_cast<std::int64_t>(st.st_mtimespec.tv_nsec);
+    stamp.ctime_nsec = static_cast<std::int64_t>(st.st_ctimespec.tv_nsec);
+#else
+    stamp.mtime_nsec = static_cast<std::int64_t>(st.st_mtim.tv_nsec);
+    stamp.ctime_nsec = static_cast<std::int64_t>(st.st_ctim.tv_nsec);
+#endif
+}
+#endif
+
 bool capture_file_stamp(int file_descriptor, FileStamp& stamp) noexcept {
-    struct stat st;
-    if (fstat(file_descriptor, &st) != 0) return false;
 #ifdef _WIN32
     const intptr_t raw_handle = _get_osfhandle(file_descriptor);
     if (raw_handle == -1) return false;
@@ -32,7 +47,8 @@ bool capture_file_stamp(int file_descriptor, FileStamp& stamp) noexcept {
     stamp.device = info.dwVolumeSerialNumber;
     stamp.inode = (static_cast<std::uint64_t>(info.nFileIndexHigh) << 32U) |
                   info.nFileIndexLow;
-    stamp.file_size = static_cast<std::uint64_t>(st.st_size);
+    stamp.file_size = (static_cast<std::uint64_t>(info.nFileSizeHigh) << 32U) |
+                      info.nFileSizeLow;
     // 与 POSIX 字段同单位：mtime/ctime 为 Unix 纪元秒，*_nsec 为纳秒余数。
     // FILETIME 为 1601 纪元的 100ns 计数；ChangeTime 也是 100ns 计数。
     constexpr std::int64_t kFileTimeEpochOffsetSeconds = 11644473600LL;
@@ -54,18 +70,9 @@ bool capture_file_stamp(int file_descriptor, FileStamp& stamp) noexcept {
     stamp.ctime = to_unix_seconds(change_ticks);
     stamp.ctime_nsec = to_nanoseconds(change_ticks);
 #else
-    stamp.device = static_cast<std::uint64_t>(st.st_dev);
-    stamp.inode = static_cast<std::uint64_t>(st.st_ino);
-    stamp.file_size = static_cast<std::uint64_t>(st.st_size);
-    stamp.mtime = static_cast<std::int64_t>(st.st_mtime);
-    stamp.ctime = static_cast<std::int64_t>(st.st_ctime);
-#if defined(__APPLE__)
-    stamp.mtime_nsec = static_cast<std::int64_t>(st.st_mtimespec.tv_nsec);
-    stamp.ctime_nsec = static_cast<std::int64_t>(st.st_ctimespec.tv_nsec);
-#else
-    stamp.mtime_nsec = static_cast<std::int64_t>(st.st_mtim.tv_nsec);
-    stamp.ctime_nsec = static_cast<std::int64_t>(st.st_ctim.tv_nsec);
-#endif
+    struct stat st;
+    if (fstat(file_descriptor, &st) != 0) return false;
+    assign_stamp(st, stamp);
 #endif
     return true;
 }
@@ -87,8 +94,24 @@ bool capture_file_stamp_path(const std::string& file_path,
     return success;
 }
 
-bool capture_source_snapshot(const std::string& directory_path,
-                             SourceSnapshot& snapshot) noexcept {
+// Freeze through readable handles. For rechecks POSIX stat follows
+// symlinks like open and supplies the same identity fields as fstat.
+static bool snapshot_entry_stamp(const std::filesystem::path& path,
+                                 FileStamp& stamp, [[maybe_unused]] bool recheck) {
+#ifndef _WIN32
+    if (recheck) {
+        struct stat st;
+        if (::stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
+        assign_stamp(st, stamp);
+        return true;
+    }
+#endif
+    return capture_file_stamp_path(path.u8string(), stamp);
+}
+
+static bool collect_snapshot(const std::string& directory_path,
+                             SourceSnapshot& snapshot,
+                             bool recheck) noexcept {
     try {
         snapshot.clear();
         std::error_code error;
@@ -101,9 +124,7 @@ bool capture_source_snapshot(const std::string& directory_path,
                 continue;
             }
             FileStamp identity;
-            if (!capture_file_stamp_path(entry.path().u8string(), identity)) {
-                return false;
-            }
+            if (!snapshot_entry_stamp(entry.path(), identity, recheck)) return false;
             snapshot.emplace(entry.path().filename().u8string(), identity);
         }
         return !error;
@@ -112,15 +133,15 @@ bool capture_source_snapshot(const std::string& directory_path,
     }
 }
 
+bool capture_source_snapshot(const std::string& directory_path,
+                             SourceSnapshot& snapshot) noexcept {
+    return collect_snapshot(directory_path, snapshot, false);
+}
+
 bool source_snapshot_is_current(const std::string& directory_path,
                                 const SourceSnapshot& snapshot) noexcept {
-    try {
-        SourceSnapshot current;
-        return capture_source_snapshot(directory_path, current) &&
-               current == snapshot;
-    } catch (...) {
-        return false;
-    }
+    SourceSnapshot current;
+    return collect_snapshot(directory_path, current, true) && current == snapshot;
 }
 
 bool file_handle_matches_stamp(int file_descriptor,

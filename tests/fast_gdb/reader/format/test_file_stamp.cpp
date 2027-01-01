@@ -152,6 +152,26 @@ TEST(FileStampTest, DirectorySnapshotTracksAddRemoveAndRewrite) {
         directory.path().string(), snapshot));
 }
 
+TEST(FileStampTest, SnapshotRejectsSameSizeReplacementWithRestoredMtime) {
+    TempDirectory directory;
+    const auto staging = directory.path() / "staging";
+    std::filesystem::create_directory(staging);
+    const auto path = directory.file("data.gdbtable");
+    const auto replacement = staging / "new.gdbtable";
+    write_file(path, "aaaa");
+    write_file(replacement, "bbbb");
+    const auto original_mtime = mtime_of(path);
+    SourceSnapshot snapshot;
+    ASSERT_TRUE(capture_source_snapshot(directory.path().string(), snapshot));
+    ASSERT_EQ(snapshot.at("data.gdbtable").file_size, 4U);
+    ASSERT_TRUE(source_snapshot_is_current(directory.path().string(), snapshot));
+
+    std::filesystem::remove(path);
+    std::filesystem::rename(replacement, path);
+    std::filesystem::last_write_time(path, original_mtime);
+    EXPECT_FALSE(source_snapshot_is_current(directory.path().string(), snapshot));
+}
+
 /**
  * 测试方法：验证已打开描述符与路径不一致时 fd 新鲜度判定失败。
  * 输入与前置条件：打开文件 A 并冻结身份，然后用同名新文件替换路径。
