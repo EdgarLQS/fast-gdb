@@ -2129,6 +2129,81 @@ TEST(UnifiedGdalFacadeTest, RealAwsImmutablePrefixReadsWhenConfigured) {
     ASSERT_TRUE(first) << first.error().message;
 }
 
+TEST(UnifiedFastFacadeTest, RepeatedSpatialEqualityUsesSelectiveValidatedCandidates) {
+    namespace fs = std::filesystem;
+    const auto path = fs::temp_directory_path() / ("fast_gdb_joint_" +
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".gdb");
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{path};
+    GDALAllRegister();
+    auto* driver = GetGDALDriverManager()->GetDriverByName("OpenFileGDB");
+    ASSERT_NE(driver, nullptr);
+    {
+        std::unique_ptr<GDALDataset, decltype(&GDALClose)> db(
+            driver->Create(path.u8string().c_str(), 0, 0, 0, GDT_Unknown, nullptr), GDALClose);
+        ASSERT_TRUE(db);
+        auto* points = db->CreateLayer("points", nullptr, wkbPoint, nullptr);
+        ASSERT_NE(points, nullptr);
+        OGRFieldDefn category("category", OFTInteger);
+        ASSERT_EQ(points->CreateField(&category), OGRERR_NONE);
+        // 256 x 256 reaches the dense scan threshold. Half the table shares
+        // one key, while each key below 128 occurs once per horizontal row.
+        for (int i = 0; i < 65536; ++i) {
+            OGRFeature feature(points->GetLayerDefn());
+            const int x = i % 256;
+            OGRPoint point(x, i / 256);
+            feature.SetField("category", x < 128 ? x : 255);
+            ASSERT_EQ(feature.SetGeometry(&point), OGRERR_NONE);
+            ASSERT_EQ(points->CreateFeature(&feature), OGRERR_NONE);
+        }
+        CPLErrorReset();
+        db->ExecuteSQL("CREATE INDEX cat_idx ON points(category)", nullptr, nullptr);
+        ASSERT_LT(CPLGetLastErrorType(), CE_Failure);
+    }
+
+    OpenOptions options;
+    options.backend = BackendPreference::FastOnly;
+    auto db = Dataset::open(path.u8string(), options);
+    ASSERT_TRUE(db) << db.error().message;
+    auto layer = db.value().open_layer("points");
+    ASSERT_TRUE(layer) << layer.error().message;
+    SpatialWhereOptionsV1 hints;
+    hints.auto_order = hints.explain = true;
+    const auto check = [&](int key, int y, bool indexed) {
+        Query q;
+        q.include_geometry = false;
+        q.attribute_filter = "category = " + std::to_string(key);
+        q.spatial_filter = Envelope{-0.5, y - 0.5, 255.5, y + 15.5};
+        auto cursor = layer.value().open_cursor_with_options(q, hints);
+        ASSERT_TRUE(cursor) << cursor.error().message;
+        EXPECT_EQ(cursor.value().query_report().execution_path,
+                  indexed ? "spatial-where:atx-first" : "spatial-where:cold-fused");
+        if (indexed) {
+            EXPECT_TRUE(cursor.value().query_report().query_preparation_cache_hit);
+            EXPECT_NE(cursor.value().spatial_where_details().find("used_atx=true"), std::string::npos);
+        }
+        for (int row = y; row < y + 16; ++row) {
+            for (int x = 0; x < 256; ++x) {
+                if ((x < 128 ? x : 255) != key) continue;
+                auto item = cursor.value().next();
+                ASSERT_TRUE(item && item.value());
+                EXPECT_EQ(item.value()->fid, row * 256 + x + 1);
+            }
+        }
+        auto end = cursor.value().next();
+        ASSERT_TRUE(end && !end.value());
+    };
+    check(42, 10, false);
+    check(42, 10, true);
+    check(42, 90, true);
+    check(255, 10, false);
+    check(255, 10, false);
+    check(200, 10, false);
+    check(200, 10, true);
+}
+
 TEST(UnifiedFastFacadeTest, RefreshRebuildsWarmProofWithSyntheticIndexDeclaration) {
     namespace fs = std::filesystem;
     const auto path = fs::temp_directory_path() / "fast_gdb_unified_source_proof_refresh.gdb";

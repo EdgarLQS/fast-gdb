@@ -1159,6 +1159,33 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
                 break;
             }
         }
+        const double weight = request.calibrate_order && scattered_.samples >= 2 &&
+            contiguous_.samples >= 2 ? scattered_.ms_per_row / contiguous_.ms_per_row : 3.0;
+        const auto try_attribute_first = [&](const AttributeCandidatePlan& atx,
+                                             const CandidateOrderPlan& order) {
+            QueryResult early;
+            early.execution_path = "spatial-where:atx-first";
+            auto& m = early.combined_metrics;
+            m.order_plan = order;
+            m.attribute_estimate = stats;
+            record_attribute_index_metrics(atx, m);
+            m.used_attribute_index = true;
+            m.attribute_ms = atx.metadata_ms + atx.index_metrics.total_ms;
+            m.attribute_candidate_count = atx.fids.size();
+            m.atx_trace.decision = AtxDecision::AttributeFirst;
+            m.atx_trace.input_rows = feature_count;
+            m.fused_spatial_attribute_scan = true;
+            m.spatial_candidate_count = m.fused_candidate_count = atx.fids.size();
+            early.spatial_metrics.feature_count = feature_count;
+            early.spatial_metrics.candidate_count = atx.fids.size();
+            early.spatial_metrics.candidate_ratio = static_cast<double>(atx.fids.size()) / feature_count;
+            early.spatial_metrics.estimated_coverage = estimated_coverage;
+            early.spatial_metrics.point_estimate = estimate;
+            early.spatial_metrics.spx_bypassed = true;
+            early.query_preparation_cache_hit = result.query_preparation_cache_hit;
+            return scan_joint_candidates(*parser_, request, expression, geom_field,
+                geometry_field_index, atx.fids, std::move(early), 0.0, total_start);
+        };
         if (automatic && geom_field && geometry_field_index < parser_->fields().size() &&
             feature_count == fid_slot_count && feature_count >= 65536 &&
             feature_count <= kMaxBlockBytes / sizeof(GdbBbox) * kRowsPerBlock &&
@@ -1176,13 +1203,33 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             };
             if (scan_blocks_.empty() && atx_cardinalities_.empty() &&
                 !request.cancel_requested && !request.max_result_features &&
-                (planned >= 0.90 || (planned <= kFusedCoverageThreshold && !shared_spx_ready())) &&
-                resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate).available) {
-                if (auto cold = cold_joint_scan(request, expression, *geom_field,
-                        geometry_field_index, feature_count, estimated_coverage, estimate)) {
-                    cold->combined_metrics.attribute_estimate = stats;
-                    cold->combined_metrics.total_ms = elapsed_ms(total_start);
-                    return std::move(*cold);
+                (planned >= 0.90 || (planned <= kFusedCoverageThreshold && !shared_spx_ready()))) {
+                auto atx = resolve_attribute_index(catalog_, resolved_.id, parser_->fields(), *predicate);
+                // A new Unified cursor has no engine-local cardinalities. On
+                // repeated equality queries, price the validated candidates
+                // before deciding whether another full fused pass is worthwhile.
+                if (atx.available && result.query_preparation_cache_hit &&
+                    !request.limit && !request.offset && predicate->op == AttrOp::Eq &&
+                    predicate->numeric_is_integer && !predicate->numeric_integer_overflow &&
+                    predicate->integer_value >= std::numeric_limits<int32_t>::min() &&
+                    predicate->integer_value <= std::numeric_limits<int32_t>::max() &&
+                    fid_slot_count <= detail::AttributeValueCache::kMaxBytes / sizeof(RowSlot) &&
+                    query_attribute_candidates(atx, fid_slot_count, *predicate,
+                        make_value_context(predicate->field_index, false, true))) {
+                    const auto choice = detail::plan_candidate_order(request.atx_policy,
+                        feature_count, planned, estimate.samples != 0, atx.fids.size(), stats, weight);
+                    if (choice.attribute_first()) {
+                        if (auto done = try_attribute_first(atx, choice)) return std::move(*done);
+                    }
+                }
+                if (atx.available) {
+                    if (auto cold = cold_joint_scan(request, expression, *geom_field,
+                            geometry_field_index, feature_count, estimated_coverage, estimate)) {
+                        cold->query_preparation_cache_hit = result.query_preparation_cache_hit;
+                        cold->combined_metrics.attribute_estimate = stats;
+                        cold->combined_metrics.total_ms = elapsed_ms(total_start);
+                        return std::move(*cold);
+                    }
                 }
             } else if (planned >= 0.90) {
                 if (auto done = try_mask(CombinedClock::now(), false))
@@ -1200,8 +1247,6 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             }
         }
         auto& order = result.combined_metrics.order_plan;
-        const double weight = request.calibrate_order && scattered_.samples >= 2 &&
-            contiguous_.samples >= 2 ? scattered_.ms_per_row / contiguous_.ms_per_row : 3.0;
         order = detail::plan_candidate_order(request.atx_policy, feature_count,
                                              planned, estimate.samples != 0, prior, stats, weight);
         // The metadata lookup is worthwhile only if the cold cost changes
@@ -1223,28 +1268,7 @@ QueryResult QueryEngine::query_spatial_where(const QueryRequest& request) {
             if (atx.available && query_attribute_candidates(
                     atx, fid_slot_count, *predicate,
                     make_value_context(predicate->field_index, predicate->temporal_milliseconds.has_value()))) {
-                QueryResult early;
-                early.execution_path = "spatial-where:atx-first";
-                auto& m = early.combined_metrics;
-                m.order_plan = order;
-                m.attribute_estimate = stats;
-                record_attribute_index_metrics(atx, m);
-                m.used_attribute_index = true;
-                m.attribute_ms = atx.metadata_ms + atx.index_metrics.total_ms;
-                m.attribute_candidate_count = atx.fids.size();
-                m.atx_trace.decision = AtxDecision::AttributeFirst;
-                m.atx_trace.input_rows = feature_count;
-                m.fused_spatial_attribute_scan = true;
-                m.spatial_candidate_count = m.fused_candidate_count = atx.fids.size();
-                early.spatial_metrics.feature_count = feature_count;
-                early.spatial_metrics.candidate_count = atx.fids.size();
-                early.spatial_metrics.candidate_ratio = static_cast<double>(atx.fids.size()) / feature_count;
-                early.spatial_metrics.estimated_coverage = estimated_coverage;
-                early.spatial_metrics.point_estimate = estimate;
-                early.spatial_metrics.spx_bypassed = true;
-                if (auto completed = scan_joint_candidates(
-                        *parser_, request, expression, geom_field, geometry_field_index,
-                        atx.fids, std::move(early), 0.0, total_start))
+                if (auto completed = try_attribute_first(atx, order))
                     return std::move(*completed);
             }
             // An unavailable or incomplete early probe must not narrow the fallback.
