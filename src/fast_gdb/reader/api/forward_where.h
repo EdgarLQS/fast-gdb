@@ -9,6 +9,7 @@
 #include <exception>
 #include <functional>
 #include <memory>
+#include <numeric>
 #include <string>
 #include <optional>
 #include <utility>
@@ -139,10 +140,18 @@ public:
             // Keep the first read small, then amortize the projection plan.
             const size_t target = active_ || skip_ ? block_rows : 32;
             const size_t count = std::min(target, total - active_);
-            candidates_.clear();
-            for (size_t i = 0; i < count; ++i)
-                candidates_.push_back(indexed_ ? (*indexed_)[active_ + i]
-                                               : table.active_feature_fid_at(active_ + i));
+            if (indexed_) {
+                const auto first = indexed_->begin() + active_;
+                candidates_.assign(first, first + count);
+            } else {
+                candidates_.resize(count);
+                if (table.active_feature_fids_are_dense()) {
+                    std::iota(candidates_.begin(), candidates_.end(), static_cast<RowSlot>(active_));
+                } else {
+                    for (size_t i = 0; i < count; ++i)
+                        candidates_[i] = table.active_feature_fid_at(active_ + i);
+                }
+            }
             auto status = filter(cancel);
             if (status == Step::ReadError && count > 1) {
                 // A speculative read beyond the requested page may fail.
